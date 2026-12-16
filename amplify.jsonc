@@ -1,0 +1,34 @@
+{
+  "name": "goodturn",
+  "env": {
+    "production": {
+      "backend": {
+        "auth": {
+          "appName": "GoodTurn",
+          "emailAndPassword": {
+            "enabled": true,
+            "requireEmailVerification": true
+          }
+        }
+      }
+    },
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npm install",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  },
+  "backend": {
+    "auth": {
+      "appName": "GoodTurn",
+      "emailAndPassword": {
+        "enabled": true,
+        "requireEmailVerification": true
+      },
+      "trustedOrigins": [
+        "http://localhost:3000"
+      ]
+    }
+  }
+}

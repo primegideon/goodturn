@@ -35,3 +35,18 @@ GOODTURN_BLUEPRINT.md
 LEARNING_PROPOSAL.md
 GEMINI.md
 SOFTWARE_DEVELOPMENT_PROCESS.md
+PROJECT_SPEC.md
+PRD.md
+ARCHITECTURE.md
+PRODUCT.md
+.impeccable/
+
+# Next.js
+/.next/
+/out/
+next-env.d.ts
+tsconfig.tsbuildinfo
+/.amplify/
+
+.secrets/
+/amplify.local.json
