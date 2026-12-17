@@ -2,29 +2,26 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Info, ShieldCheck } from "lucide-react";
+import { motion } from "motion/react";
+import { toast } from "sonner";
+import { Info, ShieldCheck } from "lucide-react";
 import { getBackendClient } from "@/lib/backend";
-import { Area, School } from "@/lib/types";
+import { SchoolPreview } from "@/lib/types";
 import { GoodTurnBrand } from "@/components/GoodTurnBrand";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 
-const AREA_TYPE_LABEL: Record<Area["area_type"], string> = {
-  hall: "Halls",
-  hostel: "Hostels",
-  off_campus: "Off-Campus",
-};
+const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
 export default function OnboardingPage() {
   const router = useRouter();
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [userId, setUserId] = useState<string | null>(null);
-  const [userEmail, setUserEmail] = useState<string>("");
-  const [school, setSchool] = useState<School | null>(null);
-  const [areas, setAreas] = useState<Area[]>([]);
+  const [userEmail, setUserEmail] = useState("");
+  const [schoolPreview, setSchoolPreview] = useState<SchoolPreview | null>(null);
   const [fullName, setFullName] = useState("");
-  const [areaId, setAreaId] = useState<string>("");
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -57,64 +54,28 @@ export default function OnboardingPage() {
         }
 
         const email = (user.email ?? "").trim().toLowerCase();
-        const domain = email.split("@")[1] ?? "";
+        const { data: previewData, error: previewError } = await backend.rpc(
+          "preview_school_for_email",
+          { p_email: email }
+        );
 
-        const { data: domainMatch } = await backend
-          .from("school_domains")
-          .select("school_id")
-          .eq("domain", domain)
-          .maybeSingle();
-
-        let targetSchool: School | null = null;
-        if (domainMatch?.school_id) {
-          const { data: matchedSchool } = await backend
-            .from("schools")
-            .select("*")
-            .eq("id", domainMatch.school_id)
-            .single();
-          targetSchool = (matchedSchool as School | null) ?? null;
-        }
-
-        if (!targetSchool) {
-          const { data: sandboxSchool } = await backend
-            .from("schools")
-            .select("*")
-            .eq("is_sandbox", true)
-            .limit(1)
-            .single();
-          targetSchool = (sandboxSchool as School | null) ?? null;
-        }
-
-        if (!targetSchool) {
-          throw new Error("No campus configuration available.");
-        }
-
-        const { data: schoolAreas, error: areasError } = await backend
-          .from("areas")
-          .select("*")
-          .eq("school_id", targetSchool.id)
-          .order("area_type", { ascending: true })
-          .order("name", { ascending: true });
-
-        if (areasError) {
-          throw areasError;
-        }
-
+        if (previewError) throw previewError;
         if (!active) return;
-        const areaList = (schoolAreas as Area[] | null) ?? [];
-        setUserId(user.id);
+
+        const preview = (previewData as SchoolPreview | null) ?? {
+          matched: false,
+          is_sandbox: true,
+          school_name: "Demo Campus (Judge Sandbox)",
+        };
+
         setUserEmail(email);
-        setSchool(targetSchool);
-        setAreas(areaList);
-        if (areaList.length > 0) {
-          setAreaId(String(areaList[0].id));
-        }
+        setSchoolPreview(preview);
         if (user.name && user.name !== email.split("@")[0]) {
           setFullName(user.name);
         }
       } catch (err) {
         if (!active) return;
-        setErrorMessage(
+        toast.error(
           err instanceof Error
             ? err.message
             : "Could not load campus onboarding."
@@ -132,15 +93,11 @@ export default function OnboardingPage() {
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    setErrorMessage(null);
+    if (submitting) return;
 
     const trimmedName = fullName.trim();
     if (trimmedName.length < 2 || trimmedName.length > 80) {
-      setErrorMessage("Enter your name (2 to 80 characters).");
-      return;
-    }
-    if (!school || !areaId || !userId) {
-      setErrorMessage("Select your campus area to continue.");
+      toast.error("Enter your name (2 to 80 characters).");
       return;
     }
 
@@ -150,24 +107,24 @@ export default function OnboardingPage() {
       const { data: rpcData, error } = await backend.rpc(
         "complete_onboarding",
         {
-          p_area_id: Number(areaId),
           p_full_name: trimmedName,
         }
       );
 
       if (error) {
-        setErrorMessage(
-          error.message || "Could not save your campus profile."
-        );
+        toast.error(error.message || "Could not save your campus profile.");
         return;
       }
 
       const result = rpcData as { ok?: boolean; error?: string } | null;
       if (!result?.ok) {
-        setErrorMessage(result?.error || "Could not save your campus profile.");
+        toast.error(result?.error || "Could not save your campus profile.");
         return;
       }
 
+      toast.success(
+        `Welcome to ${schoolPreview?.school_name ?? "your campus"}`
+      );
       router.replace("/feed");
     } finally {
       setSubmitting(false);
@@ -180,152 +137,121 @@ export default function OnboardingPage() {
     router.replace("/");
   }
 
+  const initials =
+    fullName
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "GT";
+
   return (
-    <div className="min-h-screen flex flex-col ambient-canvas">
+    <div className="min-h-screen flex flex-col auth-canvas">
       <header className="w-full">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6 sm:px-10">
+        <div className="mx-auto flex h-18 w-full max-w-[1440px] items-center justify-between px-6 sm:px-10">
           <GoodTurnBrand href="/" />
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="inline-flex min-h-10 items-center rounded-full border border-stone-200 bg-white px-4 py-1.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-stone-50 cursor-pointer"
-          >
+          <Button variant="outline" size="sm" onClick={handleSignOut}>
             Sign Out
-          </button>
+          </Button>
         </div>
       </header>
 
-      <main className="flex-1 flex items-center justify-center px-4 py-10">
-        <div className="w-full max-w-[440px] animate-enter">
-          <div className="rounded-2xl border border-stone-200 bg-white p-6 sm:p-7">
+      <main className="flex-1 flex items-center justify-center px-4 py-8">
+        <div className="w-full max-w-[400px]">
+          <Card className="p-6 sm:p-7">
             {loading ? (
-              <div className="space-y-4">
-                <div className="h-6 w-48 rounded bg-stone-100" />
+              <div className="space-y-4 animate-pulse">
+                <div className="h-6 w-44 rounded bg-stone-100" />
                 <div className="h-4 w-full rounded bg-stone-100" />
                 <div className="h-16 w-full rounded-xl bg-stone-100" />
-                <div className="h-11 w-full rounded-xl bg-stone-100" />
+                <div className="h-12 w-full rounded-xl bg-stone-100" />
                 <div className="h-11 w-full rounded-xl bg-stone-100" />
               </div>
             ) : (
-              <>
-                <h1 className="text-xl font-semibold tracking-[-0.02em] text-zinc-900">
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2, ease: EASE_OUT }}
+              >
+                <h1 className="text-[22px] font-semibold tracking-[-0.025em] text-zinc-900">
                   Complete Your Profile
                 </h1>
                 <p className="mt-1 text-sm text-stone-600">
-                  Enter your name and primary campus area so classmates nearby can
-                  coordinate handoffs with you.
+                  Confirm your verified campus and enter your display name.
                 </p>
 
-                {school && (
-                  <div className="mt-5 rounded-xl border border-stone-200 bg-stone-50 p-3.5">
+                {schoolPreview && (
+                  <div className="mt-4 rounded-xl border border-stone-200/90 bg-stone-50/80 px-3.5 py-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600">
-                        <ShieldCheck className="h-4 w-4 text-teal-700" />
-                        Assigned Campus
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-800">
+                        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-teal-700" />
+                        <span className="truncate">{schoolPreview.school_name}</span>
                       </span>
-                      <span className="text-xs text-stone-500 truncate max-w-[180px]">
+                      <span className="text-[11px] text-stone-500 truncate max-w-[140px]">
                         {userEmail}
                       </span>
                     </div>
-                    <p className="mt-1 text-sm font-semibold text-zinc-900">
-                      {school.name}
-                    </p>
-
-                    {school.is_sandbox && (
-                      <div className="mt-2.5 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-950">
+                    {schoolPreview.is_sandbox && (
+                      <div className="mt-2 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/80 px-2.5 py-2 text-[11px] leading-relaxed text-amber-950">
                         <Info className="h-3.5 w-3.5 mt-0.5 shrink-0 text-amber-700" />
                         <span>
-                          Your email domain is not linked to a registered school
-                          yet, so you are entering the Demo Campus sandbox.
+                          Your email domain is not linked to a registered
+                          university, so you are entering Demo Campus (Judge
+                          Sandbox).
                         </span>
                       </div>
                     )}
                   </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-                  <div>
-                    <label
-                      htmlFor="profile-name"
-                      className="block text-sm font-medium text-zinc-800"
+                <form
+                  onSubmit={handleSubmit}
+                  noValidate
+                  className="mt-5 space-y-5"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <div
+                      aria-hidden="true"
+                      className="flex h-13 w-13 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-teal-700 to-teal-900 text-sm font-semibold text-white shadow-sm"
                     >
-                      Your Name
-                    </label>
-                    <input
-                      id="profile-name"
-                      type="text"
-                      required
-                      minLength={2}
-                      maxLength={80}
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="e.g., Ama Mensah"
-                      className="mt-1.5 w-full min-h-11 rounded-xl border border-stone-200 bg-white px-3.5 text-sm text-zinc-900 placeholder:text-stone-400 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/15"
-                    />
+                      {initials}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <label
+                        htmlFor="profile-name"
+                        className="block text-sm font-medium text-zinc-800"
+                      >
+                        Name
+                      </label>
+                      <Input
+                        id="profile-name"
+                        type="text"
+                        disabled={submitting}
+                        required
+                        minLength={2}
+                        maxLength={80}
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        placeholder="Your Name"
+                        className="mt-1"
+                      />
+                    </div>
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor="profile-area"
-                      className="block text-sm font-medium text-zinc-800"
-                    >
-                      Primary Campus Area
-                    </label>
-                    <select
-                      id="profile-area"
-                      required
-                      value={areaId}
-                      onChange={(e) => setAreaId(e.target.value)}
-                      className="mt-1.5 w-full min-h-11 rounded-xl border border-stone-200 bg-white px-3.5 text-sm text-zinc-900 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/15"
-                    >
-                      {(["hall", "hostel", "off_campus"] as const).map(
-                        (groupType) => {
-                          const groupAreas = areas.filter(
-                            (a) => a.area_type === groupType
-                          );
-                          if (groupAreas.length === 0) return null;
-                          return (
-                            <optgroup
-                              key={groupType}
-                              label={AREA_TYPE_LABEL[groupType]}
-                            >
-                              {groupAreas.map((area) => (
-                                <option key={area.id} value={area.id}>
-                                  {area.name}
-                                </option>
-                              ))}
-                            </optgroup>
-                          );
-                        }
-                      )}
-                    </select>
-                  </div>
-
-                  <button
+                  <Button
                     type="submit"
-                    disabled={submitting || !school}
-                    className="w-full min-h-11 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white transition-transform duration-150 hover:bg-zinc-800 active:scale-[0.97] disabled:opacity-60 cursor-pointer"
+                    disabled={submitting}
+                    className="w-full"
                   >
-                    {submitting ? "Entering Campus..." : "Enter Campus"}
-                  </button>
+                    {submitting ? "Entering Campus..." : "Let's Go"}
+                  </Button>
                 </form>
-              </>
+              </motion.div>
             )}
-          </div>
+          </Card>
         </div>
       </main>
-
-      {errorMessage && (
-        <div
-          role="alert"
-          className="fixed bottom-5 left-1/2 z-30 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 animate-enter"
-        >
-          <div className="flex items-center gap-2.5 rounded-xl bg-red-600 px-4 py-3 text-sm font-medium text-white shadow-lg">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{errorMessage}</span>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

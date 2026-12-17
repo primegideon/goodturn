@@ -2,16 +2,20 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Inbox, MapPin, ShieldCheck } from "lucide-react";
+import { motion } from "motion/react";
+import { Inbox, ShieldCheck } from "lucide-react";
 import { getBackendClient } from "@/lib/backend";
-import { Area, Profile, School } from "@/lib/types";
+import { Profile, School } from "@/lib/types";
 import { AppShell } from "@/components/AppShell";
+import { Badge, Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
 interface CampusContext {
   profile: Profile;
   school: School;
-  area: Area;
 }
+
+const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
 export default function FeedPage() {
   const router = useRouter();
@@ -53,16 +57,18 @@ export default function FeedPage() {
 
         const profile = profileData as Profile;
 
-        const [{ data: schoolData }, { data: areaData }] = await Promise.all([
-          backend.from("schools").select("*").eq("id", profile.school_id).single(),
-          backend.from("areas").select("*").eq("id", profile.area_id).single(),
-        ]);
+        const { data: schoolData, error: schoolError } = await backend
+          .from("schools")
+          .select("*")
+          .eq("id", profile.school_id)
+          .single();
 
+        if (schoolError) throw schoolError;
         if (!active) return;
+
         setContext({
           profile,
           school: schoolData as School,
-          area: areaData as Area,
         });
       } catch (err) {
         if (!active) return;
@@ -82,7 +88,7 @@ export default function FeedPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center ambient-canvas">
+      <div className="min-h-screen flex items-center justify-center auth-canvas">
         <div className="text-sm text-stone-600">Loading your campus...</div>
       </div>
     );
@@ -90,19 +96,18 @@ export default function FeedPage() {
 
   if (errorMessage || !context) {
     return (
-      <div className="min-h-screen flex items-center justify-center ambient-canvas px-4">
-        <div className="max-w-sm rounded-2xl border border-stone-200 bg-white p-6 text-center">
+      <div className="min-h-screen flex items-center justify-center auth-canvas px-4">
+        <Card className="max-w-sm p-6 text-center">
           <p className="text-sm font-medium text-zinc-900">
             {errorMessage ?? "Unable to load campus feed."}
           </p>
-          <button
-            type="button"
+          <Button
             onClick={() => router.replace("/auth")}
-            className="mt-4 min-h-10 rounded-xl bg-zinc-900 px-4 py-2 text-sm font-medium text-white cursor-pointer"
+            className="mt-4 w-full"
           >
             Back to Sign In
-          </button>
-        </div>
+          </Button>
+        </Card>
       </div>
     );
   }
@@ -111,42 +116,45 @@ export default function FeedPage() {
     <AppShell
       schoolName={context.school.name}
       isSandbox={context.school.is_sandbox}
-      areaName={context.area.name}
       fullName={context.profile.full_name}
     >
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25, ease: EASE_OUT }}
+        className="flex flex-col gap-6"
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-zinc-900">
+            <h1 className="text-2xl font-semibold tracking-[-0.025em] text-zinc-900">
               Campus Feed
             </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-stone-600">
-              <span className="inline-flex items-center gap-1">
-                <ShieldCheck className="h-4 w-4 text-teal-700" />
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-stone-600">
+              <Badge variant="teal">
+                <ShieldCheck className="h-3.5 w-3.5" />
                 {context.school.name}
-              </span>
-              <span className="text-stone-300">/</span>
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="h-4 w-4 text-stone-500" />
-                {context.area.name}
-              </span>
-            </p>
+              </Badge>
+            </div>
           </div>
         </div>
 
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-stone-200 bg-white px-6 py-16 text-center animate-enter">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-stone-200 bg-stone-50 text-stone-500">
-            <Inbox className="h-6 w-6" />
+        <Card className="flex flex-col items-center justify-center px-6 py-16 text-center">
+          <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl border border-stone-200/90 bg-stone-50 text-stone-500">
+            <Inbox className="h-7 w-7" />
+            <span className="absolute -right-2 -top-2 flex h-6 min-w-6 items-center justify-center rounded-full border border-stone-200 bg-white px-1.5 text-xs font-semibold tabular-nums text-stone-600 shadow-xs">
+              0
+            </span>
           </div>
-          <h2 className="mt-4 text-lg font-semibold text-zinc-900">
+          <h2 className="mt-5 text-lg font-semibold text-zinc-900">
             No Open Requests Yet
           </h2>
           <p className="mt-1.5 max-w-md text-sm leading-relaxed text-stone-600">
-            Welcome, {context.profile.full_name}. Your verified campus session is
-            active—Slice 2 will add Area filters and the Request Composer here.
+            Welcome, {context.profile.full_name}. Your verified campus session
+            is active—Slice 2 will bring urgency filters, rough-location
+            browsing, and the Request Composer here.
           </p>
-        </div>
-      </div>
+        </Card>
+      </motion.div>
     </AppShell>
   );
 }
