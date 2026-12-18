@@ -1,52 +1,30 @@
-# Node & Frontend
+# Dependencies
 node_modules/
-frontend/node_modules/
-frontend/dist/
-dist/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
 
-# Python & Virtual Environments
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.venv/
-venv/
-env/
-
-# AWS SAM build artifacts
-.aws-sam/
-
-# MCP & Browser Automation Dumps
-.playwright-mcp/
-/*.png
-
-# OS & Environment
-.DS_Store
-Thumbs.db
-.env
-.env.local
-
-# Internal Planning & Specifications
-GOODTURN_BLUEPRINT.md
-*.blueprint.md
-LEARNING_PROPOSAL.md
-GEMINI.md
-SOFTWARE_DEVELOPMENT_PROCESS.md
-PROJECT_SPEC.md
-PRD.md
-ARCHITECTURE.md
-PRODUCT.md
-.impeccable/
-
-# Next.js
+# Build & Runtime
 /.next/
 /out/
+/.amplify/
+dist/
 next-env.d.ts
 tsconfig.tsbuildinfo
-/.amplify/
+npm-debug.log*
+yarn-debug.log*
 
+# Environment & Secrets
+.env
+.env*.local
 .secrets/
 /amplify.local.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Internal Planning & Review Docs
+PRD.md
+PRODUCT.md
+PROJECT_SPEC.md
+ARCHITECTURE.md
+SOFTWARE_DEVELOPMENT_PROCESS.md
+.impeccable/
