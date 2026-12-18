@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+:root {
+  --background: #faf9f7;
+  --surface: #ffffff;
+  --foreground: #18181b;
+  --muted: #57534e;
+  --border: #e7e5e4;
+  --accent: #0f766e;
+  --accent-soft: #f0fdfa;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background-color: #ccfbf1;
+  color: #134e4a;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.ambient-canvas {
+  background-color: #faf9f7;
+  background-image:
+    radial-gradient(960px 560px at 78% 34%, rgba(15, 118, 110, 0.085), transparent 66%),
+    radial-gradient(720px 500px at 16% 24%, rgba(245, 158, 11, 0.045), transparent 64%),
+    radial-gradient(840px 520px at 22% 86%, rgba(214, 211, 209, 0.32), transparent 68%);
+}
+
+.auth-canvas {
+  background-color: #faf9f7;
+  background-image:
+    radial-gradient(640px 440px at 50% 42%, rgba(15, 118, 110, 0.06), transparent 70%),
+    radial-gradient(720px 500px at 25% 80%, rgba(231, 229, 228, 0.55), transparent 72%);
+}
