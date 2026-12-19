@@ -352,9 +352,9 @@ export function AppShell({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const displayName = fullNameProp || profile.fullName || "Maya Chen";
+  const displayName = fullNameProp || profile.fullName || "Student";
   const displaySchool =
-    schoolNameProp || profile.schoolName || "University of Toronto";
+    schoolNameProp || profile.schoolName || "Your Campus";
   const initials = getInitials(displayName);
   const railExpanded = railHovered || desktopMenuOpen;
 
