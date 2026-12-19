@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import * as Popover from "@radix-ui/react-popover";
@@ -26,6 +26,8 @@ import {
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { getBackendClient } from "@/lib/backend";
+import { HelpRequest } from "@/lib/types";
 import {
   DEFAULT_PREVIEW_REQUESTS,
   formatRelativeTime,
@@ -189,15 +191,127 @@ export default function CreateRequestPage() {
   const [contentTab, setContentTab] = useState<ContentTab>("description");
   const [formError, setFormError] = useState<string | null>(null);
 
+  const [liveUserId, setLiveUserId] = useState<string | null>(null);
+  const [liveUserName, setLiveUserName] = useState<string>("You");
+
   const editorRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    setAllItems(loadPreviewRequests());
-    setNowMs(Date.now());
-    return subscribePreviewRequests(() => {
-      setAllItems(loadPreviewRequests());
-    });
+  const loadLiveOwnRequests = useCallback(async (userId: string) => {
+    const backend = getBackendClient();
+    const { data: profData } = await backend
+      .from("profiles")
+      .select("full_name")
+      .eq("user_id", userId)
+      .maybeSingle();
+    const displayName =
+      (profData as { full_name?: string } | null)?.full_name ?? "You";
+    setLiveUserName(displayName);
+
+    const { data: reqData, error } = await backend
+      .from("requests")
+      .select(
+        "id, school_id, requester_id, helper_id, title, description, rough_location, urgency, status, expires_at, created_at, claimed_at, claim_expires_at, completed_at, helper:profiles!requests_helper_id_fkey(full_name)"
+      )
+      .eq("requester_id", userId)
+      .order("created_at", { ascending: false });
+
+    if (error || !reqData) return;
+    const rows = reqData as (HelpRequest & {
+      helper?: { full_name?: string } | { full_name?: string }[] | null;
+    })[];
+
+    const activeIds = rows
+      .filter((r) => r.status === "open" || r.status === "claimed")
+      .map((r) => r.id);
+
+    const pinMap = new Map<number, string>();
+    const noteMap = new Map<number, string>();
+
+    if (activeIds.length > 0) {
+      const [{ data: pins }, { data: notes }] = await Promise.all([
+        backend
+          .from("request_pins")
+          .select("request_id, pin_code")
+          .in("request_id", activeIds),
+        backend
+          .from("request_handoff_details")
+          .select("request_id, meetup_note")
+          .in("request_id", activeIds),
+      ]);
+      for (const p of (pins as { request_id: number; pin_code: string }[] | null) ?? []) {
+        pinMap.set(p.request_id, p.pin_code);
+      }
+      for (const n of (notes as { request_id: number; meetup_note: string }[] | null) ?? []) {
+        noteMap.set(n.request_id, n.meetup_note);
+      }
+    }
+
+    const mapped: PreviewRequestItem[] = rows
+      .filter((r) => r.status !== "cancelled")
+      .map((r) => {
+        const helperName = Array.isArray(r.helper)
+          ? r.helper[0]?.full_name
+          : r.helper?.full_name;
+        const status =
+          r.status === "completed"
+            ? "completed"
+            : r.status === "claimed"
+              ? "claimed"
+              : "open";
+        return {
+          id: r.id,
+          requesterName: displayName,
+          initials: getInitials(displayName),
+          avatarTone: "bg-zinc-800 text-white dark:bg-zinc-200 dark:text-zinc-900",
+          actionVerb: "posted",
+          title: r.title,
+          descriptionHtml: r.description,
+          roughLocation: r.rough_location,
+          meetupNote: noteMap.get(r.id) ?? "",
+          urgency: r.urgency,
+          status,
+          claimedBy: r.helper_id ? helperName || "Classmate" : null,
+          createdAt: r.created_at,
+          isOwn: true,
+          pinCode: pinMap.get(r.id) ?? "",
+        };
+      });
+
+    setAllItems(mapped);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    let unsubPreview: (() => void) | undefined;
+    setNowMs(Date.now());
+
+    async function initCreate() {
+      try {
+        const backend = getBackendClient();
+        const { data: sessionData } = await backend.auth.getSession();
+        const user = sessionData?.session?.user;
+        if (active && user && user.emailVerified !== false) {
+          setLiveUserId(user.id);
+          await loadLiveOwnRequests(user.id);
+          return;
+        }
+      } catch {
+        // Preview mode when backend env is unavailable locally
+      }
+
+      if (!active) return;
+      setAllItems(loadPreviewRequests());
+      unsubPreview = subscribePreviewRequests(() => {
+        setAllItems(loadPreviewRequests());
+      });
+    }
+
+    void initCreate();
+    return () => {
+      active = false;
+      unsubPreview?.();
+    };
+  }, [loadLiveOwnRequests]);
 
   useEffect(() => {
     if (composerOpen && contentTab === "description" && editorRef.current) {
@@ -307,7 +421,7 @@ export default function CreateRequestPage() {
     }
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const cleanTitle = title.trim();
     const cleanDescHtml = sanitizeRichText(
@@ -368,6 +482,68 @@ export default function CreateRequestPage() {
       return;
     }
 
+    if (liveUserId) {
+      try {
+        const backend = getBackendClient();
+        const plainDesc =
+          cleanDescHtml.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() ||
+          cleanTitle;
+        const { data: rpcData, error } = await backend.rpc("create_request", {
+          p_title: cleanTitle,
+          p_description: plainDesc,
+          p_rough_location: cleanLoc,
+          p_urgency: urgency,
+          p_meetup_note: cleanNote,
+        });
+
+        if (error) {
+          setFormError(error.message || "Could not post your request.");
+          return;
+        }
+
+        const result = rpcData as {
+          ok?: boolean;
+          error?: string;
+          request_id?: number;
+          pin_code?: string;
+        } | null;
+
+        if (!result?.ok || !result.request_id) {
+          setFormError(result?.error || "Could not post your request.");
+          return;
+        }
+
+        const created: PreviewRequestItem = {
+          id: result.request_id,
+          requesterName: liveUserName,
+          initials: getInitials(liveUserName),
+          avatarTone: "bg-zinc-800 text-white dark:bg-zinc-200 dark:text-zinc-900",
+          actionVerb: "posted",
+          title: cleanTitle,
+          descriptionHtml: cleanDescHtml,
+          roughLocation: cleanLoc,
+          meetupNote: cleanNote,
+          urgency,
+          status: "open",
+          claimedBy: null,
+          createdAt: new Date().toISOString(),
+          isOwn: true,
+          pinCode: result.pin_code ?? "",
+        };
+
+        await loadLiveOwnRequests(liveUserId);
+        setSelectedId(created.id);
+        setComposerOpen(false);
+        resetForm();
+        setSuccessItem(created);
+      } catch (err) {
+        setFormError(
+          err instanceof Error ? err.message : "Could not post your request."
+        );
+      }
+      return;
+    }
+
     const profile = loadPreviewProfile();
     const newItem: PreviewRequestItem = {
       id: Date.now(),
@@ -401,11 +577,33 @@ export default function CreateRequestPage() {
     setSuccessItem(newItem);
   }
 
-  function handleDelete(item: PreviewRequestItem) {
+  async function handleDelete(item: PreviewRequestItem) {
     if (item.status !== "open") {
       toast.error("Cannot delete a request once it has been claimed.");
       return;
     }
+
+    if (liveUserId) {
+      try {
+        const backend = getBackendClient();
+        const { data, error } = await backend.rpc("cancel_request", {
+          p_request_id: item.id,
+        });
+        if (error || data !== true) {
+          toast.error(error?.message || "Could not cancel this request.");
+          return;
+        }
+        await loadLiveOwnRequests(liveUserId);
+        if (selectedId === item.id) setSelectedId(null);
+        toast("Request cancelled and removed from the campus feed.");
+      } catch (err) {
+        toast.error(
+          err instanceof Error ? err.message : "Could not cancel this request."
+        );
+      }
+      return;
+    }
+
     const next = allItems.filter((row) => row.id !== item.id);
     setAllItems(next);
     savePreviewRequests(next);

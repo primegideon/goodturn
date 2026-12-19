@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { getBackendClient } from "@/lib/backend";
 import {
   DEFAULT_PREVIEW_PROFILE,
   DEFAULT_PREVIEW_REQUESTS,
@@ -83,13 +84,142 @@ export default function ProfilePage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
-    setProfile(loadPreviewProfile());
-    setRequests(loadPreviewRequests());
+    let active = true;
+    let unsubPreview: (() => void) | undefined;
     setNowMs(Date.now());
-    return subscribePreviewRequests(() => {
+
+    async function hydrateProfile() {
+      try {
+        const backend = getBackendClient();
+        const { data: sessionData } = await backend.auth.getSession();
+        const user = sessionData?.session?.user;
+        if (active && user && user.emailVerified !== false) {
+          const { data: profData } = await backend
+            .from("profiles")
+            .select("user_id, school_id, full_name, created_at")
+            .eq("user_id", user.id)
+            .maybeSingle();
+
+          const prof = profData as {
+            user_id: string;
+            school_id: number;
+            full_name: string;
+            created_at: string;
+          } | null;
+
+          let resolvedSchool = "Your Campus";
+          if (prof?.school_id) {
+            const { data: schoolData } = await backend
+              .from("schools")
+              .select("name")
+              .eq("id", prof.school_id)
+              .maybeSingle();
+            if ((schoolData as { name?: string } | null)?.name) {
+              resolvedSchool = (schoolData as { name: string }).name;
+            }
+          }
+
+          if (active && prof) {
+            const joined = new Date(prof.created_at).toLocaleDateString(
+              undefined,
+              { month: "short", year: "numeric" }
+            );
+            setProfile({
+              fullName: prof.full_name,
+              handle: prof.full_name.toLowerCase().replace(/[^a-z0-9]+/g, ""),
+              schoolName: resolvedSchool,
+              email: user.email ?? "",
+              joinedLabel: `Joined ${joined}`,
+              bio: "",
+            });
+          }
+
+          const { data: reqData } = await backend
+            .from("requests")
+            .select(
+              "id, requester_id, helper_id, title, description, rough_location, urgency, status, expires_at, created_at"
+            )
+            .or(`requester_id.eq.${user.id},helper_id.eq.${user.id}`)
+            .order("created_at", { ascending: false });
+
+          if (active && reqData) {
+            setRequests(
+              (
+                reqData as {
+                  id: number;
+                  requester_id: string;
+                  helper_id: string | null;
+                  title: string;
+                  description: string;
+                  rough_location: string;
+                  urgency: "urgent" | "today" | "flexible";
+                  status: "open" | "claimed" | "completed" | "cancelled";
+                  created_at: string;
+                }[]
+              )
+                .filter((r) => r.status !== "cancelled")
+                .map((r) => {
+                  const requesterName =
+                    r.requester_id === user.id
+                      ? prof?.full_name || "You"
+                      : "Classmate";
+                  const status =
+                    r.status === "completed"
+                      ? "completed"
+                      : r.status === "claimed"
+                        ? "claimed"
+                        : "open";
+                  return {
+                    id: r.id,
+                    title: r.title,
+                    description: r.description,
+                    descriptionHtml: r.description,
+                    roughLocation: r.rough_location,
+                    meetupNote: "",
+                    urgency: r.urgency,
+                    status,
+                    requesterName,
+                    initials: getInitials(requesterName),
+                    avatarTone: "bg-zinc-900 text-white",
+                    actionVerb:
+                      status === "completed"
+                        ? "completed"
+                        : status === "claimed"
+                          ? "claimed"
+                          : "posted",
+                    isOwn: r.requester_id === user.id,
+                    claimedBy:
+                      r.helper_id === user.id
+                        ? "You"
+                        : r.helper_id
+                          ? "Classmate"
+                          : null,
+                    pinCode: "",
+                    createdAt: r.created_at,
+                  };
+                })
+            );
+          }
+          return;
+        }
+      } catch {
+        // Preview mode when backend env is unavailable locally
+      }
+
+      if (!active) return;
       setProfile(loadPreviewProfile());
       setRequests(loadPreviewRequests());
-    });
+      unsubPreview = subscribePreviewRequests(() => {
+        setProfile(loadPreviewProfile());
+        setRequests(loadPreviewRequests());
+      });
+    }
+
+    void hydrateProfile();
+    return () => {
+      active = false;
+      unsubPreview?.();
+    };
   }, []);
 
   const posted = useMemo(
@@ -139,16 +269,19 @@ export default function ProfilePage() {
     setEditOpen(true);
   }
 
-  function handleSaveProfile(e: React.FormEvent) {
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
+    if (savingProfile) return;
     const cleanName = draftName.trim();
     const cleanHandle = draftHandle
       .trim()
       .toLowerCase()
       .replace(/[^a-z0-9._-]/g, "");
 
-    if (cleanName.length < 2) {
-      setFormError("Display name must be at least 2 characters.");
+    if (cleanName.length < 2 || cleanName.length > 80) {
+      setFormError("Display name must be between 2 and 80 characters.");
       return;
     }
     if (cleanHandle.length < 2) {
@@ -156,16 +289,43 @@ export default function ProfilePage() {
       return;
     }
 
-    const updated: PreviewProfile = {
-      ...profile,
-      fullName: cleanName,
-      handle: cleanHandle,
-      bio: draftBio.trim(),
-    };
-    setProfile(updated);
-    savePreviewProfile(updated);
-    setEditOpen(false);
-    toast.success("Profile updated.");
+    setSavingProfile(true);
+    setFormError(null);
+    try {
+      try {
+        const backend = getBackendClient();
+        const { data: sessionData } = await backend.auth.getSession();
+        if (sessionData?.session?.user) {
+          const { data: rpcData, error } = await backend.rpc("update_profile", {
+            p_full_name: cleanName,
+          });
+          if (error) {
+            setFormError(error.message || "Could not update your display name.");
+            return;
+          }
+          const result = rpcData as { ok?: boolean; error?: string } | null;
+          if (!result?.ok) {
+            setFormError(result?.error || "Could not update your display name.");
+            return;
+          }
+        }
+      } catch {
+        // Preview mode when backend env is unavailable locally
+      }
+
+      const updated: PreviewProfile = {
+        ...profile,
+        fullName: cleanName,
+        handle: cleanHandle,
+        bio: draftBio.trim(),
+      };
+      setProfile(updated);
+      savePreviewProfile(updated);
+      setEditOpen(false);
+      toast.success("Profile updated.");
+    } finally {
+      setSavingProfile(false);
+    }
   }
 
   const tabs: { key: ProfileTab; label: string; count: number }[] = [

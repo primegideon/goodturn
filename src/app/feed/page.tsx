@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { OTPInput, SlotProps } from "input-otp";
@@ -19,11 +19,14 @@ import {
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { getBackendClient } from "@/lib/backend";
+import { HelpRequest } from "@/lib/types";
 import {
   DEFAULT_PREVIEW_REQUESTS,
   formatExpiryRemaining,
   formatRelativeTime,
   getDayGroupLabel,
+  getInitials,
   isRequestExpired,
   loadPreviewRequests,
   PreviewRequestItem,
@@ -35,6 +38,20 @@ import {
 } from "@/lib/preview-store";
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+
+interface FeedDbRow extends HelpRequest {
+  profiles?: { full_name?: string } | { full_name?: string }[] | null;
+  helper?: { full_name?: string } | { full_name?: string }[] | null;
+}
+
+function readJoinedName(
+  joined: { full_name?: string } | { full_name?: string }[] | null | undefined,
+  fallback: string
+): string {
+  if (!joined) return fallback;
+  if (Array.isArray(joined)) return joined[0]?.full_name || fallback;
+  return joined.full_name || fallback;
+}
 
 const URGENCY_META: Record<
   Urgency,
@@ -134,13 +151,157 @@ export default function FeedPage() {
   const [shakeKey, setShakeKey] = useState(0);
   const [failedAttempts, setFailedAttempts] = useState(0);
 
-  // Hydrate & keep synced with /create, /chat, /profile
-  useEffect(() => {
-    setItems(loadPreviewRequests());
-    return subscribePreviewRequests(() => {
-      setItems(loadPreviewRequests());
-    });
+  // Live Amplify Gen 3 mode state
+  const [liveUserId, setLiveUserId] = useState<string | null>(null);
+  const [actionBusy, setActionBusy] = useState(false);
+
+  const loadLiveFeed = useCallback(async (userId: string) => {
+    const backend = getBackendClient();
+    await backend.rpc("release_stale_claims");
+
+    const { data: reqData, error } = await backend
+      .from("requests")
+      .select(
+        "id, school_id, requester_id, helper_id, title, description, rough_location, urgency, status, expires_at, created_at, claimed_at, claim_expires_at, completed_at, profiles!requests_requester_id_fkey(full_name), helper:profiles!requests_helper_id_fkey(full_name)"
+      )
+      .order("created_at", { ascending: false });
+
+    if (error || !reqData) return;
+    const rows = reqData as FeedDbRow[];
+
+    const ownActiveIds = rows
+      .filter(
+        (r) =>
+          r.requester_id === userId &&
+          (r.status === "open" || r.status === "claimed")
+      )
+      .map((r) => r.id);
+
+    const claimedParticipantIds = rows
+      .filter(
+        (r) =>
+          r.status === "claimed" &&
+          (r.requester_id === userId || r.helper_id === userId)
+      )
+      .map((r) => r.id);
+
+    const pinMap = new Map<number, string>();
+    if (ownActiveIds.length > 0) {
+      const { data: pins } = await backend
+        .from("request_pins")
+        .select("request_id, pin_code")
+        .in("request_id", ownActiveIds);
+      for (const p of (pins as { request_id: number; pin_code: string }[] | null) ?? []) {
+        pinMap.set(p.request_id, p.pin_code);
+      }
+    }
+
+    const noteMap = new Map<number, string>();
+    if (claimedParticipantIds.length > 0) {
+      const { data: notes } = await backend
+        .from("request_handoff_details")
+        .select("request_id, meetup_note")
+        .in("request_id", claimedParticipantIds);
+      for (const n of (notes as { request_id: number; meetup_note: string }[] | null) ?? []) {
+        noteMap.set(n.request_id, n.meetup_note);
+      }
+    }
+
+    const mapped: PreviewRequestItem[] = rows
+      .filter((r) => r.status !== "cancelled")
+      .map((r) => {
+        const requesterName = readJoinedName(r.profiles, "Classmate");
+        const status =
+          r.status === "completed"
+            ? "completed"
+            : r.status === "claimed"
+              ? "claimed"
+              : "open";
+        return {
+          id: r.id,
+          title: r.title,
+          description: r.description,
+          descriptionHtml: r.description,
+          roughLocation: r.rough_location,
+          meetupNote: noteMap.get(r.id) ?? "",
+          urgency: r.urgency,
+          status,
+          requesterName,
+          initials: getInitials(requesterName),
+          avatarTone:
+            r.urgency === "urgent"
+              ? "bg-rose-600 text-white"
+              : r.urgency === "today"
+                ? "bg-amber-600 text-white"
+                : "bg-zinc-900 text-white",
+          actionVerb:
+            status === "completed"
+              ? "completed a handoff for"
+              : status === "claimed"
+                ? "had a peer claim"
+                : "posted a request for",
+          isOwn: r.requester_id === userId,
+          claimedBy:
+            r.helper_id === userId
+              ? "You"
+              : r.helper_id
+                ? readJoinedName(r.helper, "Classmate")
+                : null,
+          pinCode: pinMap.get(r.id) ?? "",
+          createdAt: r.created_at,
+        };
+      });
+
+    setItems(mapped);
   }, []);
+
+  // Detect live Amplify Gen 3 session; otherwise keep preview-store sync
+  useEffect(() => {
+    let active = true;
+    let pollId: number | undefined;
+    let unsubPreview: (() => void) | undefined;
+    let activeUserId: string | null = null;
+
+    const onFocus = () => {
+      if (active && activeUserId) {
+        void loadLiveFeed(activeUserId);
+      }
+    };
+
+    async function initFeed() {
+      try {
+        const backend = getBackendClient();
+        const { data: sessionData } = await backend.auth.getSession();
+        const user = sessionData?.session?.user;
+        if (active && user && user.emailVerified !== false) {
+          activeUserId = user.id;
+          setLiveUserId(user.id);
+          await loadLiveFeed(user.id);
+          pollId = window.setInterval(() => {
+            if (active && activeUserId) void loadLiveFeed(activeUserId);
+          }, 8000);
+          window.addEventListener("focus", onFocus);
+          return;
+        }
+      } catch {
+        // Backend env unavailable locally; fall back to preview store
+      }
+
+      if (!active) return;
+      setItems(loadPreviewRequests());
+      unsubPreview = subscribePreviewRequests(() => {
+        setItems(loadPreviewRequests());
+      });
+    }
+
+    void initFeed();
+    return () => {
+      active = false;
+      if (pollId !== undefined) window.clearInterval(pollId);
+      window.removeEventListener("focus", onFocus);
+      unsubPreview?.();
+    };
+  }, [loadLiveFeed]);
 
   // Recompute relative timestamps, day groups, and 7-day auto-expiry client-side
   useEffect(() => {
@@ -189,9 +350,21 @@ export default function FeedPage() {
     [selectedId, items]
   );
 
+  // Active Handoff Banner: surfaces an active claimed handoff the user is part of
+  const activeHandoff = useMemo(() => {
+    if (showEmptyPreview) return null;
+    return (
+      items.find(
+        (item) =>
+          item.status === "claimed" &&
+          (item.isOwn || item.claimedBy === "You")
+      ) ?? null
+    );
+  }, [items, showEmptyPreview]);
+
   const isSplit = Boolean(activeRequest);
 
-  function handleActionClick(item: PreviewRequestItem) {
+  async function handleActionClick(item: PreviewRequestItem) {
     // Own request -> open requester Manage preview right inside /feed
     if (item.isOwn) {
       setSelectedId(item.id);
@@ -206,19 +379,43 @@ export default function FeedPage() {
     }
 
     if (item.status === "open") {
-      const next = items.map((row) =>
-        row.id === item.id
-          ? { ...row, status: "claimed" as const, claimedBy: "You" }
-          : row
-      );
-      setItems(next);
-      savePreviewRequests(next);
-      pushNotification(
-        `You claimed "${item.title}"`,
-        `Meetup note unlocked for ${item.requesterName}. Open Chat if you need to coordinate.`,
-        "/chat"
-      );
-      toast.success(`Claimed "${item.title}"`);
+      if (liveUserId) {
+        if (actionBusy) return;
+        setActionBusy(true);
+        try {
+          const backend = getBackendClient();
+          const { data, error } = await backend.rpc("claim_request", {
+            p_request_id: item.id,
+          });
+          if (error) {
+            toast.error(error.message || "Could not claim this request.");
+            return;
+          }
+          if (data !== true) {
+            toast.error("Already claimed by another student or expired.");
+            await loadLiveFeed(liveUserId);
+            return;
+          }
+          await loadLiveFeed(liveUserId);
+          toast.success(`Claimed "${item.title}"`);
+        } finally {
+          setActionBusy(false);
+        }
+      } else {
+        const next = items.map((row) =>
+          row.id === item.id
+            ? { ...row, status: "claimed" as const, claimedBy: "You" }
+            : row
+        );
+        setItems(next);
+        savePreviewRequests(next);
+        pushNotification(
+          `You claimed "${item.title}"`,
+          `Meetup note unlocked for ${item.requesterName}. Open Chat if you need to coordinate.`,
+          "/chat"
+        );
+        toast.success(`Claimed "${item.title}"`);
+      }
     }
 
     setSelectedId(item.id);
@@ -233,8 +430,29 @@ export default function FeedPage() {
     setPinError(null);
   }
 
-  function handleReleaseClaim() {
+  async function handleReleaseClaim() {
     if (!activeRequest) return;
+    if (liveUserId) {
+      if (actionBusy) return;
+      setActionBusy(true);
+      try {
+        const backend = getBackendClient();
+        const { data, error } = await backend.rpc("release_request", {
+          p_request_id: activeRequest.id,
+        });
+        if (error || data !== true) {
+          toast.error(error?.message || "Could not release this claim.");
+          return;
+        }
+        await loadLiveFeed(liveUserId);
+        toast("Claim released — request is back on the feed.");
+        handleClosePanel();
+      } finally {
+        setActionBusy(false);
+      }
+      return;
+    }
+
     const next = items.map((row) =>
       row.id === activeRequest.id
         ? { ...row, status: "open" as const, claimedBy: null }
@@ -246,13 +464,51 @@ export default function FeedPage() {
     handleClosePanel();
   }
 
-  function handleVerifyPin(e: React.FormEvent) {
+  async function handleVerifyPin(e: React.FormEvent) {
     e.preventDefault();
     if (!activeRequest) return;
 
     if (pinValue.length !== 4) {
       setPinError("Enter all 4 digits from the requester.");
       setShakeKey((k) => k + 1);
+      return;
+    }
+
+    if (liveUserId) {
+      if (actionBusy) return;
+      setActionBusy(true);
+      try {
+        const backend = getBackendClient();
+        const { data, error } = await backend.rpc("verify_handoff_pin", {
+          p_request_id: activeRequest.id,
+          p_pin: pinValue,
+        });
+        if (error) {
+          setPinError(error.message || "Could not verify PIN.");
+          return;
+        }
+        const result = data as {
+          ok?: boolean;
+          error?: string;
+          attempts_remaining?: number;
+        } | null;
+        if (!result?.ok) {
+          const remainingNote =
+            typeof result?.attempts_remaining === "number" &&
+            result.attempts_remaining > 0
+              ? ` (${result.attempts_remaining} attempts left before cooldown)`
+              : "";
+          setPinError(`${result?.error || "Incorrect PIN"}${remainingNote}`);
+          setShakeKey((k) => k + 1);
+          setPinValue("");
+          return;
+        }
+        await loadLiveFeed(liveUserId);
+        toast.success("Handoff verified and completed.");
+        handleClosePanel();
+      } finally {
+        setActionBusy(false);
+      }
       return;
     }
 
@@ -371,6 +627,49 @@ export default function FeedPage() {
                 </button>
               </div>
             </header>
+
+            {activeHandoff && selectedId !== activeHandoff.id && (
+              <motion.div
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.22, ease: EASE_OUT }}
+                className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200/90 bg-emerald-50/70 px-4 py-3 dark:border-emerald-900/70 dark:bg-emerald-950/35"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-white">
+                    <ShieldCheck className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[12.5px] font-semibold text-emerald-950 dark:text-emerald-100 truncate">
+                      {activeHandoff.isOwn
+                        ? `Your request was claimed by ${activeHandoff.claimedBy ?? "a classmate"}`
+                        : `Active handoff: ${activeHandoff.title}`}
+                    </p>
+                    <p className="text-[11.5px] text-emerald-900/80 dark:text-emerald-300/85 truncate">
+                      {activeHandoff.isOwn
+                        ? "Share your 4-digit Safety PIN in person when they arrive."
+                        : "Enter the requester's 4-digit Safety PIN to complete this handoff."}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Link
+                    href={`/chat?request=${activeHandoff.id}`}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-300/80 bg-white px-2.5 text-[11.5px] font-medium text-emerald-900 transition-colors hover:bg-emerald-50 dark:border-emerald-800 dark:bg-zinc-900 dark:text-emerald-200 dark:hover:bg-zinc-800"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    <span>Chat</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => handleActionClick(activeHandoff)}
+                    className="inline-flex h-8 items-center rounded-lg bg-[#09090B] px-3 text-[11.5px] font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-zinc-100 dark:text-[#09090B] dark:hover:bg-zinc-200 cursor-pointer"
+                  >
+                    {activeHandoff.isOwn ? "View PIN" : "Verify PIN"}
+                  </button>
+                </div>
+              </motion.div>
+            )}
 
             {visibleItems.length === 0 ? (
               <motion.div

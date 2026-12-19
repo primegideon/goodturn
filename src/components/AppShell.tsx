@@ -194,15 +194,138 @@ export function AppShell({
   );
 
   useEffect(() => {
-    setProfile(loadPreviewProfile());
-    setRequests(loadPreviewRequests());
-    setNotifications(loadNotifications());
-    return subscribePreviewRequests(() => {
+    let active = true;
+    let unsubPreview: (() => void) | undefined;
+
+    async function hydrateShell() {
+      try {
+        const backend = getBackendClient();
+        const { data: sessionData } = await backend.auth.getSession();
+        const user = sessionData?.session?.user;
+        if (active && user && user.emailVerified !== false) {
+          const { data: profileData } = await backend
+            .from("profiles")
+            .select("user_id, school_id, full_name")
+            .eq("user_id", user.id)
+            .maybeSingle();
+
+          const prof = profileData as {
+            user_id: string;
+            school_id: number;
+            full_name: string;
+          } | null;
+
+          let resolvedSchool = schoolNameProp || "Your Campus";
+          if (prof?.school_id) {
+            const { data: schoolData } = await backend
+              .from("schools")
+              .select("name")
+              .eq("id", prof.school_id)
+              .maybeSingle();
+            if ((schoolData as { name?: string } | null)?.name) {
+              resolvedSchool = (schoolData as { name: string }).name;
+            }
+          }
+
+          if (active && prof) {
+            setProfile({
+              fullName: prof.full_name,
+              handle: prof.full_name.toLowerCase().replace(/[^a-z0-9]+/g, ""),
+              schoolName: resolvedSchool,
+              email: user.email ?? "",
+              joinedLabel: "Verified student",
+              bio: "",
+            });
+          }
+
+          const { data: reqData } = await backend
+            .from("requests")
+            .select(
+              "id, requester_id, helper_id, title, description, rough_location, urgency, status, created_at"
+            )
+            .or(`requester_id.eq.${user.id},helper_id.eq.${user.id}`)
+            .order("created_at", { ascending: false });
+
+          if (active && reqData) {
+            setRequests(
+              (
+                reqData as {
+                  id: number;
+                  requester_id: string;
+                  helper_id: string | null;
+                  title: string;
+                  description: string;
+                  rough_location: string;
+                  urgency: "urgent" | "today" | "flexible";
+                  status: "open" | "claimed" | "completed" | "cancelled";
+                  created_at: string;
+                }[]
+              )
+                .filter((r) => r.status !== "cancelled")
+                .map((r) => {
+                  const requesterName =
+                    r.requester_id === user.id ? "You" : "Classmate";
+                  const status =
+                    r.status === "completed"
+                      ? "completed"
+                      : r.status === "claimed"
+                        ? "claimed"
+                        : "open";
+                  return {
+                    id: r.id,
+                    title: r.title,
+                    description: r.description,
+                    descriptionHtml: r.description,
+                    roughLocation: r.rough_location,
+                    meetupNote: "",
+                    urgency: r.urgency,
+                    status,
+                    requesterName,
+                    initials: getInitials(requesterName),
+                    avatarTone: "bg-zinc-900 text-white",
+                    actionVerb:
+                      status === "completed"
+                        ? "completed a handoff for"
+                        : status === "claimed"
+                          ? "had a peer claim"
+                          : "posted a request for",
+                    isOwn: r.requester_id === user.id,
+                    claimedBy:
+                      r.helper_id === user.id
+                        ? "You"
+                        : r.helper_id
+                          ? "Classmate"
+                          : null,
+                    pinCode: "",
+                    createdAt: r.created_at,
+                  };
+                })
+            );
+          }
+          if (active) setNotifications([]);
+          return;
+        }
+      } catch {
+        // Backend env unavailable locally; fall back to preview store
+      }
+
+      if (!active) return;
       setProfile(loadPreviewProfile());
       setRequests(loadPreviewRequests());
       setNotifications(loadNotifications());
-    });
-  }, []);
+      unsubPreview = subscribePreviewRequests(() => {
+        setProfile(loadPreviewProfile());
+        setRequests(loadPreviewRequests());
+        setNotifications(loadNotifications());
+      });
+    }
+
+    void hydrateShell();
+    return () => {
+      active = false;
+      unsubPreview?.();
+    };
+  }, [schoolNameProp]);
 
   // Real user local clock updating live (client-only to avoid Next.js 16 prerender warning)
   useEffect(() => {
@@ -229,9 +352,9 @@ export function AppShell({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const displayName = profile.fullName || fullNameProp || "Maya Chen";
+  const displayName = fullNameProp || profile.fullName || "Maya Chen";
   const displaySchool =
-    profile.schoolName || schoolNameProp || "University of Toronto";
+    schoolNameProp || profile.schoolName || "University of Toronto";
   const initials = getInitials(displayName);
   const railExpanded = railHovered || desktopMenuOpen;
 

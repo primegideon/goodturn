@@ -12,10 +12,13 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  Flag,
   KeyRound,
   Lock,
   MapPin,
+  MessageCircle,
   ShieldCheck,
+  X,
   XCircle,
 } from "lucide-react";
 import { getBackendClient } from "@/lib/backend";
@@ -52,9 +55,9 @@ function readJoinedName(
   return joined.full_name || fallback;
 }
 
-function formatRemaining(iso: string | null): string {
-  if (!iso) return "";
-  const diffMs = new Date(iso).getTime() - Date.now();
+function formatRemaining(iso: string | null, nowMs: number | undefined): string {
+  if (!iso || nowMs === undefined) return "";
+  const diffMs = new Date(iso).getTime() - nowMs;
   if (diffMs <= 0) return "Expired";
   const totalMins = Math.ceil(diffMs / 60000);
   const hours = Math.floor(totalMins / 60);
@@ -66,22 +69,24 @@ function formatRemaining(iso: string | null): string {
 function PinSlot(props: SlotProps) {
   return (
     <div
-      className={`relative flex h-14 w-12 items-center justify-center rounded-xl border bg-white font-mono text-2xl font-bold tabular-nums text-[#09090B] transition-[border-color,box-shadow,transform] duration-150 ${
+      className={`relative flex h-14 w-12 items-center justify-center rounded-xl border bg-white font-mono text-2xl font-bold tabular-nums text-[#09090B] transition-[border-color,box-shadow,transform] duration-150 dark:bg-zinc-950 dark:text-zinc-50 ${
         props.isActive
-          ? "border-[#09090B] ring-3 ring-zinc-900/12 -translate-y-0.5"
-          : "border-zinc-200"
+          ? "border-[#09090B] ring-3 ring-zinc-900/12 -translate-y-0.5 dark:border-zinc-300 dark:ring-zinc-100/15"
+          : "border-zinc-200 dark:border-zinc-800"
       }`}
     >
       {props.char !== null ? (
         <span>{props.char}</span>
       ) : (
         props.placeholderChar !== null && (
-          <span className="text-zinc-300">{props.placeholderChar}</span>
+          <span className="text-zinc-300 dark:text-zinc-700">
+            {props.placeholderChar}
+          </span>
         )
       )}
       {props.hasFakeCaret && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="h-6 w-px bg-[#09090B] animate-pulse" />
+          <div className="h-6 w-px bg-[#09090B] dark:bg-zinc-100 animate-pulse" />
         </div>
       )}
     </div>
@@ -106,6 +111,17 @@ function RequestDetailContent() {
   const [pinShakeKey, setPinShakeKey] = useState(0);
   const [copiedPin, setCopiedPin] = useState(false);
   const [actionBusy, setActionBusy] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number | undefined>(undefined);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState("");
+  const [reportError, setReportError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const tick = () => setNowMs(Date.now());
+    tick();
+    const timer = window.setInterval(tick, 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const loadRequestState = useCallback(
     async (userId: string, options?: { silent?: boolean }) => {
@@ -385,13 +401,45 @@ function RequestDetailContent() {
     }
   }
 
+  async function handleSubmitReport(event: React.FormEvent) {
+    event.preventDefault();
+    if (!profile || !request || actionBusy) return;
+
+    const trimmed = reportReason.trim();
+    if (trimmed.length < 3 || trimmed.length > 500) {
+      setReportError("Describe the issue in 3 to 500 characters.");
+      return;
+    }
+
+    setActionBusy("report");
+    setReportError(null);
+    try {
+      const backend = getBackendClient();
+      const { error } = await backend.from("reports").insert({
+        request_id: request.id,
+        reason: trimmed,
+      });
+
+      if (error) {
+        setReportError(error.message || "Could not submit your report.");
+        return;
+      }
+
+      toast.success("Report submitted. Thank you for keeping campus safe.");
+      setReportReason("");
+      setReportOpen(false);
+    } finally {
+      setActionBusy(null);
+    }
+  }
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center px-4">
-        <div className="w-full max-w-[620px] rounded-[22px] border border-zinc-200 bg-white p-6 space-y-4 animate-pulse">
-          <div className="h-5 w-28 rounded bg-zinc-100" />
-          <div className="h-7 w-3/4 rounded bg-zinc-100" />
-          <div className="h-24 w-full rounded-2xl bg-zinc-100" />
+      <div className="min-h-screen bg-[var(--background)] flex items-center justify-center px-4">
+        <div className="w-full max-w-[620px] rounded-[22px] border border-zinc-200 bg-white p-6 space-y-4 animate-pulse dark:border-zinc-800 dark:bg-[#111113]">
+          <div className="h-5 w-28 rounded bg-zinc-100 dark:bg-zinc-800" />
+          <div className="h-7 w-3/4 rounded bg-zinc-100 dark:bg-zinc-800" />
+          <div className="h-24 w-full rounded-2xl bg-zinc-100 dark:bg-zinc-800" />
         </div>
       </div>
     );
@@ -399,9 +447,11 @@ function RequestDetailContent() {
 
   if (errorMessage && (!profile || !school || !request)) {
     return (
-      <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center px-4">
-        <div className="max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 text-center shadow-sm">
-          <p className="text-sm font-medium text-[#09090B]">{errorMessage}</p>
+      <div className="min-h-screen bg-[var(--background)] flex items-center justify-center px-4">
+        <div className="max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 text-center shadow-sm dark:border-zinc-800 dark:bg-[#111113]">
+          <p className="text-sm font-medium text-[#09090B] dark:text-zinc-100">
+            {errorMessage}
+          </p>
           <Button
             onClick={() => router.replace("/feed")}
             className="mt-4 w-full"
@@ -419,7 +469,8 @@ function RequestDetailContent() {
   const isHelper = request.helper_id === profile.user_id;
   const isExpired =
     request.status === "open" &&
-    new Date(request.expires_at).getTime() <= Date.now();
+    nowMs !== undefined &&
+    new Date(request.expires_at).getTime() <= nowMs;
   const requesterName = readJoinedName(request.profiles, "Classmate");
   const helperName = readJoinedName(request.helper, "Classmate");
   const urgencyMeta = URGENCY_BADGE[request.urgency];
@@ -438,16 +489,30 @@ function RequestDetailContent() {
       pageTitle="Request Detail"
     >
       {/* Top Bar */}
-      <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-3.5">
+      <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-3.5 dark:border-zinc-800">
         <Link
           href="/feed"
-          className="inline-flex min-h-8 items-center gap-1.5 text-xs font-semibold text-zinc-600 transition-colors hover:text-[#09090B]"
+          className="inline-flex min-h-8 items-center gap-1.5 text-xs font-semibold text-zinc-600 transition-colors hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-zinc-50"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Back to Feed</span>
         </Link>
 
         <div className="flex items-center gap-1.5">
+          {!isRequester && (
+            <button
+              type="button"
+              onClick={() => {
+                setReportError(null);
+                setReportOpen(true);
+              }}
+              aria-label="Report request"
+              className="inline-flex min-h-7 items-center gap-1 rounded-full border border-zinc-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-zinc-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-rose-900/70 dark:hover:bg-rose-950/50 dark:hover:text-rose-300 cursor-pointer"
+            >
+              <Flag className="h-3 w-3" />
+              <span>Report</span>
+            </button>
+          )}
           <Badge variant={urgencyMeta.variant}>
             {request.urgency === "urgent" && (
               <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
@@ -478,8 +543,8 @@ function RequestDetailContent() {
       >
         {/* 3-Step Precision Progress Stepper */}
         <div className="flex items-center text-xs">
-          <div className="flex items-center gap-1.5 font-semibold text-[#09090B]">
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#09090B] text-white">
+          <div className="flex items-center gap-1.5 font-semibold text-[#09090B] dark:text-zinc-100">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#09090B] text-white dark:bg-zinc-100 dark:text-[#09090B]">
               {stepIndex > 1 ? (
                 <Check className="h-3 w-3" strokeWidth={3} />
               ) : (
@@ -490,14 +555,16 @@ function RequestDetailContent() {
           </div>
           <div
             className={`mx-2.5 h-px flex-1 ${
-              stepIndex >= 2 ? "bg-[#09090B]" : "bg-zinc-200"
+              stepIndex >= 2
+                ? "bg-[#09090B] dark:bg-zinc-200"
+                : "bg-zinc-200 dark:bg-zinc-800"
             }`}
           />
           <div
             className={`flex items-center gap-1.5 ${
               stepIndex >= 2
-                ? "font-semibold text-[#09090B]"
-                : "text-zinc-400"
+                ? "font-semibold text-[#09090B] dark:text-zinc-100"
+                : "text-zinc-400 dark:text-zinc-500"
             }`}
           >
             <span
@@ -505,8 +572,8 @@ function RequestDetailContent() {
                 stepIndex > 2
                   ? "bg-emerald-700 text-white"
                   : stepIndex === 2
-                    ? "bg-[#09090B] text-white ring-3 ring-zinc-900/10"
-                    : "bg-zinc-100 text-zinc-500 ring-1 ring-zinc-200"
+                    ? "bg-[#09090B] text-white ring-3 ring-zinc-900/10 dark:bg-zinc-100 dark:text-[#09090B] dark:ring-zinc-100/15"
+                    : "bg-zinc-100 text-zinc-500 ring-1 ring-zinc-200 dark:bg-zinc-900 dark:text-zinc-500 dark:ring-zinc-800"
               }`}
             >
               {stepIndex > 2 ? <Check className="h-3 w-3" strokeWidth={3} /> : "2"}
@@ -515,23 +582,25 @@ function RequestDetailContent() {
           </div>
           <div
             className={`mx-2.5 h-px flex-1 ${
-              stepIndex >= 3 ? "bg-emerald-700" : "bg-zinc-200"
+              stepIndex >= 3
+                ? "bg-emerald-700"
+                : "bg-zinc-200 dark:bg-zinc-800"
             }`}
           />
           <div
             className={`flex items-center gap-1.5 ${
               stepIndex >= 3
-                ? "font-semibold text-emerald-800"
+                ? "font-semibold text-emerald-800 dark:text-emerald-300"
                 : request.status === "cancelled"
-                  ? "font-medium text-zinc-500"
-                  : "text-zinc-400"
+                  ? "font-medium text-zinc-500 dark:text-zinc-400"
+                  : "text-zinc-400 dark:text-zinc-500"
             }`}
           >
             <span
               className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] tabular-nums ${
                 stepIndex >= 3
                   ? "bg-emerald-700 text-white"
-                  : "bg-zinc-100 text-zinc-500 ring-1 ring-zinc-200"
+                  : "bg-zinc-100 text-zinc-500 ring-1 ring-zinc-200 dark:bg-zinc-900 dark:text-zinc-500 dark:ring-zinc-800"
               }`}
             >
               {stepIndex >= 3 ? <Check className="h-3 w-3" strokeWidth={3} /> : "3"}
@@ -543,24 +612,24 @@ function RequestDetailContent() {
         </div>
 
         {/* Request Content */}
-        <div className="border-t border-zinc-100 pt-4">
-          <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#09090B]">
+        <div className="border-t border-zinc-100 pt-4 dark:border-zinc-800">
+          <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#09090B] dark:text-zinc-50">
             {request.title}
           </h2>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
             <span>
               Posted by{" "}
-              <strong className="font-medium text-[#09090B]">
+              <strong className="font-medium text-[#09090B] dark:text-zinc-100">
                 {requesterName}
               </strong>
             </span>
-            <span className="text-zinc-300">·</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 font-medium text-zinc-700">
-              <MapPin className="h-3 w-3 text-zinc-500" />
+            <span className="text-zinc-300 dark:text-zinc-700">·</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+              <MapPin className="h-3 w-3 text-zinc-500 dark:text-zinc-400" />
               {request.rough_location}
             </span>
           </div>
-          <p className="mt-3 text-sm leading-relaxed text-zinc-700 whitespace-pre-line">
+          <p className="mt-3 text-sm leading-relaxed text-zinc-700 whitespace-pre-line dark:text-zinc-300">
             {request.description}
           </p>
         </div>
@@ -569,12 +638,12 @@ function RequestDetailContent() {
         {request.status === "open" && !isExpired && (
           <div className="space-y-4">
             {!isRequester ? (
-              <div className="rounded-2xl border border-zinc-200 bg-zinc-50/75 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="rounded-2xl border border-zinc-200 bg-zinc-50/75 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-zinc-900/70">
                 <div>
-                  <p className="text-sm font-semibold text-[#09090B]">
+                  <p className="text-sm font-semibold text-[#09090B] dark:text-zinc-50">
                     Can you help {requesterName}?
                   </p>
-                  <p className="text-xs text-zinc-500 mt-0.5">
+                  <p className="text-xs text-zinc-500 mt-0.5 dark:text-zinc-400">
                     Claiming unlocks the private meetup note for 4 hours.
                   </p>
                 </div>
@@ -640,24 +709,33 @@ function RequestDetailContent() {
         {request.status === "claimed" && (
           <div className="space-y-4">
             {(isRequester || isHelper) && (
-              <div className="rounded-2xl border border-zinc-200 bg-zinc-50/85 p-4">
+              <div className="rounded-2xl border border-zinc-200 bg-zinc-50/85 p-4 dark:border-zinc-800 dark:bg-zinc-900/70">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#09090B]">
-                    <Lock className="h-3.5 w-3.5 text-zinc-600" />
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#09090B] dark:text-zinc-100">
+                    <Lock className="h-3.5 w-3.5 text-zinc-600 dark:text-zinc-400" />
                     <span>Private Meetup Note</span>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500 tabular-nums">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500 tabular-nums dark:text-zinc-400">
                     <Clock className="h-3 w-3" />
-                    {formatRemaining(request.claim_expires_at)}
+                    {formatRemaining(request.claim_expires_at, nowMs)}
                   </span>
                 </div>
-                <p className="mt-2 text-sm text-[#09090B] whitespace-pre-line">
+                <p className="mt-2 text-sm text-[#09090B] whitespace-pre-line dark:text-zinc-100">
                   {meetupNote ?? "Meetup instructions unavailable."}
                 </p>
-                <p className="mt-2 text-[11px] text-zinc-500">
-                  Claimed by {isHelper ? "you" : helperName}. Automatically
-                  returns to the open feed if unconfirmed after 4 hours.
-                </p>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200/70 pt-2.5 dark:border-zinc-800">
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    Claimed by {isHelper ? "you" : helperName}. Auto-releases if
+                    unconfirmed after 4 hours.
+                  </p>
+                  <Link
+                    href={`/chat?request=${request.id}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-[#09090B] transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+                  >
+                    <MessageCircle className="h-3 w-3" />
+                    <span>Message</span>
+                  </Link>
+                </div>
               </div>
             )}
 
@@ -724,14 +802,14 @@ function RequestDetailContent() {
               <form
                 onSubmit={handleVerifyPin}
                 noValidate
-                className="rounded-2xl border border-zinc-200 bg-zinc-50/75 p-5 text-center space-y-4"
+                className="rounded-2xl border border-zinc-200 bg-zinc-50/75 p-5 text-center space-y-4 dark:border-zinc-800 dark:bg-zinc-900/70"
               >
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#09090B]">
-                    <ShieldCheck className="h-4 w-4 text-emerald-700" />
+                  <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#09090B] dark:text-zinc-50">
+                    <ShieldCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
                     <span>Enter Requester&apos;s 4-Digit Safety PIN</span>
                   </div>
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                     Ask {requesterName} for the code when you meet in person.
                   </p>
                 </div>
@@ -762,7 +840,7 @@ function RequestDetailContent() {
                 </div>
 
                 {pinFeedback && (
-                  <p className="text-xs font-medium text-amber-800">
+                  <p className="text-xs font-medium text-amber-800 dark:text-amber-300">
                     {pinFeedback}
                   </p>
                 )}
@@ -782,7 +860,7 @@ function RequestDetailContent() {
                     type="button"
                     disabled={actionBusy !== null}
                     onClick={handleRelease}
-                    className="text-xs font-medium text-zinc-500 transition-colors hover:text-[#09090B] disabled:opacity-50 cursor-pointer"
+                    className="text-xs font-medium text-zinc-500 transition-colors hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-zinc-100 disabled:opacity-50 cursor-pointer"
                   >
                     {actionBusy === "release"
                       ? "Releasing..."
@@ -793,7 +871,7 @@ function RequestDetailContent() {
             )}
 
             {!isRequester && !isHelper && (
-              <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 text-xs text-zinc-600">
+              <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-400">
                 This request is currently claimed by another classmate.
               </div>
             )}
@@ -802,13 +880,13 @@ function RequestDetailContent() {
 
         {/* Completed Summary */}
         {request.status === "completed" && (
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 flex items-center gap-3">
-            <CheckCircle2 className="h-5 w-5 text-emerald-700 shrink-0" />
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 flex items-center gap-3 dark:border-emerald-900/70 dark:bg-emerald-950/40">
+            <CheckCircle2 className="h-5 w-5 text-emerald-700 shrink-0 dark:text-emerald-400" />
             <div>
-              <p className="text-sm font-semibold text-emerald-950">
+              <p className="text-sm font-semibold text-emerald-950 dark:text-emerald-200">
                 Handoff Completed
               </p>
-              <p className="text-xs text-emerald-900 mt-0.5">
+              <p className="text-xs text-emerald-900 mt-0.5 dark:text-emerald-300/90">
                 Confirmed with the 4-digit Safety PIN. Private meetup details are
                 now closed.
               </p>
@@ -818,21 +896,109 @@ function RequestDetailContent() {
 
         {/* Cancelled / Expired Summary */}
         {(request.status === "cancelled" || isExpired) && (
-          <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 flex items-center gap-3">
-            <XCircle className="h-5 w-5 text-zinc-500 shrink-0" />
+          <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 flex items-center gap-3 dark:border-zinc-800 dark:bg-zinc-900/70">
+            <XCircle className="h-5 w-5 text-zinc-500 shrink-0 dark:text-zinc-400" />
             <div>
-              <p className="text-sm font-semibold text-[#09090B]">
+              <p className="text-sm font-semibold text-[#09090B] dark:text-zinc-100">
                 {request.status === "cancelled"
                   ? "Request Cancelled"
                   : "Request Expired"}
               </p>
-              <p className="text-xs text-zinc-500 mt-0.5">
+              <p className="text-xs text-zinc-500 mt-0.5 dark:text-zinc-400">
                 This request is no longer active on the campus feed.
               </p>
             </div>
           </div>
         )}
       </motion.div>
+
+      {/* Report Request Modal */}
+      {reportOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="report-request-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-5 shadow-xl dark:border-zinc-800 dark:bg-[#111113]">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3
+                  id="report-request-title"
+                  className="text-base font-semibold tracking-[-0.02em] text-[#09090B] dark:text-zinc-50"
+                >
+                  Report Request
+                </h3>
+                <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                  Flag unsafe, misleading, or inappropriate content for review.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={actionBusy === "report"}
+                onClick={() => setReportOpen(false)}
+                aria-label="Close report modal"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-[#09090B] dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitReport} className="mt-4 space-y-3.5">
+              <div>
+                <label
+                  htmlFor="report-reason"
+                  className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                >
+                  Reason
+                </label>
+                <textarea
+                  id="report-reason"
+                  rows={4}
+                  required
+                  minLength={3}
+                  maxLength={500}
+                  disabled={actionBusy === "report"}
+                  value={reportReason}
+                  onChange={(e) => {
+                    setReportReason(e.target.value);
+                    if (reportError) setReportError(null);
+                  }}
+                  placeholder="Explain briefly why this request should be reviewed..."
+                  className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-[#09090B] placeholder:text-zinc-400 transition-colors focus:border-[#09090B] focus:outline-none focus:ring-3 focus:ring-zinc-900/10 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:ring-zinc-100/10"
+                />
+                <div className="mt-1 flex items-center justify-between text-[11px] text-zinc-400">
+                  <span>{reportError ? "" : "3 to 500 characters"}</span>
+                  <span className="tabular-nums">{reportReason.length}/500</span>
+                </div>
+                {reportError && (
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {reportError}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={actionBusy === "report"}
+                  onClick={() => setReportOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={actionBusy === "report"}
+                >
+                  {actionBusy === "report" ? "Submitting..." : "Submit Report"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </AppShell>
   );
 }
@@ -841,8 +1007,10 @@ export default function RequestDetailPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center px-4">
-          <div className="text-sm text-zinc-500">Loading request...</div>
+        <div className="min-h-screen bg-[var(--background)] flex items-center justify-center px-4">
+          <div className="text-sm text-zinc-500 dark:text-zinc-400">
+            Loading request...
+          </div>
         </div>
       }
     >
