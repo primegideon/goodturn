@@ -8,6 +8,7 @@ import { Info, ShieldCheck } from "lucide-react";
 import { getBackendClient } from "@/lib/backend";
 import { SchoolPreview } from "@/lib/types";
 import { GoodTurnBrand } from "@/components/GoodTurnBrand";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -149,11 +150,14 @@ export default function OnboardingPage() {
   return (
     <div className="min-h-screen flex flex-col auth-canvas">
       <header className="w-full">
-        <div className="mx-auto flex h-18 w-full max-w-[1440px] items-center justify-between px-6 sm:px-10">
+        <div className="mx-auto flex h-18 w-full max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-10">
           <GoodTurnBrand href="/" />
-          <Button variant="outline" size="sm" onClick={handleSignOut}>
-            Sign Out
-          </Button>
+          <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+            <ThemeToggle scope="onboarding" />
+            <Button variant="outline" size="sm" onClick={handleSignOut}>
+              Sign Out
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -162,11 +166,11 @@ export default function OnboardingPage() {
           <Card className="p-6 sm:p-7">
             {loading ? (
               <div className="space-y-4 animate-pulse">
-                <div className="h-6 w-44 rounded bg-stone-100" />
-                <div className="h-4 w-full rounded bg-stone-100" />
-                <div className="h-16 w-full rounded-xl bg-stone-100" />
-                <div className="h-12 w-full rounded-xl bg-stone-100" />
-                <div className="h-11 w-full rounded-xl bg-stone-100" />
+                <div className="h-6 w-44 rounded bg-stone-100 dark:bg-zinc-800" />
+                <div className="h-4 w-full rounded bg-stone-100 dark:bg-zinc-800" />
+                <div className="h-16 w-full rounded-xl bg-stone-100 dark:bg-zinc-800" />
+                <div className="h-12 w-full rounded-xl bg-stone-100 dark:bg-zinc-800" />
+                <div className="h-11 w-full rounded-xl bg-stone-100 dark:bg-zinc-800" />
               </div>
             ) : (
               <motion.div
@@ -174,27 +178,27 @@ export default function OnboardingPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.2, ease: EASE_OUT }}
               >
-                <h1 className="text-[22px] font-semibold tracking-[-0.025em] text-zinc-900">
+                <h1 className="text-[22px] font-semibold tracking-[-0.025em] text-zinc-900 dark:text-zinc-50">
                   Complete Your Profile
                 </h1>
-                <p className="mt-1 text-sm text-stone-600">
+                <p className="mt-1 text-sm text-stone-600 dark:text-zinc-400">
                   Confirm your verified campus and enter your display name.
                 </p>
 
                 {schoolPreview && (
-                  <div className="mt-4 rounded-xl border border-stone-200/90 bg-stone-50/80 px-3.5 py-3">
+                  <div className="mt-4 rounded-xl border border-stone-200/90 bg-stone-50/80 px-3.5 py-3 dark:border-zinc-800 dark:bg-zinc-900/80">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-800">
-                        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-teal-700" />
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-800 dark:text-teal-300">
+                        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-teal-700 dark:text-teal-400" />
                         <span className="truncate">{schoolPreview.school_name}</span>
                       </span>
-                      <span className="text-[11px] text-stone-500 truncate max-w-[140px]">
+                      <span className="text-[11px] text-stone-500 dark:text-zinc-400 truncate max-w-[140px]">
                         {userEmail}
                       </span>
                     </div>
                     {schoolPreview.is_sandbox && (
-                      <div className="mt-2 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/80 px-2.5 py-2 text-[11px] leading-relaxed text-amber-950">
-                        <Info className="h-3.5 w-3.5 mt-0.5 shrink-0 text-amber-700" />
+                      <div className="mt-2 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/80 px-2.5 py-2 text-[11px] leading-relaxed text-amber-950 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-200">
+                        <Info className="h-3.5 w-3.5 mt-0.5 shrink-0 text-amber-700 dark:text-amber-400" />
                         <span>
                           Your email domain is not linked to a registered
                           university, so you are entering Demo Campus (Judge
@@ -220,7 +224,7 @@ export default function OnboardingPage() {
                     <div className="flex-1 min-w-0">
                       <label
                         htmlFor="profile-name"
-                        className="block text-sm font-medium text-zinc-800"
+                        className="block text-sm font-medium text-zinc-800 dark:text-zinc-200"
                       >
                         Name
                       </label>

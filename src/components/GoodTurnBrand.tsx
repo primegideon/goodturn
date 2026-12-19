@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 
 interface GoodTurnBrandProps {
   href?: string;
@@ -7,98 +8,26 @@ interface GoodTurnBrandProps {
 }
 
 export function GoodTurnMark({ size = 28 }: { size?: number }) {
+  const radius = Math.max(6, Math.round(size * 0.24));
+
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 48 48"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-      className="shrink-0"
+    <span
+      className="relative inline-flex shrink-0 overflow-hidden bg-[#0E0E0F] ring-1 ring-black/10 dark:ring-white/15"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: radius,
+      }}
     >
-      {/* Outer squircle frame matching Concept B */}
-      <rect
-        x="2"
-        y="2"
-        width="44"
-        height="44"
-        rx="12"
-        fill="#FFFFFF"
-        stroke="#18181B"
-        strokeWidth="1.75"
+      <Image
+        src="/goodturn-logo.jpg"
+        alt="GoodTurn"
+        width={size}
+        height={size}
+        className="h-full w-full object-cover"
+        priority
       />
-
-      {/* Base weave in -45deg (Obsidian) and +45deg (Teal) */}
-      <g transform="translate(24 24)">
-        {/* Teal loop (+45deg) */}
-        <g transform="rotate(-45)">
-          <rect
-            x="-15"
-            y="-7.5"
-            width="30"
-            height="15"
-            rx="7.5"
-            stroke="#0F766E"
-            strokeWidth="4.4"
-          />
-        </g>
-
-        {/* Obsidian loop (-45deg) */}
-        <g transform="rotate(45)">
-          <rect
-            x="-15"
-            y="-7.5"
-            width="30"
-            height="15"
-            rx="7.5"
-            stroke="#18181B"
-            strokeWidth="4.4"
-          />
-        </g>
-
-        {/* Overpass bridges to create the exact alternating weave */}
-        {/* Bridge 1 & 2: Teal passes OVER Obsidian at left-center & right-center */}
-        <g transform="rotate(-45)">
-          <line
-            x1="-10.5"
-            y1="-7.5"
-            x2="-3.5"
-            y2="-7.5"
-            stroke="#FFFFFF"
-            strokeWidth="7.4"
-            strokeLinecap="butt"
-          />
-          <line
-            x1="-11.5"
-            y1="-7.5"
-            x2="-2.5"
-            y2="-7.5"
-            stroke="#0F766E"
-            strokeWidth="4.4"
-            strokeLinecap="round"
-          />
-          <line
-            x1="3.5"
-            y1="7.5"
-            x2="10.5"
-            y2="7.5"
-            stroke="#FFFFFF"
-            strokeWidth="7.4"
-            strokeLinecap="butt"
-          />
-          <line
-            x1="2.5"
-            y1="7.5"
-            x2="11.5"
-            y2="7.5"
-            stroke="#0F766E"
-            strokeWidth="4.4"
-            strokeLinecap="round"
-          />
-        </g>
-      </g>
-    </svg>
+    </span>
   );
 }
 
@@ -107,13 +36,13 @@ export function GoodTurnBrand({
   size = "md",
   showWordmark = true,
 }: GoodTurnBrandProps) {
-  const iconSize = size === "sm" ? 22 : 28;
+  const iconSize = size === "sm" ? 24 : 30;
   const textSize = size === "sm" ? "text-[15px]" : "text-[17px]";
 
   return (
     <Link
       href={href}
-      className="inline-flex items-center gap-2.5 text-zinc-900 transition-opacity hover:opacity-90"
+      className="inline-flex shrink-0 items-center gap-2.5 text-zinc-900 dark:text-zinc-50 transition-opacity hover:opacity-90"
     >
       <GoodTurnMark size={iconSize} />
       {showWordmark && (

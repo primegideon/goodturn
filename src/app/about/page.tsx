@@ -31,7 +31,7 @@ export default function AboutPage() {
       highlights={HIGHLIGHTS}
     >
       <section id="mission" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           1. Why GoodTurn Exists
         </h2>
         <p>
@@ -50,19 +50,19 @@ export default function AboutPage() {
       </section>
 
       <section id="how-it-works" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           2. How It Works
         </h2>
-        <ol className="list-decimal pl-5 space-y-2 text-stone-600">
+        <ol className="list-decimal pl-5 space-y-2 text-stone-600 dark:text-zinc-400">
           <li>
-            <strong className="font-semibold text-zinc-900">
+            <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
               Join your school:
             </strong>{" "}
             Sign up with your university email address. Once verified, you are
             matched automatically to your campus community.
           </li>
           <li>
-            <strong className="font-semibold text-zinc-900">
+            <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
               Post or claim a request:
             </strong>{" "}
             Describe what you need, add a short rough location (such as
@@ -71,7 +71,7 @@ export default function AboutPage() {
             instructions.
           </li>
           <li>
-            <strong className="font-semibold text-zinc-900">
+            <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
               Confirm with a 4-digit Safety PIN:
             </strong>{" "}
             When you meet in person, share your unique 4-digit PIN with your
@@ -81,7 +81,7 @@ export default function AboutPage() {
       </section>
 
       <section id="one-account" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           3. Built for Both Sides of Campus Life
         </h2>
         <p>
@@ -93,7 +93,7 @@ export default function AboutPage() {
       </section>
 
       <section id="safety" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           4. Trust by Design
         </h2>
         <p>
@@ -105,13 +105,13 @@ export default function AboutPage() {
       </section>
 
       <section id="contact" className="scroll-mt-24 space-y-3">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           5. Get in Touch
         </h2>
         <p>
           Questions about bringing GoodTurn to your school, or feedback on the
           experience? Reach our team at{" "}
-          <span className="font-medium text-zinc-900">
+          <span className="font-medium text-zinc-900 dark:text-zinc-100">
             support@goodturn.app
           </span>
           .
@@ -119,7 +119,7 @@ export default function AboutPage() {
         <div className="pt-2">
           <Link
             href="/auth?mode=signup"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-medium text-white transition-transform duration-150 hover:bg-zinc-800 active:scale-[0.97]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-medium text-white transition-transform duration-150 hover:bg-zinc-800 active:scale-[0.97] dark:bg-zinc-50 dark:text-zinc-950 dark:hover:bg-zinc-200"
           >
             <span>Join Your Campus</span>
             <ArrowRight className="h-4 w-4" />

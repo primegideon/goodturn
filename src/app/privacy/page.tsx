@@ -33,7 +33,7 @@ export default function PrivacyPage() {
       highlights={HIGHLIGHTS}
     >
       <section id="overview" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           1. Overview
         </h2>
         <p>
@@ -46,13 +46,13 @@ export default function PrivacyPage() {
       </section>
 
       <section id="collect" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           2. Information We Collect
         </h2>
         <p>We collect information in two ways:</p>
-        <ul className="list-disc pl-5 space-y-1.5 text-stone-600">
+        <ul className="list-disc pl-5 space-y-1.5 text-stone-600 dark:text-zinc-400">
           <li>
-            <strong className="font-semibold text-zinc-900">
+            <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
               Information you provide:
             </strong>{" "}
             Your email address, password (stored securely via cryptographic
@@ -61,7 +61,7 @@ export default function PrivacyPage() {
             reports you submit.
           </li>
           <li>
-            <strong className="font-semibold text-zinc-900">
+            <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
               Technical and operational data:
             </strong>{" "}
             Basic request logs, timestamps, browser session metadata, and
@@ -76,11 +76,11 @@ export default function PrivacyPage() {
       </section>
 
       <section id="use" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           3. How We Use Information
         </h2>
         <p>We use your information strictly to:</p>
-        <ul className="list-disc pl-5 space-y-1.5 text-stone-600">
+        <ul className="list-disc pl-5 space-y-1.5 text-stone-600 dark:text-zinc-400">
           <li>
             Authenticate your account and send email verification or password
             reset messages.
@@ -101,16 +101,16 @@ export default function PrivacyPage() {
       </section>
 
       <section id="sharing" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           4. Visibility &amp; Sharing of Information
         </h2>
         <p>
           We carefully limit who can see each piece of information inside
           GoodTurn:
         </p>
-        <ul className="list-disc pl-5 space-y-1.5 text-stone-600">
+        <ul className="list-disc pl-5 space-y-1.5 text-stone-600 dark:text-zinc-400">
           <li>
-            <strong className="font-semibold text-zinc-900">
+            <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
               Same-campus members:
             </strong>{" "}
             Your display name and open requests (including their rough campus
@@ -119,7 +119,7 @@ export default function PrivacyPage() {
             your feed.
           </li>
           <li>
-            <strong className="font-semibold text-zinc-900">
+            <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
               Private meetup instructions:
             </strong>{" "}
             Any meetup spot or contact note you attach to a request is hidden
@@ -128,7 +128,7 @@ export default function PrivacyPage() {
             completed, released, or cancelled.
           </li>
           <li>
-            <strong className="font-semibold text-zinc-900">
+            <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
               Service providers &amp; legal compliance:
             </strong>{" "}
             We rely on trusted cloud infrastructure providers to host the
@@ -140,7 +140,7 @@ export default function PrivacyPage() {
       </section>
 
       <section id="cookies" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           5. Cookies &amp; Session Storage
         </h2>
         <p>
@@ -152,20 +152,20 @@ export default function PrivacyPage() {
       </section>
 
       <section id="retention" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           6. Data Retention
         </h2>
         <p>
           We retain your profile and activity records for as long as your
-          account remains active. Open requests expire automatically after 24
-          hours. If your account is deleted, associated profile, request,
+          account remains active. Open requests expire automatically after 7
+          days. If your account is deleted, associated profile, request,
           meetup note, and PIN records are removed in accordance with our
           retention schedule.
         </p>
       </section>
 
       <section id="rights" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           7. Your Privacy Rights &amp; Choices
         </h2>
         <p>
@@ -177,7 +177,7 @@ export default function PrivacyPage() {
       </section>
 
       <section id="children" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           8. Children&apos;s Privacy
         </h2>
         <p>
@@ -189,14 +189,14 @@ export default function PrivacyPage() {
       </section>
 
       <section id="updates" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           9. Policy Updates &amp; Contact
         </h2>
         <p>
           We may update this Privacy Policy periodically and will post the
           updated effective date on this page. If you have questions or privacy
           requests, contact{" "}
-          <span className="font-medium text-zinc-900">
+          <span className="font-medium text-zinc-900 dark:text-zinc-100">
             privacy@goodturn.app
           </span>
           .

@@ -1,33 +1,51 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #faf9f7;
+  --background: #f5f5f7;
   --surface: #ffffff;
-  --foreground: #18181b;
-  --muted: #57534e;
-  --border: #e7e5e4;
-  --accent: #0f766e;
-  --accent-soft: #f0fdfa;
+  --foreground: #09090b;
+  --muted: #52525b;
+  --border: #e4e4e7;
+  --accent: #09090b;
+  --accent-soft: #f4f4f5;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.dark {
+  --background: #09090b;
+  --surface: #111113;
+  --foreground: #fafafa;
+  --muted: #a1a1aa;
+  --border: #27272a;
+  --accent: #fafafa;
+  --accent-soft: #18181b;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
   text-rendering: optimizeLegibility;
+  transition: background-color 220ms var(--ease-out), color 220ms var(--ease-out);
 }
 
 ::selection {
-  background-color: #ccfbf1;
-  color: #134e4a;
+  background-color: #18181b;
+  color: #ffffff;
+}
+
+.dark ::selection {
+  background-color: #fafafa;
+  color: #09090b;
 }
 
 .tabular-nums {
@@ -35,16 +53,95 @@ body {
 }
 
 .ambient-canvas {
-  background-color: #faf9f7;
-  background-image:
-    radial-gradient(960px 560px at 78% 34%, rgba(15, 118, 110, 0.085), transparent 66%),
-    radial-gradient(720px 500px at 16% 24%, rgba(245, 158, 11, 0.045), transparent 64%),
-    radial-gradient(840px 520px at 22% 86%, rgba(214, 211, 209, 0.32), transparent 68%);
+  background-color: var(--background);
 }
 
 .auth-canvas {
-  background-color: #faf9f7;
-  background-image:
-    radial-gradient(640px 440px at 50% 42%, rgba(15, 118, 110, 0.06), transparent 70%),
-    radial-gradient(720px 500px at 25% 80%, rgba(231, 229, 228, 0.55), transparent 72%);
+  background-color: var(--background);
+}
+
+@keyframes gt-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gt-popover-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+}
+
+.gt-popover-content[data-state="open"] {
+  animation: gt-popover-in 160ms var(--ease-out);
+  transform-origin: var(--radix-popover-content-transform-origin);
+}
+
+.gt-popover-content[data-state="closed"] {
+  animation: gt-popover-out 120ms var(--ease-out);
+  transform-origin: var(--radix-popover-content-transform-origin);
+}
+
+@keyframes gt-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+
+.animate-shake {
+  animation: gt-shake 320ms var(--ease-out);
+}
+
+/* Global ultra-thin modern scrollbars (light & dark) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(113, 113, 122, 0.35) transparent;
+}
+
+.dark * {
+  scrollbar-color: rgba(161, 161, 170, 0.25) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: rgba(113, 113, 122, 0.28);
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(113, 113, 122, 0.48);
+}
+
+.dark *::-webkit-scrollbar-thumb {
+  background-color: rgba(161, 161, 170, 0.22);
+}
+
+.dark *::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(161, 161, 170, 0.4);
+}
+
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
 }

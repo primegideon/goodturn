@@ -126,28 +126,28 @@ export function RequestComposerModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.16 }}
             onClick={handleClose}
-            className="fixed inset-0 bg-zinc-950/40 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-black/35 backdrop-blur-[2px]"
           />
 
           <motion.div
-            initial={{ opacity: 0, y: 18, scale: 0.98 }}
+            initial={{ opacity: 0, y: 16, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.98 }}
-            transition={{ duration: 0.22, ease: EASE_OUT }}
-            className="relative z-10 w-full max-w-[540px] rounded-t-3xl sm:rounded-3xl border border-stone-200 bg-white p-5 sm:p-6 shadow-[0_30px_70px_-20px_rgba(24,24,27,0.3)]"
+            exit={{ opacity: 0, y: 10, scale: 0.98 }}
+            transition={{ duration: 0.2, ease: EASE_OUT }}
+            className="relative z-10 w-full max-w-[520px] rounded-t-3xl sm:rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6 shadow-[0_24px_64px_-20px_rgba(9,9,11,0.35)]"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+            <div className="flex items-center justify-between pb-3.5 border-b border-zinc-100">
               <div>
                 <h2
                   id="composer-title"
-                  className="text-base font-semibold tracking-[-0.02em] text-zinc-900"
+                  className="text-base font-semibold tracking-[-0.02em] text-[#09090B]"
                 >
                   Ask Campus for Help
                 </h2>
-                <p className="text-xs text-stone-500 mt-0.5">
-                  Open requests expire after 24 hours. Up to 3 active at once.
+                <p className="text-xs text-zinc-500 mt-0.5">
+                  Open for 7 days · Up to 3 active requests at once.
                 </p>
               </div>
               <button
@@ -155,7 +155,7 @@ export function RequestComposerModal({
                 disabled={submitting}
                 onClick={handleClose}
                 aria-label="Close composer"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-stone-100 text-stone-600 transition-colors hover:bg-stone-200 hover:text-zinc-900 cursor-pointer"
+                className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-100 text-zinc-600 transition-colors hover:bg-zinc-200 hover:text-[#09090B] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -189,7 +189,7 @@ export function RequestComposerModal({
                   Rough Campus Location
                 </label>
                 <div className="relative mt-1">
-                  <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+                  <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                   <Input
                     id="req-location"
                     type="text"
@@ -218,12 +218,16 @@ export function RequestComposerModal({
                         onClick={() => setUrgency(option.value)}
                         className={`rounded-xl border px-3 py-1.5 text-left transition-colors cursor-pointer ${
                           selected
-                            ? "border-teal-700 bg-teal-50/70 text-teal-950"
-                            : "border-stone-200 bg-white text-zinc-700 hover:border-stone-300"
+                            ? "border-[#09090B] bg-zinc-900 text-white"
+                            : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300"
                         }`}
                       >
                         <div className="text-xs font-semibold">{option.label}</div>
-                        <div className="text-[10px] text-stone-500">
+                        <div
+                          className={`text-[10px] ${
+                            selected ? "text-zinc-300" : "text-zinc-500"
+                          }`}
+                        >
                           {option.hint}
                         </div>
                       </button>
@@ -246,18 +250,21 @@ export function RequestComposerModal({
                   maxLength={1000}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Add any helpful context (timing, item specs, etc.)."
-                  className="mt-1 w-full resize-none rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-sm text-zinc-900 placeholder:text-stone-400 transition-colors focus:border-teal-700 focus:outline-none focus:ring-3 focus:ring-teal-700/12 disabled:opacity-60"
+                  placeholder="Timing, item specs, or anything useful."
+                  className="mt-1 w-full resize-none rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-sm text-[#09090B] placeholder:text-zinc-400 transition-colors focus:border-[#09090B] focus:outline-none focus:ring-3 focus:ring-zinc-900/10 disabled:opacity-60"
                 />
               </div>
 
-              <div className="rounded-2xl border border-teal-200/80 bg-teal-50/45 p-3">
+              <div className="rounded-xl border border-zinc-200 bg-zinc-50/80 p-3">
                 <label
                   htmlFor="req-meetup"
-                  className="flex items-center gap-1.5 text-xs font-semibold text-teal-950"
+                  className="flex items-center gap-1.5 text-xs font-semibold text-[#09090B]"
                 >
-                  <Lock className="h-3.5 w-3.5 text-teal-700" />
-                  <span>Private Meetup Note (Hidden Until Claimed)</span>
+                  <Lock className="h-3.5 w-3.5 text-zinc-600" />
+                  <span>Private Meetup Note</span>
+                  <span className="ml-auto text-[10px] font-medium text-zinc-500">
+                    Hidden until claimed
+                  </span>
                 </label>
                 <textarea
                   id="req-meetup"
@@ -266,16 +273,16 @@ export function RequestComposerModal({
                   maxLength={300}
                   value={meetupNote}
                   onChange={(e) => setMeetupNote(e.target.value)}
-                  placeholder="Exact spot or contact info (e.g., Ground floor study desk, call/text...)"
-                  className="mt-1.5 w-full resize-none rounded-xl border border-teal-200/90 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-stone-400 transition-colors focus:border-teal-700 focus:outline-none focus:ring-3 focus:ring-teal-700/12 disabled:opacity-60"
+                  placeholder="Exact spot or contact info (only revealed after a claim)"
+                  className="mt-1.5 w-full resize-none rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-[#09090B] placeholder:text-zinc-400 transition-colors focus:border-[#09090B] focus:outline-none focus:ring-3 focus:ring-zinc-900/10 disabled:opacity-60"
                 />
-                <p className="mt-1 flex items-center gap-1.5 text-[11px] text-teal-900/80">
-                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-teal-700" />
-                  Only visible to the classmate who claims your request.
+                <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-zinc-500">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                  Closed automatically once the 4-digit Safety PIN is confirmed.
                 </p>
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 pt-1">
+              <div className="flex items-center justify-end gap-2 pt-1">
                 <Button
                   type="button"
                   variant="outline"

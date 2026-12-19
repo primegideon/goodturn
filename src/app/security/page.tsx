@@ -29,7 +29,7 @@ export default function SecurityPage() {
       highlights={HIGHLIGHTS}
     >
       <section id="commitment" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           1. Our Security Commitment
         </h2>
         <p>
@@ -42,19 +42,19 @@ export default function SecurityPage() {
       </section>
 
       <section id="campus-access" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           2. Campus Verification &amp; Isolation
         </h2>
-        <ul className="list-disc pl-5 space-y-1.5 text-stone-600">
+        <ul className="list-disc pl-5 space-y-1.5 text-stone-600 dark:text-zinc-400">
           <li>
-            <strong className="font-semibold text-zinc-900">
+            <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
               Verified email confirmation:
             </strong>{" "}
             Every account must confirm ownership of its email address before
             joining a campus or viewing any requests.
           </li>
           <li>
-            <strong className="font-semibold text-zinc-900">
+            <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
               Strict school separation:
             </strong>{" "}
             Campus assignment is determined automatically from your verified
@@ -65,30 +65,30 @@ export default function SecurityPage() {
       </section>
 
       <section id="data-protection" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           3. Encryption &amp; Cloud Infrastructure
         </h2>
         <p>
           GoodTurn runs on managed cloud infrastructure with industry-standard
           data protection:
         </p>
-        <ul className="list-disc pl-5 space-y-1.5 text-stone-600">
+        <ul className="list-disc pl-5 space-y-1.5 text-stone-600 dark:text-zinc-400">
           <li>
-            <strong className="font-semibold text-zinc-900">
+            <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
               Encryption in transit:
             </strong>{" "}
             All connections between your device and GoodTurn servers use TLS
             encryption (HTTPS).
           </li>
           <li>
-            <strong className="font-semibold text-zinc-900">
+            <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
               Encryption at rest:
             </strong>{" "}
             Stored account data, requests, and backups are encrypted at rest
             using managed cloud encryption keys.
           </li>
           <li>
-            <strong className="font-semibold text-zinc-900">
+            <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
               Password protection:
             </strong>{" "}
             Account passwords are never stored in plain text and are protected
@@ -98,16 +98,16 @@ export default function SecurityPage() {
       </section>
 
       <section id="handoff-safety" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           4. Meetup &amp; Safety PIN Safeguards
         </h2>
         <p>
           GoodTurn separates sensitive handoff information from public campus
           listings so your privacy is protected throughout every step:
         </p>
-        <ul className="list-disc pl-5 space-y-1.5 text-stone-600">
+        <ul className="list-disc pl-5 space-y-1.5 text-stone-600 dark:text-zinc-400">
           <li>
-            <strong className="font-semibold text-zinc-900">
+            <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
               Claim-gated meetup notes:
             </strong>{" "}
             Meetup instructions are never included in open campus feeds. Only
@@ -115,7 +115,7 @@ export default function SecurityPage() {
             handoff is underway.
           </li>
           <li>
-            <strong className="font-semibold text-zinc-900">
+            <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
               Server-verified Safety PINs:
             </strong>{" "}
             Your 4-digit Safety PIN is visible only to you and is never exposed
@@ -123,7 +123,7 @@ export default function SecurityPage() {
             with escalating cooldowns to block guessing.
           </li>
           <li>
-            <strong className="font-semibold text-zinc-900">
+            <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
               Automatic timeout &amp; PIN rotation:
             </strong>{" "}
             If a claimed request is released or goes unconfirmed for 4 hours, it
@@ -133,7 +133,7 @@ export default function SecurityPage() {
       </section>
 
       <section id="reporting" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           5. Safety Controls &amp; Vulnerability Reporting
         </h2>
         <p>
@@ -144,7 +144,7 @@ export default function SecurityPage() {
         <p>
           If you discover a security vulnerability or bug, please report it
           responsibly to{" "}
-          <span className="font-medium text-zinc-900">
+          <span className="font-medium text-zinc-900 dark:text-zinc-100">
             security@goodturn.app
           </span>{" "}
           with steps to reproduce so we can investigate promptly.
