@@ -1,0 +1,357 @@
+export type Urgency = "urgent" | "today" | "flexible";
+export type RequestStatus = "open" | "claimed" | "completed";
+
+export interface PreviewRequestItem {
+  id: number;
+  requesterName: string;
+  initials: string;
+  avatarTone: string;
+  actionVerb: string;
+  title: string;
+  /** Safe formatted HTML restricted to b/strong/i/em/ul/ol/li/blockquote/br/p/div */
+  descriptionHtml: string;
+  roughLocation: string;
+  meetupNote: string;
+  urgency: Urgency;
+  status: RequestStatus;
+  claimedBy: string | null;
+  /** Real ISO timestamp used to compute live day group + relative time */
+  createdAt: string;
+  isOwn?: boolean;
+  pinCode: string;
+}
+
+export interface PreviewProfile {
+  fullName: string;
+  handle: string;
+  bio: string;
+  schoolName: string;
+  email: string;
+  joinedLabel: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  requestId: number;
+  sender: "me" | "them";
+  kind: "text" | "audio";
+  text?: string;
+  audioDurationSec?: number;
+  audioUrl?: string;
+  sentAt: string;
+  delivery: "sent" | "delivered" | "read";
+}
+
+export interface PreviewNotification {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  read: boolean;
+  href: string;
+}
+
+const REQUESTS_KEY = "goodturn_preview_requests_v3";
+const PROFILE_KEY = "goodturn_preview_profile_v1";
+const CHAT_KEY = "goodturn_preview_chat_v1";
+const NOTIFS_KEY = "goodturn_preview_notifs_v1";
+const CHANGE_EVENT = "goodturn-preview-updated";
+
+export const MAX_OPEN_OWN_REQUESTS = 3;
+export const UNCLAIMED_EXPIRY_DAYS = 7;
+
+export function isRequestExpired(item: PreviewRequestItem, nowMs?: number): boolean {
+  if (item.status !== "open") return false;
+  if (nowMs === undefined) return false;
+  const ageMs = nowMs - new Date(item.createdAt).getTime();
+  return ageMs > UNCLAIMED_EXPIRY_DAYS * 86_400_000;
+}
+
+export function formatExpiryRemaining(iso: string, nowMs?: number): string {
+  if (nowMs === undefined) return "";
+  const expiresAt = new Date(iso).getTime() + UNCLAIMED_EXPIRY_DAYS * 86_400_000;
+  const diffMs = expiresAt - nowMs;
+  if (diffMs <= 0) return "Expired";
+  const days = Math.ceil(diffMs / 86_400_000);
+  if (days >= 1) return `${days}d left`;
+  const hours = Math.max(1, Math.ceil(diffMs / 3_600_000));
+  return `${hours}h left`;
+}
+
+
+export const DEFAULT_PREVIEW_PROFILE: PreviewProfile = {
+  fullName: "",
+  handle: "",
+  bio: "",
+  schoolName: "",
+  email: "",
+  joinedLabel: "",
+};
+
+export const DEFAULT_PREVIEW_REQUESTS: PreviewRequestItem[] = [];
+
+export const DEFAULT_CHAT_MESSAGES: ChatMessage[] = [];
+
+export const DEFAULT_NOTIFICATIONS: PreviewNotification[] = [];
+
+/* ------------------ Real local time & day-group helpers ------------------ */
+
+export function getDayGroupLabel(iso: string, nowMs?: number): string {
+  const target = new Date(iso);
+  if (nowMs === undefined) {
+    return target
+      .toLocaleDateString(undefined, { month: "short", day: "numeric" })
+      .toUpperCase();
+  }
+  const now = new Date(nowMs);
+
+  const startOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate()
+  ).getTime();
+  const startOfTarget = new Date(
+    target.getFullYear(),
+    target.getMonth(),
+    target.getDate()
+  ).getTime();
+
+  const diffDays = Math.round((startOfToday - startOfTarget) / 86_400_000);
+  if (diffDays <= 0) return "TODAY";
+  if (diffDays === 1) return "YESTERDAY";
+  return target
+    .toLocaleDateString(undefined, { month: "short", day: "numeric" })
+    .toUpperCase();
+}
+
+export function formatRelativeTime(iso: string, nowMs?: number): string {
+  if (nowMs === undefined) {
+    return new Date(iso).toLocaleDateString(undefined, {
+      month: "short",
+      day: "numeric",
+    });
+  }
+  const diffMs = nowMs - new Date(iso).getTime();
+  const mins = Math.max(0, Math.floor(diffMs / 60_000));
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins} Min Ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} ${hours === 1 ? "Hour" : "Hours"} Ago`;
+  const target = new Date(iso);
+  return target.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  });
+}
+
+export function formatClockTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+/* ------------------ Strict HTML sanitizer ------------------ */
+
+export function sanitizeRichText(raw: string): string {
+  if (typeof window === "undefined") {
+    return raw.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(raw, "text/html");
+  const allowedTags = new Set([
+    "B",
+    "STRONG",
+    "I",
+    "EM",
+    "UL",
+    "OL",
+    "LI",
+    "BLOCKQUOTE",
+    "BR",
+    "P",
+    "DIV",
+  ]);
+
+  function cleanNode(node: Node): string {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return (node.textContent ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return "";
+
+    const el = node as HTMLElement;
+    const tag = el.tagName.toUpperCase();
+    const inner = Array.from(el.childNodes).map(cleanNode).join("");
+
+    if (!allowedTags.has(tag)) return inner;
+    if (tag === "BR") return "<br>";
+    const lower = tag.toLowerCase();
+    return `<${lower}>${inner}</${lower}>`;
+  }
+
+  return Array.from(doc.body.childNodes).map(cleanNode).join("").trim();
+}
+
+export function stripHtmlToText(html: string): string {
+  if (typeof window === "undefined") {
+    return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  }
+  const el = document.createElement("div");
+  el.innerHTML = html;
+  return (el.textContent ?? "").replace(/\s+/g, " ").trim();
+}
+
+/* ------------------ LocalStorage sync helpers ------------------ */
+
+function emitChange() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(CHANGE_EVENT));
+  }
+}
+
+export function loadPreviewRequests(): PreviewRequestItem[] {
+  if (typeof window === "undefined") return DEFAULT_PREVIEW_REQUESTS;
+  try {
+    const raw = window.localStorage.getItem(REQUESTS_KEY);
+    if (!raw) return DEFAULT_PREVIEW_REQUESTS;
+    const parsed = JSON.parse(raw) as PreviewRequestItem[];
+    return Array.isArray(parsed) ? parsed : DEFAULT_PREVIEW_REQUESTS;
+  } catch {
+    return DEFAULT_PREVIEW_REQUESTS;
+  }
+}
+
+export function savePreviewRequests(items: PreviewRequestItem[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(REQUESTS_KEY, JSON.stringify(items));
+    emitChange();
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function loadPreviewProfile(): PreviewProfile {
+  if (typeof window === "undefined") return DEFAULT_PREVIEW_PROFILE;
+  try {
+    const raw = window.localStorage.getItem(PROFILE_KEY);
+    if (!raw) return DEFAULT_PREVIEW_PROFILE;
+    return { ...DEFAULT_PREVIEW_PROFILE, ...(JSON.parse(raw) as Partial<PreviewProfile>) };
+  } catch {
+    return DEFAULT_PREVIEW_PROFILE;
+  }
+}
+
+export function savePreviewProfile(profile: PreviewProfile): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+    emitChange();
+  } catch {
+    // Ignore
+  }
+}
+
+export function loadChatMessages(): ChatMessage[] {
+  if (typeof window === "undefined") return DEFAULT_CHAT_MESSAGES;
+  try {
+    const raw = window.localStorage.getItem(CHAT_KEY);
+    if (!raw) return DEFAULT_CHAT_MESSAGES;
+    const parsed = JSON.parse(raw) as ChatMessage[];
+    return Array.isArray(parsed) ? parsed : DEFAULT_CHAT_MESSAGES;
+  } catch {
+    return DEFAULT_CHAT_MESSAGES;
+  }
+}
+
+export function saveChatMessages(messages: ChatMessage[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(CHAT_KEY, JSON.stringify(messages));
+    emitChange();
+  } catch {
+    // Ignore
+  }
+}
+
+export function loadNotifications(): PreviewNotification[] {
+  if (typeof window === "undefined") return DEFAULT_NOTIFICATIONS;
+  try {
+    const raw = window.localStorage.getItem(NOTIFS_KEY);
+    if (!raw) return DEFAULT_NOTIFICATIONS;
+    const parsed = JSON.parse(raw) as PreviewNotification[];
+    return Array.isArray(parsed) ? parsed : DEFAULT_NOTIFICATIONS;
+  } catch {
+    return DEFAULT_NOTIFICATIONS;
+  }
+}
+
+export function saveNotifications(notifs: PreviewNotification[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(NOTIFS_KEY, JSON.stringify(notifs));
+    emitChange();
+  } catch {
+    // Ignore
+  }
+}
+
+export function pushNotification(
+  title: string,
+  body: string,
+  href: string
+): void {
+  const existing = loadNotifications();
+  const next: PreviewNotification[] = [
+    {
+      id: `n-${Date.now()}`,
+      title,
+      body,
+      createdAt: new Date().toISOString(),
+      read: false,
+      href,
+    },
+    ...existing,
+  ].slice(0, 20);
+  saveNotifications(next);
+}
+
+export function subscribePreviewRequests(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const onStorage = (e: StorageEvent) => {
+    if (
+      e.key === REQUESTS_KEY ||
+      e.key === PROFILE_KEY ||
+      e.key === CHAT_KEY ||
+      e.key === NOTIFS_KEY
+    ) {
+      callback();
+    }
+  };
+  window.addEventListener(CHANGE_EVENT, callback);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(CHANGE_EVENT, callback);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+export function generatePreviewPin(): string {
+  return String(Math.floor(1000 + Math.random() * 9000));
+}
+
+export function getInitials(name: string): string {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "GT"
+  );
+}

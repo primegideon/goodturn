@@ -16,6 +16,7 @@ import {
 import { getBackendClient } from "@/lib/backend";
 import { SchoolPreview } from "@/lib/types";
 import { GoodTurnBrand } from "@/components/GoodTurnBrand";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -178,13 +179,14 @@ function AuthCardContent() {
       const backend = getBackendClient();
 
       if (mode === "signup") {
-        const callbackURL = `${window.location.origin}/onboarding`;
+        // CloudFront WAF blocks http://localhost URLs inside JSON bodies during local dev.
+        const isHttps = window.location.protocol === "https:";
         const defaultName = normalizedEmail.split("@")[0] || "Student";
         const { error } = await backend.auth.signUp.email({
           email: normalizedEmail,
           password,
           name: defaultName,
-          callbackURL,
+          ...(isHttps ? { callbackURL: `${window.location.origin}/onboarding` } : {}),
         });
 
         if (error) {
@@ -245,9 +247,10 @@ function AuthCardContent() {
 
     try {
       const backend = getBackendClient();
+      const isHttps = window.location.protocol === "https:";
       const { error } = await backend.auth.resendVerificationEmail({
         email: email.trim().toLowerCase(),
-        callbackURL: `${window.location.origin}/onboarding`,
+        ...(isHttps ? { callbackURL: `${window.location.origin}/onboarding` } : {}),
       });
 
       if (error) {
@@ -270,14 +273,17 @@ function AuthCardContent() {
   return (
     <div className="min-h-screen flex flex-col auth-canvas">
       <header className="w-full">
-        <div className="mx-auto flex h-18 w-full max-w-[1440px] items-center justify-between px-6 sm:px-10">
+        <div className="mx-auto flex h-18 w-full max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-10">
           <GoodTurnBrand href="/" />
-          <Link
-            href="/"
-            className="inline-flex min-h-10 items-center rounded-full border border-stone-200/90 bg-white/90 px-4 py-1.5 text-sm font-medium text-zinc-700 shadow-[0_1px_2px_rgba(24,24,27,0.04)] transition-[background-color,transform] duration-150 hover:bg-white active:scale-[0.97]"
-          >
-            Back to Home
-          </Link>
+          <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+            <ThemeToggle scope="auth" />
+            <Link
+              href="/"
+              className="inline-flex min-h-9 sm:min-h-10 shrink-0 items-center whitespace-nowrap rounded-full border border-stone-200/90 bg-white/90 px-3.5 sm:px-4 py-1.5 text-sm font-medium text-zinc-700 shadow-[0_1px_2px_rgba(24,24,27,0.04)] transition-[background-color,border-color,color,transform] duration-150 hover:bg-white active:scale-[0.97] dark:border-zinc-800 dark:bg-zinc-900/90 dark:text-zinc-200 dark:hover:border-zinc-700 dark:hover:bg-zinc-800"
+            >
+              Back to Home
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -293,7 +299,7 @@ function AuthCardContent() {
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.2, ease: EASE_OUT }}
                 >
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-stone-100 text-zinc-800">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-stone-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-100">
                     {mode === "signin" ? (
                       <LogIn className="h-5 w-5" />
                     ) : (
@@ -301,26 +307,26 @@ function AuthCardContent() {
                     )}
                   </div>
 
-                  <h1 className="mt-4 text-[22px] font-semibold tracking-[-0.025em] text-zinc-900">
+                  <h1 className="mt-4 text-[22px] font-semibold tracking-[-0.025em] text-zinc-900 dark:text-zinc-50">
                     {mode === "signin"
                       ? "Welcome to GoodTurn"
                       : "Create Your Account"}
                   </h1>
-                  <p className="mt-1 text-sm text-stone-600">
+                  <p className="mt-1 text-sm text-stone-600 dark:text-zinc-400">
                     {mode === "signin"
                       ? "Sign in with your email and password."
                       : "Enter your school email address to join your campus."}
                   </p>
 
-                  <div className="mt-5 grid grid-cols-2 rounded-xl bg-stone-100 p-1">
+                  <div className="mt-5 grid grid-cols-2 rounded-xl bg-stone-100 p-1 dark:bg-zinc-900">
                     <button
                       type="button"
                       disabled={submitting}
                       onClick={() => handleModeSwitch("signin")}
                       className={`min-h-9 rounded-lg text-sm font-medium transition-[background-color,color,box-shadow] duration-150 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer ${
                         mode === "signin"
-                          ? "bg-white text-zinc-900 shadow-[0_1px_2px_rgba(24,24,27,0.08)]"
-                          : "text-stone-600 hover:text-zinc-900"
+                          ? "bg-white text-zinc-900 shadow-[0_1px_2px_rgba(24,24,27,0.08)] dark:bg-zinc-800 dark:text-zinc-50"
+                          : "text-stone-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
                       }`}
                     >
                       Sign In
@@ -331,8 +337,8 @@ function AuthCardContent() {
                       onClick={() => handleModeSwitch("signup")}
                       className={`min-h-9 rounded-lg text-sm font-medium transition-[background-color,color,box-shadow] duration-150 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer ${
                         mode === "signup"
-                          ? "bg-white text-zinc-900 shadow-[0_1px_2px_rgba(24,24,27,0.08)]"
-                          : "text-stone-600 hover:text-zinc-900"
+                          ? "bg-white text-zinc-900 shadow-[0_1px_2px_rgba(24,24,27,0.08)] dark:bg-zinc-800 dark:text-zinc-50"
+                          : "text-stone-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
                       }`}
                     >
                       Create Account
@@ -347,7 +353,7 @@ function AuthCardContent() {
                     <div>
                       <label
                         htmlFor="auth-email"
-                        className="block text-sm font-medium text-zinc-800"
+                        className="block text-sm font-medium text-zinc-800 dark:text-zinc-200"
                       >
                         Email
                       </label>
@@ -366,8 +372,8 @@ function AuthCardContent() {
                         <p
                           className={`mt-1.5 text-xs ${
                             schoolPreview.matched
-                              ? "font-medium text-teal-800"
-                              : "text-stone-500"
+                              ? "font-medium text-teal-800 dark:text-teal-400"
+                              : "text-stone-500 dark:text-zinc-400"
                           }`}
                         >
                           {schoolPreview.matched
@@ -380,7 +386,7 @@ function AuthCardContent() {
                     <div>
                       <label
                         htmlFor="auth-password"
-                        className="block text-sm font-medium text-zinc-800"
+                        className="block text-sm font-medium text-zinc-800 dark:text-zinc-200"
                       >
                         Password
                       </label>
@@ -408,7 +414,7 @@ function AuthCardContent() {
                           aria-label={
                             showPassword ? "Hide password" : "Show password"
                           }
-                          className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-zinc-800 disabled:pointer-events-none cursor-pointer"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 disabled:pointer-events-none cursor-pointer"
                         >
                           {showPassword ? (
                             <EyeOff className="h-4 w-4" />
@@ -451,28 +457,28 @@ function AuthCardContent() {
                       setShowPassword(false);
                     }}
                     aria-label="Back to email form"
-                    className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-zinc-700 transition-colors hover:bg-stone-200 disabled:opacity-50 cursor-pointer"
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-zinc-700 transition-colors hover:bg-stone-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 disabled:opacity-50 cursor-pointer"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
 
-                  <div className="mt-5 flex h-12 w-12 items-center justify-center rounded-full bg-teal-50 text-teal-700">
+                  <div className="mt-5 flex h-12 w-12 items-center justify-center rounded-full bg-teal-50 text-teal-700 dark:bg-teal-950/70 dark:text-teal-300">
                     <MailCheck className="h-5 w-5" />
                   </div>
 
-                  <h1 className="mt-4 text-[22px] font-semibold tracking-[-0.025em] text-zinc-900">
+                  <h1 className="mt-4 text-[22px] font-semibold tracking-[-0.025em] text-zinc-900 dark:text-zinc-50">
                     Verify Your Email
                   </h1>
-                  <p className="mt-1.5 text-sm leading-relaxed text-stone-600">
+                  <p className="mt-1.5 text-sm leading-relaxed text-stone-600 dark:text-zinc-400">
                     We sent a confirmation link to{" "}
-                    <span className="font-medium text-zinc-900">
+                    <span className="font-medium text-zinc-900 dark:text-zinc-100">
                       {email || "your email address"}
                     </span>
-                    . Open that link to activate your account and choose your
-                    campus area.
+                    . Open that link to activate your account and complete your
+                    campus profile.
                   </p>
 
-                  <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4">
+                  <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4 dark:border-zinc-800">
                     <Button
                       variant="outline"
                       size="sm"
@@ -493,7 +499,7 @@ function AuthCardContent() {
                         setPassword("");
                         setShowPassword(false);
                       }}
-                      className="text-xs font-medium text-teal-700 hover:text-teal-800 disabled:opacity-50 cursor-pointer"
+                      className="text-xs font-medium text-teal-700 hover:text-teal-800 dark:text-teal-400 dark:hover:text-teal-300 disabled:opacity-50 cursor-pointer"
                     >
                       Already verified? Sign in
                     </button>
@@ -512,7 +518,7 @@ export default function AuthPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center auth-canvas text-sm text-stone-600">
+        <div className="min-h-screen flex items-center justify-center auth-canvas text-sm text-stone-600 dark:text-zinc-400">
           Loading sign-in...
         </div>
       }

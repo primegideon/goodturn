@@ -33,7 +33,7 @@ export default function TermsPage() {
       highlights={HIGHLIGHTS}
     >
       <section id="acceptance" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           1. Acceptance of Terms
         </h2>
         <p>
@@ -46,7 +46,7 @@ export default function TermsPage() {
       </section>
 
       <section id="eligibility" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           2. Eligibility &amp; Accounts
         </h2>
         <p>
@@ -64,14 +64,14 @@ export default function TermsPage() {
       </section>
 
       <section id="acceptable-use" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           3. Acceptable Use &amp; Community Conduct
         </h2>
         <p>
           GoodTurn is built for respectful, lawful peer assistance within campus
           communities. You agree not to:
         </p>
-        <ul className="list-disc pl-5 space-y-1.5 text-stone-600">
+        <ul className="list-disc pl-5 space-y-1.5 text-stone-600 dark:text-zinc-400">
           <li>
             Post false, misleading, harassing, threatening, or discriminatory
             content.
@@ -91,13 +91,13 @@ export default function TermsPage() {
       </section>
 
       <section id="requests" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           4. Requests, Limits &amp; Handoffs
         </h2>
         <p>
           To keep campus feeds reliable and prevent abuse, GoodTurn limits each
           account to three active open requests at a time. Open requests expire
-          automatically after 24 hours if unclaimed. Claimed requests that are
+          automatically after 7 days if unclaimed. Claimed requests that are
           not confirmed with the requester&apos;s 4-digit Safety PIN within 4
           hours automatically return to the open feed so another classmate can
           assist.
@@ -105,7 +105,7 @@ export default function TermsPage() {
       </section>
 
       <section id="safety" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           5. In-Person Interactions
         </h2>
         <p>
@@ -120,7 +120,7 @@ export default function TermsPage() {
       </section>
 
       <section id="termination" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           6. Content Moderation &amp; Termination
         </h2>
         <p>
@@ -132,7 +132,7 @@ export default function TermsPage() {
       </section>
 
       <section id="ip" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           7. Intellectual Property
         </h2>
         <p>
@@ -145,7 +145,7 @@ export default function TermsPage() {
       </section>
 
       <section id="disclaimers" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           8. Disclaimers &amp; Limitation of Liability
         </h2>
         <p>
@@ -160,7 +160,7 @@ export default function TermsPage() {
       </section>
 
       <section id="changes" className="scroll-mt-24 space-y-2.5">
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900">
+        <h2 className="text-lg font-semibold tracking-[-0.015em] text-zinc-900 dark:text-zinc-50">
           9. Changes to Terms &amp; Contact
         </h2>
         <p>
@@ -168,7 +168,7 @@ export default function TermsPage() {
           material updates, we will revise the effective date at the top of this
           page. Continued use of GoodTurn after updates constitutes acceptance
           of the revised terms. Questions regarding these terms may be sent to{" "}
-          <span className="font-medium text-zinc-900">legal@goodturn.app</span>.
+          <span className="font-medium text-zinc-900 dark:text-zinc-100">legal@goodturn.app</span>.
         </p>
       </section>
     </TrustDocLayout>
