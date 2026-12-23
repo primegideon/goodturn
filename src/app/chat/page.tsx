@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import * as Popover from "@radix-ui/react-popover";
 import { toast } from "sonner";
@@ -10,21 +11,29 @@ import {
   Check,
   CheckCheck,
   ChevronDown,
+  Copy,
   Lock,
   Mic,
   Pause,
+  Pencil,
   Play,
+  Reply,
   Square,
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { EmptyChatsArtwork } from "@/components/EmptyStateArtwork";
+import { ChatSkeleton } from "@/components/Skeletons";
+import { UTurnSpinner } from "@/components/UTurnSpinner";
+import { getBackendClient } from "@/lib/backend";
+import { getFriendlyErrorMessage } from "@/lib/errors";
+import { getPeerProfileHref } from "@/lib/peer-profiles";
 import {
   ChatMessage,
-  DEFAULT_CHAT_MESSAGES,
-  DEFAULT_PREVIEW_REQUESTS,
   formatClockTime,
   formatRelativeTime,
   getInitials,
+  hasLiveBackend,
   loadChatMessages,
   loadPreviewRequests,
   PreviewRequestItem,
@@ -32,38 +41,41 @@ import {
   subscribePreviewRequests,
 } from "@/lib/preview-store";
 
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
-
-function EmptyChatArtwork() {
-  return (
-    <svg
-      width="96"
-      height="78"
-      viewBox="0 0 96 78"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-      className="mx-auto select-none text-[#09090B] dark:text-zinc-200"
-    >
-      <path
-        d="M36 16H74C78.4 16 82 19.6 82 24V40C82 44.4 78.4 48 74 48H68L70 57L59 48H36C31.6 48 28 44.4 28 40V24C28 19.6 31.6 16 36 16Z"
-        className="fill-zinc-100 stroke-zinc-300 dark:fill-zinc-900 dark:stroke-zinc-700"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M22 26H58C62.4 26 66 29.6 66 34V49C66 53.4 62.4 57 58 57H31L20 66L22 57H22C17.6 57 14 53.4 14 49V34C14 29.6 17.6 26 22 26Z"
-        className="fill-white dark:fill-[#09090B]"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinejoin="round"
-      />
-      <circle cx="31" cy="41.5" r="2.2" fill="currentColor" />
-      <circle cx="40" cy="41.5" r="2.2" fill="currentColor" opacity="0.55" />
-      <circle cx="49" cy="41.5" r="2.2" fill="currentColor" opacity="0.3" />
-    </svg>
-  );
+interface ChatDbRequestRow {
+  id: number;
+  requester_id: string;
+  helper_id: string | null;
+  title: string;
+  description: string;
+  rough_location: string;
+  urgency: "urgent" | "today" | "flexible";
+  status: "open" | "claimed" | "completed" | "cancelled";
+  created_at: string;
+  expires_at: string;
+  profiles?: { full_name?: string } | { full_name?: string }[] | null;
+  helper?: { full_name?: string } | { full_name?: string }[] | null;
 }
+
+interface ChatDbMessageRow {
+  id: string;
+  request_id: number;
+  sender_id: string | null;
+  body: string;
+  reply_to_id: string | null;
+  created_at: string;
+  edited_at: string | null;
+}
+
+function readJoinedName(
+  joined: { full_name?: string } | { full_name?: string }[] | null | undefined,
+  fallback: string
+): string {
+  if (!joined) return fallback;
+  if (Array.isArray(joined)) return joined[0]?.full_name?.trim() || fallback;
+  return joined.full_name?.trim() || fallback;
+}
+
+const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
 const WAVE_BARS = [35, 65, 90, 50, 80, 45, 100, 60, 75, 40, 85, 55, 70, 35, 60, 45];
 
@@ -95,6 +107,16 @@ function VoiceNoteBubble({
     return () => window.clearInterval(id);
   }, [duration, message.audioUrl, playing]);
 
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.src = "";
+        audioRef.current = null;
+      }
+    };
+  }, []);
+
   function togglePlay() {
     if (message.audioUrl) {
       if (!audioRef.current) {
@@ -112,7 +134,9 @@ function VoiceNoteBubble({
         audioRef.current.pause();
         setPlaying(false);
       } else {
-        void audioRef.current.play();
+        audioRef.current.play().catch(() => {
+          setPlaying(false);
+        });
         setPlaying(true);
       }
       return;
@@ -132,8 +156,8 @@ function VoiceNoteBubble({
         aria-label={playing ? "Pause voice note" : "Play voice note"}
         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-transform active:scale-95 cursor-pointer ${
           isMine
-            ? "bg-white text-[#09090B] dark:bg-[#09090B] dark:text-white"
-            : "bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]"
+            ? "bg-[#D8F944] text-[#111111] dark:bg-[#111111] dark:text-[#D8F944]"
+            : "bg-[#D6360D] text-white"
         }`}
       >
         {playing ? (
@@ -153,11 +177,11 @@ function VoiceNoteBubble({
               className={`w-[3px] rounded-full transition-colors ${
                 isMine
                   ? active
-                    ? "bg-white dark:bg-[#09090B]"
-                    : "bg-white/35 dark:bg-[#09090B]/30"
+                    ? "bg-[#D8F944] dark:bg-[#111111]"
+                    : "bg-white/30 dark:bg-[#111111]/25"
                   : active
-                    ? "bg-[#09090B] dark:bg-white"
-                    : "bg-zinc-300 dark:bg-zinc-600"
+                    ? "bg-[#D6360D]"
+                    : "bg-[#DDD8CE] dark:bg-[#3A332E]"
               }`}
             />
           );
@@ -167,8 +191,8 @@ function VoiceNoteBubble({
       <span
         className={`shrink-0 text-[11px] font-medium tabular-nums ${
           isMine
-            ? "text-zinc-300 dark:text-zinc-600"
-            : "text-zinc-500 dark:text-zinc-400"
+            ? "text-white/70 dark:text-[#111111]/70"
+            : "text-[#7A736B] dark:text-[#A8A29C]"
         }`}
       >
         {mm}:{ss}
@@ -178,38 +202,157 @@ function VoiceNoteBubble({
 }
 
 export default function ChatPage() {
-  const [requests, setRequests] = useState<PreviewRequestItem[]>(
-    DEFAULT_PREVIEW_REQUESTS
-  );
-  const [messages, setMessages] = useState<ChatMessage[]>(DEFAULT_CHAT_MESSAGES);
+  const [requests, setRequests] = useState<PreviewRequestItem[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [tab, setTab] = useState<"active" | "closed">("active");
   const [selectedRequestId, setSelectedRequestId] = useState<number | null>(
     null
   );
   const [viewingClosedDetail, setViewingClosedDetail] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
-  const [nowMs, setNowMs] = useState<number | undefined>(undefined);
+  const [nowMs] = useState<number | undefined>(() =>
+    typeof window !== "undefined" ? Date.now() : undefined
+  );
 
   // Composer state
   const [draft, setDraft] = useState("");
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
+  const [sending, setSending] = useState(false);
+  const [sendingAudio, setSendingAudio] = useState(false);
+  const [liveUserId, setLiveUserId] = useState<string | null>(null);
+  const [loadingLive, setLoadingLive] = useState(false);
+  const hydrating = loadingLive;
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const blobUrlsRef = useRef<Set<string>>(new Set());
   const scrollEndRef = useRef<HTMLDivElement>(null);
 
-  // Load synced data + read ?request=<id> deep-link
-  useEffect(() => {
-    const loadedRequests = loadPreviewRequests();
-    setRequests(loadedRequests);
-    setMessages(loadChatMessages());
-    setNowMs(Date.now());
+  // WhatsApp-style Reply and Edit states
+  const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
+  const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(null);
+  const [contextMenu, setContextMenu] = useState<{
+    message: ChatMessage;
+    x: number;
+    y: number;
+  } | null>(null);
+  const touchTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const touchStartPos = useRef<{ x: number; y: number } | null>(null);
 
-    const params = new URLSearchParams(window.location.search);
-    const reqParam = params.get("request");
-    if (reqParam) {
+  const loadLiveThreads = useCallback(async (userId: string) => {
+    const backend = getBackendClient();
+    const { data, error } = await backend
+      .from("requests")
+      .select(
+        "id, requester_id, helper_id, title, description, rough_location, urgency, status, created_at, expires_at, profiles!requests_requester_id_fkey(full_name), helper:profiles!requests_helper_id_fkey(full_name)"
+      )
+      .or(`requester_id.eq.${userId},helper_id.eq.${userId}`)
+      .in("status", ["claimed", "completed"])
+      .order("created_at", { ascending: false });
+
+    if (error || !data) {
+      if (error) {
+        toast.error("Could not load conversations. Please refresh.");
+      }
+      return [];
+    }
+    const mapped: PreviewRequestItem[] = (data as ChatDbRequestRow[]).map(
+      (r) => {
+        const requesterName = readJoinedName(r.profiles, "Classmate");
+        const status = r.status === "completed" ? "completed" : "claimed";
+        return {
+          id: r.id,
+          title: r.title,
+          descriptionHtml: r.description,
+          roughLocation: r.rough_location,
+          meetupNote: "",
+          urgency: r.urgency,
+          status,
+          requesterName,
+          initials: getInitials(requesterName),
+          avatarTone:
+            r.urgency === "urgent"
+              ? "bg-rose-600 text-white"
+              : r.urgency === "today"
+                ? "bg-amber-600 text-white"
+                : "bg-zinc-900 text-white",
+          actionVerb: status === "completed" ? "completed a handoff for" : "claimed",
+          isOwn: r.requester_id === userId,
+          requesterId: r.requester_id,
+          helperId: r.helper_id ?? undefined,
+          claimedBy:
+            r.helper_id === userId
+              ? "You"
+              : r.helper_id
+                ? readJoinedName(r.helper, "Classmate")
+                : null,
+          pinCode: "",
+          createdAt: r.created_at,
+          expiresAt: r.expires_at,
+        };
+      }
+    );
+    setRequests(mapped);
+    return mapped;
+  }, []);
+
+  const loadLiveMessages = useCallback(async (userId: string, requestId: number) => {
+    const backend = getBackendClient();
+    const { data, error } = await backend
+      .from("messages")
+      .select("id, request_id, sender_id, body, reply_to_id, created_at, edited_at")
+      .eq("request_id", requestId)
+      .order("created_at", { ascending: true });
+
+    if (error || !data) {
+      if (error) {
+        toast.error("Could not load messages. Please refresh.");
+      }
+      return;
+    }
+    const rows = data as ChatDbMessageRow[];
+    const byId = new Map<string, ChatDbMessageRow>();
+    for (const row of rows) byId.set(row.id, row);
+
+    const mapped: ChatMessage[] = rows.map((row) => {
+      const sender: "me" | "them" = row.sender_id === userId ? "me" : "them";
+      const replyRow = row.reply_to_id ? byId.get(row.reply_to_id) : undefined;
+      return {
+        id: row.id,
+        requestId: row.request_id,
+        sender,
+        kind: "text",
+        text: row.body,
+        sentAt: row.created_at,
+        delivery: "delivered",
+        editedAt: row.edited_at ?? undefined,
+        replyTo: replyRow
+          ? {
+              id: replyRow.id,
+              sender: replyRow.sender_id === userId ? "me" : "them",
+              text: replyRow.body.slice(0, 100),
+            }
+          : undefined,
+      };
+    });
+
+    setMessages((prev) => [
+      ...prev.filter((m) => m.requestId !== requestId),
+      ...mapped,
+    ]);
+  }, []);
+
+  // Load live backend threads if authenticated; otherwise keep local preview sync
+  useEffect(() => {
+    let active = true;
+    let unsubPreview: (() => void) | undefined;
+
+    const applyUrlSelection = (list: PreviewRequestItem[]) => {
+      const params = new URLSearchParams(window.location.search);
+      const reqParam = params.get("request");
+      if (!reqParam) return;
       const targetId = Number(reqParam);
-      const target = loadedRequests.find((r) => r.id === targetId);
+      const target = list.find((r) => r.id === targetId);
       if (target) {
         setSelectedRequestId(target.id);
         setDraft("");
@@ -221,13 +364,53 @@ export default function ChatPage() {
           setViewingClosedDetail(false);
         }
       }
-    }
+    };
 
-    return subscribePreviewRequests(() => {
+    const syncRequestFromUrl = () => {
+      applyUrlSelection(loadPreviewRequests());
+    };
+
+    async function initChat() {
+      if (hasLiveBackend()) {
+        try {
+          const backend = getBackendClient();
+          const { data: sessionData } = await backend.auth.getSession();
+          const user = sessionData?.session?.user;
+          if (active && user && user.emailVerified !== false) {
+            setLiveUserId(user.id);
+            setLoadingLive(true);
+            setMessages([]);
+            try {
+              const liveThreads = await loadLiveThreads(user.id);
+              if (active) applyUrlSelection(liveThreads);
+            } finally {
+              if (active) setLoadingLive(false);
+            }
+            return;
+          }
+        } catch {
+          // Fall back to local preview mode when backend is unreachable
+        }
+      }
+
+      if (!active) return;
       setRequests(loadPreviewRequests());
       setMessages(loadChatMessages());
-    });
-  }, []);
+      syncRequestFromUrl();
+      window.addEventListener("popstate", syncRequestFromUrl);
+      unsubPreview = subscribePreviewRequests(() => {
+        setRequests(loadPreviewRequests());
+        setMessages(loadChatMessages());
+      });
+    }
+
+    void initChat();
+    return () => {
+      active = false;
+      window.removeEventListener("popstate", syncRequestFromUrl);
+      unsubPreview?.();
+    };
+  }, [loadLiveThreads]);
 
   const threads = useMemo(
     () =>
@@ -241,11 +424,14 @@ export default function ChatPage() {
     () =>
       threads
         .filter((r) =>
-          tab === "active" ? r.status === "claimed" : r.status === "completed"
+          tab === "active"
+            ? r.status === "claimed"
+            : r.status === "completed"
         )
         .sort(
           (a, b) =>
-            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            new Date(b.createdAt).getTime() -
+            new Date(a.createdAt).getTime()
         ),
     [threads, tab]
   );
@@ -263,18 +449,75 @@ export default function ChatPage() {
     return messages.filter((m) => m.requestId === activeThread.id);
   }, [activeThread, messages]);
 
-  // Reset unsent draft & stop recording whenever switching threads
+  // Fetch & gently poll active thread messages when connected to live backend
   useEffect(() => {
-    setDraft("");
-    const rec = recorderRef.current;
-    if (rec) {
-      rec.stream.getTracks().forEach((t) => t.stop());
-      rec.stop();
-      recorderRef.current = null;
+    if (!liveUserId || !activeThread) return;
+    let active = true;
+    const reqId = activeThread.id;
+    const isActiveThread = activeThread.status === "claimed";
+
+    const refresh = () => {
+      if (!active) return;
+      void loadLiveMessages(liveUserId, reqId);
+    };
+
+    const initialTimer = window.setTimeout(refresh, 0);
+    if (!isActiveThread) {
+      return () => {
+        active = false;
+        window.clearTimeout(initialTimer);
+      };
     }
-    setRecording(false);
-    setRecordSeconds(0);
+
+    const pollId = window.setInterval(() => {
+      if (active && document.visibilityState === "visible") {
+        refresh();
+      }
+    }, 6000);
+
+    const onFocus = () => refresh();
+    window.addEventListener("focus", onFocus);
+
+    return () => {
+      active = false;
+      window.clearTimeout(initialTimer);
+      window.clearInterval(pollId);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [liveUserId, activeThread, loadLiveMessages]);
+
+  // Reset unsent draft & stop recording whenever switching threads
+  const [prevThreadKey, setPrevThreadKey] = useState<string | null>(null);
+  const currentThreadKey = `${activeThread?.id ?? "none"}:${tab}`;
+  if (currentThreadKey !== prevThreadKey) {
+    setPrevThreadKey(currentThreadKey);
+    if (prevThreadKey !== null) {
+      setDraft("");
+      setRecording(false);
+      setRecordSeconds(0);
+      setReplyingTo(null);
+      setEditingMessage(null);
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      const rec = recorderRef.current;
+      if (rec) {
+        rec.stream.getTracks().forEach((t) => t.stop());
+        if (rec.state !== "inactive") rec.stop();
+        recorderRef.current = null;
+      }
+    };
   }, [activeThread?.id, tab]);
+
+  useEffect(() => {
+    const urls = blobUrlsRef.current;
+    return () => {
+      urls.forEach((url) => URL.revokeObjectURL(url));
+      urls.clear();
+    };
+  }, []);
 
   useEffect(() => {
     scrollEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -293,13 +536,142 @@ export default function ChatPage() {
       : activeThread.requesterName
     : "";
 
-  function sendTextMessage(e?: React.FormEvent) {
+  function handleContextMenu(e: React.MouseEvent, msg: ChatMessage) {
+    if (isClosed) return;
+    e.preventDefault();
+    setContextMenu({
+      message: msg,
+      x: Math.min(e.clientX, typeof window !== "undefined" ? window.innerWidth - 180 : 300),
+      y: Math.min(e.clientY, typeof window !== "undefined" ? window.innerHeight - 180 : 400),
+    });
+  }
+
+  function handleTouchStart(e: React.TouchEvent, msg: ChatMessage) {
+    if (isClosed) return;
+    const touch = e.touches[0];
+    touchStartPos.current = { x: touch.clientX, y: touch.clientY };
+    if (touchTimerRef.current) clearTimeout(touchTimerRef.current);
+    touchTimerRef.current = setTimeout(() => {
+      try {
+        if (typeof navigator !== "undefined" && navigator.vibrate) {
+          navigator.vibrate(35);
+        }
+      } catch {}
+      setContextMenu({
+        message: msg,
+        x: Math.min(touch.clientX, typeof window !== "undefined" ? window.innerWidth - 180 : 300),
+        y: Math.min(touch.clientY, typeof window !== "undefined" ? window.innerHeight - 180 : 400),
+      });
+    }, 450);
+  }
+
+  function handleTouchMove(e: React.TouchEvent) {
+    if (!touchStartPos.current) return;
+    const touch = e.touches[0];
+    const dx = Math.abs(touch.clientX - touchStartPos.current.x);
+    const dy = Math.abs(touch.clientY - touchStartPos.current.y);
+    if (dx > 10 || dy > 10) {
+      if (touchTimerRef.current) clearTimeout(touchTimerRef.current);
+    }
+  }
+
+  function handleTouchEnd() {
+    if (touchTimerRef.current) clearTimeout(touchTimerRef.current);
+  }
+
+  function handleStartReply(msg: ChatMessage) {
+    setContextMenu(null);
+    setEditingMessage(null);
+    setReplyingTo(msg);
+  }
+
+  function handleStartEdit(msg: ChatMessage) {
+    setContextMenu(null);
+    setReplyingTo(null);
+    setEditingMessage(msg);
+    setDraft(msg.text || "");
+  }
+
+  async function sendTextMessage(e?: React.FormEvent) {
     e?.preventDefault();
-    if (!activeThread || isClosed) return;
+    if (!activeThread || isClosed || sending) return;
     const text = draft.trim();
     if (!text) return;
 
-    const msgId = `m-${Date.now()}`;
+    if (liveUserId) {
+      setSending(true);
+      try {
+        const backend = getBackendClient();
+        if (editingMessage) {
+          const { data, error } = await backend.rpc("edit_message", {
+            p_message_id: editingMessage.id,
+            p_body: text,
+          });
+          const res = data as { ok?: boolean; error?: string } | null;
+          if (error || !res?.ok) {
+            toast.error(
+              getFriendlyErrorMessage(
+                error ?? res?.error,
+                "Could not update your message."
+              )
+            );
+            return;
+          }
+          setDraft("");
+          setEditingMessage(null);
+          await loadLiveMessages(liveUserId, activeThread.id);
+          toast.success("Message updated");
+          return;
+        }
+
+        const { data, error } = await backend.rpc("send_message", {
+          p_request_id: activeThread.id,
+          p_body: text,
+          p_reply_to_id: replyingTo?.id ?? null,
+        });
+        const res = data as { ok?: boolean; error?: string } | null;
+        if (error || !res?.ok) {
+          toast.error(
+            getFriendlyErrorMessage(
+              error ?? res?.error,
+              "Could not send your message."
+            )
+          );
+          return;
+        }
+        setDraft("");
+        setReplyingTo(null);
+        await loadLiveMessages(liveUserId, activeThread.id);
+      } catch (err) {
+        toast.error(
+          getFriendlyErrorMessage(err, "Could not send your message.")
+        );
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
+
+    if (editingMessage) {
+      const updated = loadChatMessages().map((m) =>
+        m.id === editingMessage.id
+          ? { ...m, text, editedAt: new Date().toISOString() }
+          : m
+      );
+      setMessages(updated);
+      saveChatMessages(updated);
+      setDraft("");
+      setEditingMessage(null);
+      toast.success("Message updated");
+      return;
+    }
+
+    setSending(true);
+    const msgId = `m-${
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    }`;
     const newMsg: ChatMessage = {
       id: msgId,
       requestId: activeThread.id,
@@ -308,19 +680,31 @@ export default function ChatPage() {
       text,
       sentAt: new Date().toISOString(),
       delivery: "sent",
+      replyTo: replyingTo
+        ? {
+            id: replyingTo.id,
+            sender: replyingTo.sender,
+            text:
+              replyingTo.kind === "audio"
+                ? `Voice note (0:${String(replyingTo.audioDurationSec ?? 0).padStart(2, "0")})`
+                : (replyingTo.text || "").slice(0, 100),
+          }
+        : undefined,
     };
 
     const next = [...messages, newMsg];
     setMessages(next);
     saveChatMessages(next);
     setDraft("");
+    setReplyingTo(null);
 
     window.setTimeout(() => {
       const latest = loadChatMessages().map((m) =>
         m.id === msgId ? { ...m, delivery: "delivered" as const } : m
       );
       saveChatMessages(latest);
-    }, 650);
+      setSending(false);
+    }, 800);
   }
 
   async function startRecording() {
@@ -339,6 +723,9 @@ export default function ChatPage() {
       recorderRef.current = recorder;
     } catch {
       recorderRef.current = null;
+      setRecording(false);
+      setRecordSeconds(0);
+      toast.error("Microphone access denied or unavailable.");
     }
   }
 
@@ -346,7 +733,7 @@ export default function ChatPage() {
     const rec = recorderRef.current;
     if (rec) {
       rec.stream.getTracks().forEach((t) => t.stop());
-      rec.stop();
+      if (rec.state !== "inactive") rec.stop();
       recorderRef.current = null;
     }
     setRecording(false);
@@ -354,40 +741,61 @@ export default function ChatPage() {
   }
 
   function stopAndSendRecording() {
-    if (!activeThread) return;
+    if (!activeThread || sendingAudio) return;
+    setSendingAudio(true);
     const duration = Math.max(1, recordSeconds);
     const rec = recorderRef.current;
 
     const finalize = (audioUrl?: string) => {
-      const msgId = `m-${Date.now()}`;
-      const newMsg: ChatMessage = {
-        id: msgId,
-        requestId: activeThread.id,
-        sender: "me",
-        kind: "audio",
-        audioDurationSec: duration,
-        audioUrl,
-        sentAt: new Date().toISOString(),
-        delivery: "delivered",
-      };
-      const next = [...loadChatMessages(), newMsg];
-      saveChatMessages(next);
-      setRecording(false);
-      setRecordSeconds(0);
-      toast.success("Voice note sent.");
+      window.setTimeout(() => {
+        const msgId = `m-${
+          typeof crypto !== "undefined" && "randomUUID" in crypto
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+        }`;
+        const newMsg: ChatMessage = {
+          id: msgId,
+          requestId: activeThread.id,
+          sender: "me",
+          kind: "audio",
+          audioDurationSec: duration,
+          audioUrl,
+          sentAt: new Date().toISOString(),
+          delivery: "delivered",
+        };
+        const next = [...loadChatMessages(), newMsg];
+        saveChatMessages(next);
+        setRecording(false);
+        setRecordSeconds(0);
+        setSendingAudio(false);
+        toast.success("Voice note sent.");
+      }, 800);
     };
 
     if (rec) {
       rec.onstop = () => {
         const blob = new Blob(chunksRef.current, { type: "audio/webm" });
         const url = blob.size > 0 ? URL.createObjectURL(blob) : undefined;
+        if (url) blobUrlsRef.current.add(url);
         rec.stream.getTracks().forEach((t) => t.stop());
         recorderRef.current = null;
         finalize(url);
       };
-      rec.stop();
+      if (rec.state !== "inactive") {
+        rec.stop();
+      } else {
+        rec.stream.getTracks().forEach((t) => t.stop());
+        recorderRef.current = null;
+        setRecording(false);
+        setRecordSeconds(0);
+        setSendingAudio(false);
+        toast.error("No audio was captured.");
+      }
     } else {
-      finalize(undefined);
+      setRecording(false);
+      setRecordSeconds(0);
+      setSendingAudio(false);
+      toast.error("Microphone unavailable. Please try again.");
     }
   }
 
@@ -397,36 +805,38 @@ export default function ChatPage() {
         <div className="mx-auto flex h-full w-full max-w-[780px] flex-col">
           {/* Segmented Active | Closed toggle */}
           <div className="flex flex-col items-center gap-3 pb-4">
-            <div className="inline-flex items-center rounded-xl bg-zinc-100/90 p-1 dark:bg-zinc-900">
-              {(["active", "closed"] as const).map((key) => {
-                const active = tab === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => {
-                      setTab(key);
-                      setSelectedRequestId(null);
-                      setViewingClosedDetail(false);
-                      setDraft("");
-                    }}
-                    className={`relative rounded-lg px-4 py-1 text-[12.5px] font-medium capitalize transition-colors cursor-pointer ${
-                      active
-                        ? "text-[#09090B] dark:text-white"
-                        : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
-                    }`}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="chat-tab-pill"
-                        transition={{ duration: 0.2, ease: EASE_OUT }}
-                        className="absolute inset-0 rounded-lg bg-white shadow-[0_1px_2px_rgba(9,9,11,0.08)] dark:bg-zinc-800"
-                      />
-                    )}
-                    <span className="relative z-10">{key}</span>
-                  </button>
-                );
-              })}
+            <div className="flex w-full items-center justify-center">
+              <div className="inline-flex items-center rounded-full border border-[#E6E2D9] bg-white p-1 dark:border-[#2A2420] dark:bg-[#171412]">
+                {(["active", "closed"] as const).map((key) => {
+                  const active = tab === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => {
+                        setTab(key);
+                        setSelectedRequestId(null);
+                        setViewingClosedDetail(false);
+                        setDraft("");
+                      }}
+                      className={`relative rounded-full px-5 py-1.5 text-[12.5px] font-bold capitalize transition-colors cursor-pointer ${
+                        active
+                          ? "text-[#111111]"
+                          : "text-[#635E59] hover:text-[#0D0D0D] dark:text-[#A8A29C] dark:hover:text-[#F8F7F3]"
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="chat-tab-pill"
+                          transition={{ duration: 0.2, ease: EASE_OUT }}
+                          className="absolute inset-0 rounded-full bg-[#D8F944]"
+                        />
+                      )}
+                      <span className="relative z-10">{key}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Active tab thread switcher */}
@@ -435,19 +845,19 @@ export default function ChatPage() {
                 <Popover.Trigger asChild>
                   <button
                     type="button"
-                    className="inline-flex max-w-full items-center gap-2.5 rounded-full border border-zinc-200/90 bg-white px-3.5 py-1.5 shadow-[0_2px_10px_-4px_rgba(9,9,11,0.08)] transition-colors hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:bg-zinc-900 cursor-pointer"
+                    className="inline-flex max-w-full items-center gap-2.5 rounded-full border border-[#E6E2D9] bg-white px-3.5 py-1.5 transition-colors hover:bg-[#F5F2EB] dark:border-[#2A2420] dark:bg-[#171412] dark:hover:bg-[#211D1A] cursor-pointer"
                   >
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#09090B] text-[10px] font-semibold text-white dark:bg-zinc-100 dark:text-[#09090B]">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#111111] text-[10px] font-bold text-[#D8F944] dark:bg-[#D8F944] dark:text-[#111111]">
                       {getInitials(partnerName)}
                     </span>
-                    <span className="truncate text-[13px] font-medium text-[#09090B] dark:text-zinc-100">
+                    <span className="truncate text-[13px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
                       {partnerName}
                     </span>
-                    <span className="text-zinc-300 dark:text-zinc-700">·</span>
-                    <span className="max-w-[200px] truncate text-[12.5px] text-zinc-500 dark:text-zinc-400">
+                    <span className="text-[#CBC4B9] dark:text-[#4A423C]">·</span>
+                    <span className="max-w-[200px] truncate text-[12.5px] font-medium text-[#635E59] dark:text-[#A8A29C]">
                       {activeThread.title}
                     </span>
-                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#7A736B]" />
                   </button>
                 </Popover.Trigger>
 
@@ -455,7 +865,7 @@ export default function ChatPage() {
                   <Popover.Content
                     align="center"
                     sideOffset={8}
-                    className="gt-popover-content z-50 w-[340px] rounded-2xl border border-zinc-200/90 bg-white p-1.5 shadow-[0_18px_48px_-14px_rgba(9,9,11,0.22)] dark:border-zinc-800 dark:bg-[#111113]"
+                    className="gt-popover-content z-50 w-[340px] rounded-[22px] border border-[#E6E2D9] bg-white p-1.5 shadow-[0_20px_50px_-14px_rgba(17,17,17,0.22)] dark:border-[#2A2420] dark:bg-[#171412]"
                   >
                     {filteredThreads.map((t) => {
                       const pName = t.isOwn
@@ -471,20 +881,26 @@ export default function ChatPage() {
                             setDraft("");
                             setSwitcherOpen(false);
                           }}
-                          className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                          className={`flex w-full items-center gap-3 rounded-[16px] px-2.5 py-2 text-left transition-colors cursor-pointer ${
                             active
-                              ? "bg-zinc-100 dark:bg-zinc-800"
-                              : "hover:bg-zinc-50 dark:hover:bg-zinc-900"
+                              ? "bg-[#EFECE4] dark:bg-[#24201C]"
+                              : "hover:bg-[#F5F2EB] dark:hover:bg-[#1E1A17]"
                           }`}
                         >
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-[11px] font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
+                          <span
+                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                              active
+                                ? "bg-[#111111] text-[#D8F944] dark:bg-[#D8F944] dark:text-[#111111]"
+                                : "bg-[#EFECE4] text-[#0D0D0D] dark:bg-[#24201C] dark:text-[#F8F7F3]"
+                            }`}
+                          >
                             {getInitials(pName)}
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-[13px] font-semibold text-[#09090B] dark:text-white">
+                            <p className="truncate text-[13px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
                               {pName}
                             </p>
-                            <p className="truncate text-[12px] text-zinc-500 dark:text-zinc-400">
+                            <p className="truncate text-[12px] text-[#635E59] dark:text-[#A8A29C]">
                               {t.title}
                             </p>
                           </div>
@@ -505,33 +921,73 @@ export default function ChatPage() {
                     setViewingClosedDetail(false);
                     setSelectedRequestId(null);
                   }}
-                  className="inline-flex items-center gap-1.5 text-[13px] font-medium text-zinc-500 transition-colors hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-white cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E6E2D9] bg-white px-3 py-1 text-[12.5px] font-semibold text-[#0D0D0D] transition-colors hover:bg-[#F5F2EB] dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#F8F7F3] dark:hover:bg-[#211D1A] cursor-pointer"
                 >
-                  <ArrowLeft className="h-4 w-4" />
-                  <span>Back to closed chats</span>
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>Back to closed</span>
                 </button>
-                <span className="truncate max-w-[260px] text-[12.5px] font-medium text-zinc-400">
-                  {partnerName} · {activeThread.title}
+                <div className="flex items-center gap-2 truncate max-w-[300px] text-[12.5px] font-medium text-[#7A736B] dark:text-[#A8A29C]">
+                  <Link
+                    href={getPeerProfileHref(
+                      partnerName,
+                      activeThread.isOwn
+                        ? activeThread.helperId
+                        : activeThread.requesterId
+                    )}
+                    className="font-semibold text-[#0D0D0D] underline-offset-2 hover:underline dark:text-[#F8F7F3]"
+                  >
+                    {partnerName}
+                  </Link>
+                  <span>·</span>
+                  <span className="truncate">{activeThread.title}</span>
+                </div>
+              </div>
+            )}
+
+            {/* Honest security notice & quick partner profile link for active thread */}
+            {activeThread && (tab === "active" || viewingClosedDetail) && (
+              <div className="flex flex-wrap items-center justify-center gap-2 text-[11.5px] text-[#635E59] dark:text-[#A8A29C]">
+                <span className="inline-flex items-center gap-1">
+                  <Lock className="h-3.5 w-3.5 text-[#59534E] dark:text-[#A8A29C]" />
+                  <span>
+                    {liveUserId
+                      ? "Encrypted in transit (TLS) · Participant-only access (not E2EE)"
+                      : "Stored locally on this device during preview · Sign in on live backend for sync"}
+                  </span>
                 </span>
+                <span aria-hidden="true">·</span>
+                <Link
+                  href={getPeerProfileHref(
+                    partnerName,
+                    activeThread.isOwn
+                      ? activeThread.helperId
+                      : activeThread.requesterId
+                  )}
+                  className="font-semibold text-[#0D0D0D] underline-offset-2 hover:underline dark:text-[#F8F7F3]"
+                >
+                  View {partnerName.split(" ")[0]}’s profile
+                </Link>
               </div>
             )}
           </div>
 
           {/* CLOSED TAB: Clean List View */}
-          {tab === "closed" && !viewingClosedDetail ? (
+          {hydrating ? (
+            <ChatSkeleton />
+          ) : tab === "closed" && !viewingClosedDetail ? (
             filteredThreads.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center text-center">
-                <EmptyChatArtwork />
-                <h2 className="mt-5 text-[18px] font-semibold tracking-[-0.02em] text-[#09090B] dark:text-white">
+              <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
+                <EmptyChatsArtwork variant="closed" />
+                <h2 className="mt-5 text-[21px] font-extrabold tracking-[-0.03em] text-[#0D0D0D] dark:text-[#F8F7F3]">
                   No closed chats yet
                 </h2>
-                <p className="mt-1.5 max-w-[300px] text-[13.5px] leading-relaxed text-zinc-500 dark:text-zinc-400">
-                  Completed handoffs appear here as read-only reference records.
+                <p className="mt-1.5 max-w-[310px] text-[13.5px] leading-relaxed text-[#635E59] dark:text-[#A8A29C]">
+                  Completed PIN-verified handoffs live here as read-only reference records.
                 </p>
               </div>
             ) : (
               <div className="flex-1 overflow-y-auto pt-2">
-                <div className="divide-y divide-zinc-100 dark:divide-zinc-900">
+                <div className="overflow-hidden rounded-[26px] border border-[#E6E2D9] bg-white divide-y divide-[#EFECE4] dark:border-[#2A2420] dark:bg-[#171412] dark:divide-[#24201C]">
                   {filteredThreads.map((t) => {
                     const pName = t.isOwn
                       ? t.claimedBy || "Classmate"
@@ -547,27 +1003,27 @@ export default function ChatPage() {
                           setSelectedRequestId(t.id);
                           setViewingClosedDetail(true);
                         }}
-                        className="flex w-full items-center justify-between gap-4 rounded-2xl px-3 py-4 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/60 cursor-pointer"
+                        className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-[#FAF8F4] dark:hover:bg-[#1E1A17] cursor-pointer"
                       >
                         <div className="flex min-w-0 items-center gap-3.5">
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-[12px] font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EFECE4] text-[12px] font-bold text-[#0D0D0D] dark:bg-[#24201C] dark:text-[#F8F7F3]">
                             {getInitials(pName)}
                           </span>
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <p className="truncate text-[14.5px] font-semibold text-[#09090B] dark:text-zinc-100">
+                              <p className="truncate text-[14.5px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
                                 {pName}
                               </p>
-                              <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-zinc-400">
+                              <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[#7A736B] dark:text-[#A8A29C]">
                                 <Lock className="h-3 w-3" />
                                 Closed
                               </span>
                             </div>
-                            <p className="truncate text-[13px] font-medium text-zinc-600 dark:text-zinc-400">
+                            <p className="truncate text-[13px] font-semibold text-[#4E4944] dark:text-[#CFC8BF]">
                               {t.title}
                             </p>
                             {lastMsg && (
-                              <p className="mt-0.5 truncate text-[12px] text-zinc-400 dark:text-zinc-500">
+                              <p className="mt-0.5 truncate text-[12px] text-[#7A736B] dark:text-[#9A938C]">
                                 {lastMsg.kind === "audio"
                                   ? `Voice note (0:${String(lastMsg.audioDurationSec ?? 0).padStart(2, "0")})`
                                   : lastMsg.text}
@@ -576,7 +1032,7 @@ export default function ChatPage() {
                           </div>
                         </div>
 
-                        <span className="shrink-0 text-[12px] text-zinc-400 tabular-nums">
+                        <span className="shrink-0 text-[12px] font-medium text-[#7A736B] tabular-nums dark:text-[#A8A29C]">
                           {formatRelativeTime(
                             lastMsg?.sentAt ?? t.createdAt,
                             nowMs
@@ -589,28 +1045,26 @@ export default function ChatPage() {
               </div>
             )
           ) : !activeThread ? (
-            <div className="flex flex-1 flex-col items-center justify-center text-center">
-              <EmptyChatArtwork />
-              <h2 className="mt-5 text-[18px] font-semibold tracking-[-0.02em] text-[#09090B] dark:text-white">
+            <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
+              <EmptyChatsArtwork variant="active" />
+              <h2 className="mt-5 text-[21px] font-extrabold tracking-[-0.03em] text-[#0D0D0D] dark:text-[#F8F7F3]">
                 No active handoff chats
               </h2>
-              <p className="mt-1.5 max-w-[300px] text-[13.5px] leading-relaxed text-zinc-500 dark:text-zinc-400">
-                Claim a request or wait for a classmate to claim yours to open a
-                temporary chat.
+              <p className="mt-1.5 max-w-[310px] text-[13.5px] leading-relaxed text-[#635E59] dark:text-[#A8A29C]">
+                Claim a request or wait for a classmate to claim yours to open a temporary chat.
               </p>
             </div>
           ) : (
             <>
               <div className="flex-1 overflow-y-auto px-1 py-4 space-y-3">
                 {threadMessages.length === 0 ? (
-                  <div className="flex h-full flex-col items-center justify-center text-center">
-                    <EmptyChatArtwork />
-                    <p className="mt-4 text-[14px] font-medium text-zinc-700 dark:text-zinc-300">
+                  <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+                    <EmptyChatsArtwork variant="thread" />
+                    <p className="mt-4 text-[16px] font-bold tracking-[-0.02em] text-[#0D0D0D] dark:text-[#F8F7F3]">
                       Say hi to {partnerName}
                     </p>
-                    <p className="mt-1 text-[12.5px] text-zinc-400">
-                      This chat stays open only until your handoff PIN is
-                      verified.
+                    <p className="mt-1 max-w-[280px] text-[13px] text-[#635E59] dark:text-[#A8A29C]">
+                      This chat stays open only until your handoff PIN is verified.
                     </p>
                   </div>
                 ) : (
@@ -622,17 +1076,40 @@ export default function ChatPage() {
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.18, ease: EASE_OUT }}
-                        className={`flex flex-col ${
+                        className={`group relative flex flex-col ${
                           isMine ? "items-end" : "items-start"
                         }`}
                       >
                         <div
-                          className={`max-w-[78%] rounded-2xl px-4 py-2.5 text-[14px] leading-relaxed ${
+                          onContextMenu={(e) => handleContextMenu(e, msg)}
+                          onTouchStart={(e) => handleTouchStart(e, msg)}
+                          onTouchMove={handleTouchMove}
+                          onTouchEnd={handleTouchEnd}
+                          title="Right click or long-press to reply/edit"
+                          className={`max-w-[78%] select-text rounded-[22px] px-4 py-2.5 text-[14px] leading-relaxed transition-shadow cursor-default ${
                             isMine
-                              ? "rounded-br-md bg-[#09090B] text-white dark:bg-zinc-100 dark:text-[#09090B]"
-                              : "rounded-bl-md bg-zinc-100 text-[#09090B] dark:bg-zinc-900 dark:text-zinc-100"
+                              ? "rounded-br-md bg-[#111111] text-white dark:bg-[#D8F944] dark:text-[#111111]"
+                              : "rounded-bl-md border border-[#E6E2D9] bg-white text-[#0D0D0D] dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#F8F7F3]"
                           }`}
                         >
+                          {/* WhatsApp-style quoted reply block */}
+                          {msg.replyTo && (
+                            <div
+                              className={`mb-2 rounded-xl border-l-[3px] px-2.5 py-1 text-[12px] ${
+                                isMine
+                                  ? "border-[#D8F944] bg-white/10 text-white/95 dark:border-[#111111] dark:bg-black/10 dark:text-[#111111]"
+                                  : "border-[#D6360D] bg-[#F5F2EB] text-[#59534E] dark:border-[#D6360D] dark:bg-[#24201C] dark:text-[#A8A29C]"
+                              }`}
+                            >
+                              <p className="font-bold text-[11px] leading-tight opacity-90">
+                                {msg.replyTo.sender === "me" ? "You" : partnerName}
+                              </p>
+                              <p className="mt-0.5 truncate text-[11.5px] opacity-80">
+                                {msg.replyTo.text}
+                              </p>
+                            </div>
+                          )}
+
                           {msg.kind === "audio" ? (
                             <VoiceNoteBubble message={msg} isMine={isMine} />
                           ) : (
@@ -642,8 +1119,11 @@ export default function ChatPage() {
                           )}
                         </div>
 
-                        <div className="mt-1 flex items-center gap-1 px-1 text-[11px] text-zinc-400 tabular-nums">
+                        <div className="mt-1 flex items-center gap-1 px-1 text-[11px] font-medium text-[#7A736B] tabular-nums dark:text-[#9A938C]">
                           <span>{formatClockTime(msg.sentAt)}</span>
+                          {msg.editedAt && (
+                            <span className="italic text-[10px] opacity-80">(edited)</span>
+                          )}
                           {isMine && (
                             <span
                               aria-label={msg.delivery}
@@ -651,13 +1131,13 @@ export default function ChatPage() {
                               className="inline-flex items-center"
                             >
                               {msg.delivery === "sent" ? (
-                                <Check className="h-3 w-3 text-zinc-400" />
+                                <Check className="h-3 w-3 text-[#7A736B]" />
                               ) : (
                                 <CheckCheck
                                   className={`h-3 w-3 ${
                                     msg.delivery === "read"
-                                      ? "text-emerald-500"
-                                      : "text-zinc-400"
+                                      ? "text-[#16A34A] dark:text-[#22C55E]"
+                                      : "text-[#59534E] dark:text-[#B8B1A9]"
                                   }`}
                                 />
                               )}
@@ -673,8 +1153,8 @@ export default function ChatPage() {
 
               <div className="pt-3 pb-2">
                 {isClosed ? (
-                  <div className="flex items-center justify-center gap-2 rounded-2xl border border-zinc-200/80 bg-zinc-50 px-4 py-3.5 text-[13px] text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-400">
-                    <Lock className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+                  <div className="flex items-center justify-center gap-2 rounded-[22px] border border-[#E6E2D9] bg-[#F1EFE9] px-4 py-3.5 text-[13px] font-medium text-[#635E59] dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#A8A29C]">
+                    <Lock className="h-3.5 w-3.5 shrink-0 text-[#7A736B]" />
                     <span>
                       Handoff completed — this chat is closed and read-only.
                     </span>
@@ -682,8 +1162,61 @@ export default function ChatPage() {
                 ) : (
                   <form
                     onSubmit={sendTextMessage}
-                    className="rounded-2xl border border-zinc-200/90 bg-zinc-50/80 p-2.5 transition-colors focus-within:border-[#09090B] focus-within:bg-white dark:border-zinc-800 dark:bg-zinc-900/70 dark:focus-within:border-zinc-600 dark:focus-within:bg-zinc-900"
+                    className="rounded-[24px] border border-[#E6E2D9] bg-white p-2.5 transition-colors focus-within:border-[#CFC9BE] dark:border-[#2A2420] dark:bg-[#171412] dark:focus-within:border-[#4A413A]"
                   >
+                    {/* WhatsApp-style Replying Preview Banner */}
+                    {replyingTo && (
+                      <div className="mb-2 flex items-center justify-between rounded-2xl bg-[#F8F7F3] px-3 py-1.5 dark:bg-[#201C19]">
+                        <div className="flex min-w-0 items-center gap-2.5 border-l-3 border-[#D6360D] pl-2 text-[12px]">
+                          <div className="min-w-0">
+                            <p className="font-bold text-[11px] text-[#D6360D]">
+                              Replying to {replyingTo.sender === "me" ? "yourself" : partnerName}
+                            </p>
+                            <p className="truncate text-[#635E59] dark:text-[#A8A29C]">
+                              {replyingTo.kind === "audio"
+                                ? "Voice note"
+                                : replyingTo.text}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setReplyingTo(null)}
+                          aria-label="Cancel reply"
+                          className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#7A736B] hover:bg-[#EFECE4] dark:hover:bg-[#2E2824]"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
+
+                    {/* WhatsApp-style Editing Banner */}
+                    {editingMessage && (
+                      <div className="mb-2 flex items-center justify-between rounded-2xl bg-[#D8F944]/15 px-3 py-1.5 dark:bg-[#D8F944]/10">
+                        <div className="flex min-w-0 items-center gap-2.5 border-l-3 border-[#D8F944] pl-2 text-[12px]">
+                          <div className="min-w-0">
+                            <p className="font-bold text-[11px] text-[#0D0D0D] dark:text-[#D8F944]">
+                              Editing message
+                            </p>
+                            <p className="truncate text-[#635E59] dark:text-[#A8A29C]">
+                              {editingMessage.text}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingMessage(null);
+                            setDraft("");
+                          }}
+                          aria-label="Cancel edit"
+                          className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#7A736B] hover:bg-[#EFECE4] dark:hover:bg-[#2E2824]"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
+
                     <AnimatePresence mode="wait">
                       {recording ? (
                         <motion.div
@@ -694,8 +1227,11 @@ export default function ChatPage() {
                           className="flex h-11 items-center justify-between gap-3 px-2"
                         >
                           <div className="flex items-center gap-2.5">
-                            <span className="h-2.5 w-2.5 rounded-full bg-rose-500 animate-pulse" />
-                            <span className="text-[13.5px] font-medium text-[#09090B] dark:text-white tabular-nums">
+                            <span
+                              aria-hidden="true"
+                              className="h-2.5 w-2.5 rounded-full bg-[#DC2626] animate-pulse dark:bg-[#F87171]"
+                            />
+                            <span className="text-[13.5px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3] tabular-nums">
                               Recording 0:
                               {String(recordSeconds).padStart(2, "0")}
                             </span>
@@ -703,20 +1239,26 @@ export default function ChatPage() {
                           <div className="flex items-center gap-1.5">
                             <button
                               type="button"
+                              disabled={sendingAudio}
                               onClick={cancelRecording}
                               aria-label="Cancel voice note"
-                              className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-200/80 hover:text-[#09090B] dark:hover:bg-zinc-800 dark:hover:text-white cursor-pointer"
+                              className="flex h-8 w-8 items-center justify-center rounded-full text-[#59534E] hover:bg-[#EFECE4] hover:text-[#0D0D0D] disabled:opacity-50 dark:text-[#B8B1A9] dark:hover:bg-[#24201C] dark:hover:text-[#F8F7F3] cursor-pointer"
                             >
                               <X className="h-4 w-4" />
                             </button>
                             <button
                               type="button"
+                              disabled={sendingAudio}
                               onClick={stopAndSendRecording}
                               aria-label="Send voice note"
-                              className="flex h-8 items-center gap-1.5 rounded-full bg-[#09090B] px-3 text-[12px] font-semibold text-white hover:bg-zinc-800 dark:bg-white dark:text-[#09090B] cursor-pointer"
+                              className="flex h-8 items-center gap-1.5 rounded-full bg-[#D6360D] px-3.5 text-[12px] font-bold text-white transition-transform hover:bg-[#BD2E0A] active:scale-95 disabled:opacity-70 cursor-pointer"
                             >
-                              <Square className="h-3 w-3 fill-current" />
-                              <span>Send</span>
+                              {sendingAudio ? (
+                                <UTurnSpinner size="xs" label="Sending voice note" />
+                              ) : (
+                                <Square className="h-3 w-3 fill-current" />
+                              )}
+                              <span>{sendingAudio ? "Sending…" : "Send"}</span>
                             </button>
                           </div>
                         </motion.div>
@@ -738,28 +1280,55 @@ export default function ChatPage() {
                                 sendTextMessage();
                               }
                             }}
-                            placeholder={`Message ${partnerName}…`}
-                            className="max-h-28 flex-1 resize-none bg-transparent px-2 py-2 text-[14px] text-[#09090B] placeholder:text-zinc-400 focus:outline-none dark:text-white"
+                            placeholder={
+                              editingMessage
+                                ? "Edit your message…"
+                                : replyingTo
+                                ? `Reply to ${replyingTo.sender === "me" ? "yourself" : partnerName}…`
+                                : `Message ${partnerName}…`
+                            }
+                            className="max-h-28 flex-1 resize-none border-0 bg-transparent px-2.5 py-2 text-[14px] text-[#0D0D0D] placeholder:text-[#78716A] outline-none ring-0 shadow-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 dark:text-[#F8F7F3]"
                           />
 
                           <div className="flex items-center gap-1.5 pb-0.5">
-                            <button
-                              type="button"
-                              onClick={startRecording}
-                              aria-label="Record voice note"
-                              title="Voice note"
-                              className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-200/75 hover:text-[#09090B] dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white cursor-pointer"
-                            >
-                              <Mic className="h-[18px] w-[18px]" strokeWidth={1.9} />
-                            </button>
+                            {!editingMessage && !liveUserId && (
+                              <button
+                                type="button"
+                                onClick={startRecording}
+                                aria-label="Record voice note"
+                                title="Voice note"
+                                className="flex h-9 w-9 items-center justify-center rounded-full text-[#59534E] transition-colors hover:bg-[#EFECE4] hover:text-[#0D0D0D] dark:text-[#B8B1A9] dark:hover:bg-[#24201C] dark:hover:text-[#F8F7F3] cursor-pointer"
+                              >
+                                <Mic className="h-[18px] w-[18px]" strokeWidth={1.9} />
+                              </button>
+                            )}
 
                             <button
                               type="submit"
-                              disabled={!draft.trim()}
-                              aria-label="Send message"
-                              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#09090B] text-white transition-[background-color,opacity,transform] duration-150 hover:bg-zinc-800 active:scale-95 disabled:opacity-30 dark:bg-white dark:text-[#09090B] cursor-pointer"
+                              disabled={!draft.trim() && !sending}
+                              aria-label={
+                                editingMessage
+                                  ? "Save changes"
+                                  : sending
+                                  ? "Sending message"
+                                  : "Send message"
+                              }
+                              className={`flex h-9 items-center justify-center rounded-full text-white transition-[background-color,opacity,transform] duration-150 active:scale-95 disabled:opacity-35 cursor-pointer ${
+                                editingMessage
+                                  ? "bg-[#15803D] px-3.5 gap-1.5 text-[12px] font-bold hover:bg-[#166534]"
+                                  : "w-9 bg-[#D6360D] hover:bg-[#BD2E0A]"
+                              }`}
                             >
-                              <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.2} />
+                              {sending ? (
+                                <UTurnSpinner size="xs" label="Sending message" />
+                              ) : editingMessage ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+                                  <span>Save</span>
+                                </>
+                              ) : (
+                                <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.3} />
+                              )}
                             </button>
                           </div>
                         </motion.div>
@@ -772,6 +1341,60 @@ export default function ChatPage() {
           )}
         </div>
       </div>
+
+      {/* WhatsApp-style Long-press & Right-click Context Action Menu */}
+      {contextMenu && (
+        <>
+          <div
+            className="fixed inset-0 z-50 bg-black/10 backdrop-blur-[1px]"
+            onClick={() => setContextMenu(null)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setContextMenu(null);
+            }}
+          />
+          <div
+            style={{ top: contextMenu.y, left: contextMenu.x }}
+            className="fixed z-50 min-w-[160px] overflow-hidden rounded-[20px] border border-[#E6E2D9] bg-white p-1.5 shadow-[0_20px_50px_-12px_rgba(17,17,17,0.3)] dark:border-[#2A2420] dark:bg-[#1C1815]"
+          >
+            <button
+              type="button"
+              onClick={() => handleStartReply(contextMenu.message)}
+              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-bold text-[#111111] hover:bg-[#F5F2EB] dark:text-[#F8F7F3] dark:hover:bg-[#26211D]"
+            >
+              <Reply className="h-3.5 w-3.5 text-[#D6360D]" />
+              <span>Reply</span>
+            </button>
+
+            {contextMenu.message.sender === "me" &&
+              contextMenu.message.kind === "text" && (
+                <button
+                  type="button"
+                  onClick={() => handleStartEdit(contextMenu.message)}
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-bold text-[#111111] hover:bg-[#F5F2EB] dark:text-[#F8F7F3] dark:hover:bg-[#26211D]"
+                >
+                  <Pencil className="h-3.5 w-3.5 text-[#59534E] dark:text-[#D8F944]" />
+                  <span>Edit message</span>
+                </button>
+              )}
+
+            {contextMenu.message.kind === "text" && contextMenu.message.text && (
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(contextMenu.message.text || "");
+                  toast.success("Copied to clipboard");
+                  setContextMenu(null);
+                }}
+                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-bold text-[#111111] hover:bg-[#F5F2EB] dark:text-[#F8F7F3] dark:hover:bg-[#26211D]"
+              >
+                <Copy className="h-3.5 w-3.5 text-[#7A736B]" />
+                <span>Copy text</span>
+              </button>
+            )}
+          </div>
+        </>
+      )}
     </AppShell>
   );
 }

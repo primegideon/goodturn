@@ -1,29 +1,148 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import {
-  ChevronLeft,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  BadgeCheck,
   Eye,
   EyeOff,
-  LogIn,
-  MailCheck,
-  UserPlus,
+  Undo2,
+  Zap,
 } from "lucide-react";
 import { getBackendClient } from "@/lib/backend";
+import { ensureProfileExists } from "@/lib/ensure-profile";
+import { isValidEmailAddress } from "@/lib/campus-lookup";
+import {
+  DEFAULT_PREVIEW_PROFILE,
+  getSessionMarker,
+  hasLiveBackend,
+  inferPreviewCampusFromEmail,
+  loadPreviewProfile,
+  markSignedIn,
+  markSignedOut,
+  previewDelay,
+  savePreviewProfile,
+} from "@/lib/preview-store";
+import {
+  buildAuthModeUrl,
+  resolveRouteAccess,
+  sanitizeNextPath,
+} from "@/lib/navigation-guard";
 import { SchoolPreview } from "@/lib/types";
-import { GoodTurnBrand } from "@/components/GoodTurnBrand";
-import { ThemeToggle } from "@/components/ThemeToggle";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { LegalDocKey } from "@/lib/legal-content";
+import { LegalModal } from "@/components/LegalModal";
+import { markOnboardingTourPending } from "@/lib/onboarding-tour";
+import {
+  hasTurnstileEnabled,
+  TurnstileWidget,
+} from "@/components/TurnstileWidget";
+import { UTurnSpinner } from "@/components/UTurnSpinner";
 
 type AuthMode = "signin" | "signup";
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+
+function GoogleGlyph() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-[18px] w-[18px] shrink-0"
+      aria-hidden="true"
+    >
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+      />
+    </svg>
+  );
+}
+
+function VerifyEnvelopeIcon() {
+  return (
+    <svg
+      viewBox="0 0 88 76"
+      className="mx-auto h-[66px] w-[76px] select-none"
+      fill="none"
+      aria-hidden="true"
+    >
+      {/* Tilted red-orange envelope */}
+      <g transform="rotate(-10 42 44)">
+        <rect
+          x="10"
+          y="23"
+          width="60"
+          height="40"
+          rx="7"
+          fill="#FF4B1F"
+          stroke="#111111"
+          strokeWidth="3.2"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M12 27L40 46L68 27"
+          stroke="#111111"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M13 60L30 43M67 60L50 43"
+          stroke="#111111"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+        />
+      </g>
+      {/* Main lime sparkle star */}
+      <path
+        d="M61 6C62.2 15.6 66.2 19.6 76 21C66.2 22.4 62.2 26.4 61 36C59.8 26.4 55.8 22.4 46 21C55.8 19.6 59.8 15.6 61 6Z"
+        fill="#D8F944"
+        stroke="#111111"
+        strokeWidth="2.6"
+        strokeLinejoin="round"
+      />
+      {/* Tiny top-left lime sparkle */}
+      <path
+        d="M44 4C44.5 7.4 45.9 8.8 49.4 9.3C45.9 9.8 44.5 11.2 44 14.6C43.5 11.2 42.1 9.8 38.6 9.3C42.1 8.8 43.5 7.4 44 4Z"
+        fill="#D8F944"
+        stroke="#111111"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function formatCountdown(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = String(seconds % 60).padStart(2, "0");
+  return `${m}:${s}`;
+}
 
 function getFriendlyAuthError(code?: string, message?: string): string {
   switch (code) {
@@ -37,11 +156,39 @@ function getFriendlyAuthError(code?: string, message?: string): string {
       return "Use at least 8 characters for your password.";
     case "over_request_rate_limit":
       return "Too many email requests. Wait one minute before trying again.";
-    default:
-      if (message?.toLowerCase().includes("failed to fetch")) {
+    case "access_denied":
+      return "Google sign-in was cancelled. Try again whenever you're ready.";
+    case "PROVIDER_NOT_FOUND":
+    case "provider_not_found":
+      return "Google sign-in is currently unavailable. Please use email instead.";
+    default: {
+      const lower = (message ?? "").toLowerCase();
+      if (lower.includes("failed to fetch") || lower.includes("network")) {
         return "Unable to reach the authentication server. Check your connection and retry.";
       }
-      return message || "Something went wrong. Please try again.";
+      if (lower.includes("timeout")) {
+        return "The request timed out. Please try again.";
+      }
+      if (lower.includes("rate limit") || lower.includes("too many")) {
+        return "Too many attempts right now. Please wait a minute before trying again.";
+      }
+      if (lower.includes("provider") && lower.includes("not")) {
+        return "Google sign-in is currently unavailable. Please use email instead.";
+      }
+      if (lower.includes("expired")) {
+        return "That link or session has expired. Please try again.";
+      }
+      return "Something went wrong. Please try again.";
+    }
+  }
+}
+
+function isSafeRedirectUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
   }
 }
 
@@ -56,23 +203,118 @@ function AuthCardContent() {
   const [step, setStep] = useState<"form" | "verify">(
     pendingVerify ? "verify" : "form"
   );
+  const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
-  const [schoolPreview, setSchoolPreview] = useState<SchoolPreview | null>(null);
+  const [liveSchoolPreview, setLiveSchoolPreview] = useState<{
+    email: string;
+    preview: SchoolPreview;
+  } | null>(null);
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
+  const [activeLegalDoc, setActiveLegalDoc] = useState<LegalDocKey | null>(null);
+  const [verifyAction, setVerifyAction] = useState<"check" | "resend" | null>(null);
+  const [redirectingAway, setRedirectingAway] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [formInstanceKey, setFormInstanceKey] = useState(0);
+  const formRef = useRef<HTMLFormElement | null>(null);
+
+  const urlModeParam = searchParams.get("mode");
+  const urlVerifyParam = searchParams.get("verify");
+  const urlNextParam = searchParams.get("next");
+  const safeNextPath = sanitizeNextPath(urlNextParam);
+
+  const resetAuthInputs = useCallback(() => {
+    setDisplayName("");
+    setEmail("");
+    setPassword("");
+    setShowPassword(false);
+    setAcceptedLegal(false);
+    setLiveSchoolPreview(null);
+    setTurnstileToken(null);
+    setTurnstileResetKey((k) => k + 1);
+    setFormInstanceKey((k) => k + 1);
+    formRef.current?.reset();
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!hasLiveBackend() && getSessionMarker() === "signed_in") {
+      window.location.replace(safeNextPath);
+    }
+  }, [safeNextPath]);
+
+  const [prevUrlMode, setPrevUrlMode] = useState(urlModeParam);
+  const [prevUrlVerify, setPrevUrlVerify] = useState(urlVerifyParam);
+  if (urlModeParam !== prevUrlMode || urlVerifyParam !== prevUrlVerify) {
+    setPrevUrlMode(urlModeParam);
+    setPrevUrlVerify(urlVerifyParam);
+    const nextMode: AuthMode = urlModeParam === "signup" ? "signup" : "signin";
+    setMode(nextMode);
+    if (urlVerifyParam === "pending") {
+      setStep("verify");
+    } else {
+      setStep("form");
+    }
+    setPassword("");
+    setShowPassword(false);
+    setAcceptedLegal(false);
+  }
+
+  useEffect(() => {
+    const oauthError = searchParams.get("error");
+    const oauthErrorDesc = searchParams.get("error_description");
+    if (!oauthError && !oauthErrorDesc) return;
+    toast.error(
+      getFriendlyAuthError(oauthError ?? undefined, oauthErrorDesc ?? undefined)
+    );
+    const nextUrl = new URL(window.location.href);
+    nextUrl.searchParams.delete("error");
+    nextUrl.searchParams.delete("error_description");
+    window.history.replaceState({}, "", nextUrl.pathname + nextUrl.search);
+  }, [searchParams]);
 
   useEffect(() => {
     let active = true;
+
     async function redirectIfAuthenticated() {
+      const marker = getSessionMarker();
+
+      if (!hasLiveBackend()) {
+        const decision = resolveRouteAccess({
+          routeKind: "auth",
+          hasLiveBackend: false,
+          sessionMarker: marker,
+          hasUser: false,
+          emailVerified: false,
+          nextParam: urlNextParam,
+        });
+        if (!decision.allow && decision.redirectTo && active) {
+          setRedirectingAway(true);
+          window.location.replace(decision.redirectTo);
+        }
+        return;
+      }
+
       try {
         const backend = getBackendClient();
         const { data } = await backend.auth.getSession();
         const user = data?.session?.user;
-        if (!active || !user) return;
+        if (!active) return;
 
-        if (user.emailVerified === false) {
+        const decision = resolveRouteAccess({
+          routeKind: "auth",
+          hasLiveBackend: true,
+          sessionMarker: marker,
+          hasUser: Boolean(user),
+          emailVerified: user?.emailVerified !== false,
+          nextParam: urlNextParam,
+        });
+
+        if (decision.requireVerifyStep && user) {
           if (user.email) setEmail(user.email);
           setPassword("");
           setShowPassword(false);
@@ -80,23 +322,63 @@ function AuthCardContent() {
           return;
         }
 
-        const { data: profile } = await backend
-          .from("profiles")
-          .select("user_id")
-          .eq("user_id", user.id)
-          .maybeSingle();
+        if (!decision.allow && decision.redirectTo && user) {
+          setRedirectingAway(true);
+          await ensureProfileExists(backend, user);
+          markSignedIn();
+          if (!active) return;
+          window.location.replace(decision.redirectTo);
+          return;
+        }
 
-        if (!active) return;
-        router.replace(profile ? "/feed" : "/onboarding");
+        if (!user && urlVerifyParam === "pending") {
+          setStep("form");
+          router.replace(buildAuthModeUrl(urlModeParam === "signup" ? "signup" : "signin", urlNextParam), {
+            scroll: false,
+          });
+        }
       } catch {
-        // Stay on auth page when signed out
+        // Stay on auth page when session check fails offline
       }
     }
-    redirectIfAuthenticated();
+
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        resetAuthInputs();
+      }
+      void redirectIfAuthenticated();
+    };
+    const handlePopState = () => {
+      resetAuthInputs();
+      void redirectIfAuthenticated();
+    };
+    const handlePageHide = () => {
+      resetAuthInputs();
+    };
+    const handleFocus = () => {
+      void redirectIfAuthenticated();
+    };
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === "goodturn_session_state_v1" && e.newValue === "signed_in") {
+        void redirectIfAuthenticated();
+      }
+    };
+
+    void redirectIfAuthenticated();
+    window.addEventListener("pageshow", handlePageShow);
+    window.addEventListener("popstate", handlePopState);
+    window.addEventListener("pagehide", handlePageHide);
+    window.addEventListener("focus", handleFocus);
+    window.addEventListener("storage", handleStorage);
     return () => {
       active = false;
+      window.removeEventListener("pageshow", handlePageShow);
+      window.removeEventListener("popstate", handlePopState);
+      window.removeEventListener("pagehide", handlePageHide);
+      window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("storage", handleStorage);
     };
-  }, [router]);
+  }, [resetAuthInputs, router, urlModeParam, urlNextParam, urlVerifyParam]);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -106,18 +388,35 @@ function AuthCardContent() {
     return () => window.clearInterval(timer);
   }, [resendCooldown]);
 
-  useEffect(() => {
-    if (mode !== "signup") {
-      setSchoolPreview(null);
-      return;
+  const localSchoolPreview: SchoolPreview | null = useMemo(() => {
+    if (mode !== "signup" && step !== "verify") return null;
+    const trimmed = email.trim().toLowerCase();
+    if (!isValidEmailAddress(trimmed)) return null;
+    if (!hasLiveBackend()) {
+      const inferred = inferPreviewCampusFromEmail(trimmed);
+      return {
+        matched: inferred.matched,
+        is_sandbox: inferred.isSandbox,
+        school_name: inferred.schoolName,
+      };
     }
+    return null;
+  }, [email, mode, step]);
+
+  const normalizedInputEmail = email.trim().toLowerCase();
+  const schoolPreview =
+    localSchoolPreview ??
+    (isValidEmailAddress(normalizedInputEmail) &&
+    liveSchoolPreview &&
+    liveSchoolPreview.email === normalizedInputEmail
+      ? liveSchoolPreview.preview
+      : null);
+
+  useEffect(() => {
+    if ((mode !== "signup" && step !== "verify") || !hasLiveBackend()) return;
 
     const trimmed = email.trim().toLowerCase();
-    const parts = trimmed.split("@");
-    if (parts.length !== 2 || !parts[1].includes(".")) {
-      setSchoolPreview(null);
-      return;
-    }
+    if (!isValidEmailAddress(trimmed)) return;
 
     let active = true;
     const timer = window.setTimeout(async () => {
@@ -127,7 +426,10 @@ function AuthCardContent() {
           p_email: trimmed,
         });
         if (active && data) {
-          setSchoolPreview(data as SchoolPreview);
+          setLiveSchoolPreview({
+            email: trimmed,
+            preview: data as SchoolPreview,
+          });
         }
       } catch {
         // Non-blocking preview hint
@@ -138,34 +440,184 @@ function AuthCardContent() {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [email, mode]);
+  }, [email, mode, step]);
 
   function handleModeSwitch(nextMode: AuthMode) {
     if (submitting || mode === nextMode) return;
     setMode(nextMode);
+    setDisplayName("");
     setEmail("");
     setPassword("");
     setShowPassword(false);
-    setSchoolPreview(null);
+    setLiveSchoolPreview(null);
+    setAcceptedLegal(false);
+    setTurnstileToken(null);
+    setTurnstileResetKey((k) => k + 1);
+    setFormInstanceKey((k) => k + 1);
+    formRef.current?.reset();
+    router.replace(buildAuthModeUrl(nextMode, urlNextParam), {
+      scroll: false,
+    });
   }
 
-  async function routeAfterSignIn(userId: string) {
+  async function routeAfterSignIn(
+    userId: string,
+    fallbackName?: string,
+    userEmail?: string | null
+  ) {
     const backend = getBackendClient();
-    const { data: profile } = await backend
-      .from("profiles")
-      .select("user_id")
-      .eq("user_id", userId)
-      .maybeSingle();
+    await ensureProfileExists(backend, {
+      id: userId,
+      name: fallbackName,
+      email: userEmail,
+      emailVerified: true,
+    });
+    markSignedIn();
+    setRedirectingAway(true);
+    window.location.replace(safeNextPath);
+  }
 
-    router.replace(profile ? "/feed" : "/onboarding");
+  async function handleGoogleSignIn() {
+    if (submitting || googleLoading) return;
+    if (mode === "signup" && !acceptedLegal) {
+      toast.error(
+        "Please agree to the Terms of Service and Privacy Policy first."
+      );
+      return;
+    }
+
+    if (!hasLiveBackend()) {
+      setGoogleLoading(true);
+      await previewDelay(900);
+      const existing = loadPreviewProfile();
+      savePreviewProfile({
+        ...existing,
+        schoolName: "Demo Campus",
+        isSandbox: true,
+      });
+      markSignedIn();
+      setGoogleLoading(false);
+      setRedirectingAway(true);
+      toast.success("Signed in with Demo Campus (local preview mode)");
+      window.location.replace(safeNextPath);
+      return;
+    }
+
+    setGoogleLoading(true);
+    try {
+      const backend = getBackendClient();
+      const isHttps = window.location.protocol === "https:";
+      const { data, error } = await backend.auth.signIn.social({
+        provider: "google",
+        ...(isHttps
+          ? { callbackURL: `${window.location.origin}${safeNextPath}` }
+          : {}),
+      });
+
+      if (error) {
+        toast.error(
+          getFriendlyAuthError(
+            (error as { code?: string }).code,
+            error.message
+          )
+        );
+        return;
+      }
+
+      if (!data?.url || !isSafeRedirectUrl(data.url)) {
+        toast.error(
+          "Could not start Google sign-in right now. Please try again or use email."
+        );
+        return;
+      }
+
+      window.location.assign(data.url);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Could not start Google sign-in.";
+      toast.error(getFriendlyAuthError(undefined, message));
+    } finally {
+      setGoogleLoading(false);
+    }
   }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (submitting) return;
+    if (mode === "signup" && !acceptedLegal) {
+      toast.error(
+        "Please agree to the Terms of Service and Privacy Policy first."
+      );
+      return;
+    }
+
+    if (hasTurnstileEnabled()) {
+      if (!turnstileToken) {
+        toast.error("Please complete the human verification check.");
+        return;
+      }
+      try {
+        const cfRes = await fetch("/api/turnstile/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: turnstileToken }),
+        });
+        const cfData = (await cfRes.json()) as { ok?: boolean; error?: string };
+        if (!cfRes.ok || !cfData.ok) {
+          setTurnstileToken(null);
+          setTurnstileResetKey((k) => k + 1);
+          toast.error(cfData.error || "Security check failed. Try again.");
+          return;
+        }
+      } catch {
+        toast.error("Could not verify security check. Please retry.");
+        return;
+      }
+    }
+
+    if (!hasLiveBackend()) {
+      setSubmitting(true);
+      await previewDelay(900);
+      const normalizedEmail = email.trim().toLowerCase() || DEFAULT_PREVIEW_PROFILE.email;
+      const inferredCampus = inferPreviewCampusFromEmail(normalizedEmail);
+      const cleanedHandle = displayName.trim().replace(/^@+/, "");
+      const existing = loadPreviewProfile();
+      if (mode === "signup") {
+        savePreviewProfile({
+          ...existing,
+          fullName: cleanedHandle || existing.fullName || DEFAULT_PREVIEW_PROFILE.fullName,
+          handle: cleanedHandle
+            ? cleanedHandle.toLowerCase().replace(/[^a-z0-9.]+/g, "")
+            : existing.handle || DEFAULT_PREVIEW_PROFILE.handle,
+          email: normalizedEmail,
+          schoolName: inferredCampus.schoolName,
+          isSandbox: inferredCampus.isSandbox,
+        });
+        setEmail(normalizedEmail);
+        setPassword("");
+        setShowPassword(false);
+        setStep("verify");
+        setResendCooldown(60);
+        setSubmitting(false);
+        toast.success("Preview mode — check the verification screen.");
+        return;
+      }
+      savePreviewProfile({
+        ...existing,
+        email: normalizedEmail,
+        schoolName: inferredCampus.schoolName,
+        isSandbox: inferredCampus.isSandbox,
+      });
+      markSignedIn();
+      setSubmitting(false);
+      setRedirectingAway(true);
+      toast.success("Signed in (local preview mode)");
+      window.location.replace(safeNextPath);
+      return;
+    }
 
     const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedEmail || !normalizedEmail.includes("@")) {
+    if (!isValidEmailAddress(normalizedEmail)) {
       toast.error("Enter a valid email address.");
       return;
     }
@@ -181,12 +633,16 @@ function AuthCardContent() {
       if (mode === "signup") {
         // CloudFront WAF blocks http://localhost URLs inside JSON bodies during local dev.
         const isHttps = window.location.protocol === "https:";
-        const defaultName = normalizedEmail.split("@")[0] || "Student";
+        const cleanedHandle = displayName.trim().replace(/^@+/, "");
+        const defaultName =
+          cleanedHandle || normalizedEmail.split("@")[0] || "Student";
         const { error } = await backend.auth.signUp.email({
           email: normalizedEmail,
           password,
           name: defaultName,
-          ...(isHttps ? { callbackURL: `${window.location.origin}/onboarding` } : {}),
+          ...(isHttps
+            ? { callbackURL: `${window.location.origin}${safeNextPath}` }
+            : {}),
         });
 
         if (error) {
@@ -235,7 +691,11 @@ function AuthCardContent() {
         return;
       }
 
-      await routeAfterSignIn(userId);
+      await routeAfterSignIn(
+        userId,
+        data?.user?.name || normalizedEmail.split("@")[0],
+        data?.user?.email || normalizedEmail
+      );
     } finally {
       setSubmitting(false);
     }
@@ -243,14 +703,27 @@ function AuthCardContent() {
 
   async function handleResendVerification() {
     if (resendCooldown > 0 || submitting || !email.trim()) return;
+    if (!hasLiveBackend()) {
+      setSubmitting(true);
+      setVerifyAction("resend");
+      await previewDelay(850);
+      setSubmitting(false);
+      setVerifyAction(null);
+      toast.success("Verification link resent (local preview mode).");
+      setResendCooldown(60);
+      return;
+    }
     setSubmitting(true);
+    setVerifyAction("resend");
 
     try {
       const backend = getBackendClient();
       const isHttps = window.location.protocol === "https:";
       const { error } = await backend.auth.resendVerificationEmail({
         email: email.trim().toLowerCase(),
-        ...(isHttps ? { callbackURL: `${window.location.origin}/onboarding` } : {}),
+        ...(isHttps
+          ? { callbackURL: `${window.location.origin}${safeNextPath}` }
+          : {}),
       });
 
       if (error) {
@@ -267,145 +740,268 @@ function AuthCardContent() {
       setResendCooldown(60);
     } finally {
       setSubmitting(false);
+      setVerifyAction(null);
     }
   }
 
-  return (
-    <div className="min-h-screen flex flex-col auth-canvas">
-      <header className="w-full">
-        <div className="mx-auto flex h-18 w-full max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-10">
-          <GoodTurnBrand href="/" />
-          <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
-            <ThemeToggle scope="auth" />
-            <Link
-              href="/"
-              className="inline-flex min-h-9 sm:min-h-10 shrink-0 items-center whitespace-nowrap rounded-full border border-stone-200/90 bg-white/90 px-3.5 sm:px-4 py-1.5 text-sm font-medium text-zinc-700 shadow-[0_1px_2px_rgba(24,24,27,0.04)] transition-[background-color,border-color,color,transform] duration-150 hover:bg-white active:scale-[0.97] dark:border-zinc-800 dark:bg-zinc-900/90 dark:text-zinc-200 dark:hover:border-zinc-700 dark:hover:bg-zinc-800"
-            >
-              Back to Home
-            </Link>
-          </div>
-        </div>
-      </header>
+  async function handleVerifyCheck() {
+    if (submitting) return;
+    if (!hasLiveBackend()) {
+      setSubmitting(true);
+      setVerifyAction("check");
+      await previewDelay(900);
+      markSignedIn();
+      markOnboardingTourPending();
+      setSubmitting(false);
+      setVerifyAction(null);
+      setRedirectingAway(true);
+      toast.success("Email verified (local preview mode)");
+      window.location.replace(safeNextPath);
+      return;
+    }
+    setSubmitting(true);
+    setVerifyAction("check");
+    try {
+      const backend = getBackendClient();
+      const { data } = await backend.auth.getSession();
+      const user = data?.session?.user;
+      if (user && user.emailVerified !== false) {
+        markOnboardingTourPending();
+        await routeAfterSignIn(
+          user.id,
+          user.name || user.email?.split("@")[0],
+          user.email
+        );
+        return;
+      }
+      toast.info(
+        "Tap the magic link in your inbox first, then come back and hit check again."
+      );
+    } catch {
+      toast.info("Tap the magic link in your inbox to finish verifying your account.");
+    } finally {
+      setSubmitting(false);
+      setVerifyAction(null);
+    }
+  }
 
-      <main className="flex-1 flex items-center justify-center px-4 py-10">
-        <div className="w-full max-w-[400px]">
-          <Card className="p-6 sm:p-7">
+  const isSignUp = mode === "signup";
+  const isVerify = step === "verify";
+  const consentBlocked = isSignUp && !acceptedLegal;
+  const mailHref = email.trim().toLowerCase().endsWith("@gmail.com")
+    ? "https://mail.google.com"
+    : "mailto:";
+  const isExternalMail = mailHref.startsWith("https://");
+
+  if (redirectingAway) {
+    return (
+      <div className="flex min-h-screen w-full flex-col items-center justify-center bg-[#F8F7F3] text-[#111111]">
+        <UTurnSpinner size="lg" label="Opening your campus feed" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen w-full bg-[#F8F7F3] text-[#111111] grid grid-cols-1 lg:grid-cols-2 font-[family-name:var(--font-body)]">
+      {/* Left column: Brand + clean centered auth form */}
+      <div className="relative flex min-h-screen flex-col px-6 py-6 sm:px-10 sm:py-8 lg:px-14">
+        {/* Top-left wordmark */}
+        <header className="shrink-0">
+          <Link
+            href="/"
+            aria-label="GoodTurn home"
+            className="inline-flex items-center transition-opacity hover:opacity-80"
+          >
+            <img
+              src="/assets/brand/goodturn-wordmark.png"
+              alt="GoodTurn"
+              className="h-[22px] w-auto object-contain sm:h-[24px]"
+            />
+          </Link>
+        </header>
+
+        {/* Centered form stack */}
+        <main className="flex flex-1 items-center justify-center py-10">
+          <div className="w-full max-w-[390px]">
             <AnimatePresence mode="wait" initial={false}>
               {step === "form" ? (
                 <motion.div
-                  key="auth-form"
-                  initial={{ opacity: 0, y: 8 }}
+                  key={`auth-form-${mode}`}
+                  initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.2, ease: EASE_OUT }}
                 >
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-stone-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-100">
-                    {mode === "signin" ? (
-                      <LogIn className="h-5 w-5" />
-                    ) : (
-                      <UserPlus className="h-5 w-5" />
-                    )}
+                  {/* Acid lime pill badge */}
+                  <div className="flex justify-center">
+                    <span className="inline-flex items-center rounded-full bg-[#D8F944] px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#111111]">
+                      {isSignUp ? "Join the loop" : "Pass it on"}
+                    </span>
                   </div>
 
-                  <h1 className="mt-4 text-[22px] font-semibold tracking-[-0.025em] text-zinc-900 dark:text-zinc-50">
-                    {mode === "signin"
-                      ? "Welcome to GoodTurn"
-                      : "Create Your Account"}
+                  {/* Display heading */}
+                  <h1 className="mt-4 text-center text-[36px] font-extrabold leading-[1.05] tracking-[-0.035em] text-[#0D0D0D] sm:text-[42px]">
+                    {isSignUp ? (
+                      <>
+                        Start your
+                        <br />
+                        karma streak.
+                      </>
+                    ) : (
+                      <>
+                        Back for more
+                        <br />
+                        good karma?
+                      </>
+                    )}
                   </h1>
-                  <p className="mt-1 text-sm text-stone-600 dark:text-zinc-400">
-                    {mode === "signin"
-                      ? "Sign in with your email and password."
-                      : "Enter your school email address to join your campus."}
+
+                  <p className="mt-3 text-center text-[14.5px] leading-[1.45] text-[#59534E]">
+                    {isSignUp
+                      ? "Create an account to ask for favors or help people nearby."
+                      : "Sign in to claim favors or drop a quick request nearby."}
                   </p>
 
-                  <div className="mt-5 grid grid-cols-2 rounded-xl bg-stone-100 p-1 dark:bg-zinc-900">
-                    <button
-                      type="button"
-                      disabled={submitting}
-                      onClick={() => handleModeSwitch("signin")}
-                      className={`min-h-9 rounded-lg text-sm font-medium transition-[background-color,color,box-shadow] duration-150 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer ${
-                        mode === "signin"
-                          ? "bg-white text-zinc-900 shadow-[0_1px_2px_rgba(24,24,27,0.08)] dark:bg-zinc-800 dark:text-zinc-50"
-                          : "text-stone-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-                      }`}
-                    >
-                      Sign In
-                    </button>
-                    <button
-                      type="button"
-                      disabled={submitting}
-                      onClick={() => handleModeSwitch("signup")}
-                      className={`min-h-9 rounded-lg text-sm font-medium transition-[background-color,color,box-shadow] duration-150 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer ${
-                        mode === "signup"
-                          ? "bg-white text-zinc-900 shadow-[0_1px_2px_rgba(24,24,27,0.08)] dark:bg-zinc-800 dark:text-zinc-50"
-                          : "text-stone-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-                      }`}
-                    >
-                      Create Account
-                    </button>
+                  {/* Outlined Google button (gated by consent on signup) */}
+                  <button
+                    type="button"
+                    disabled={submitting || googleLoading || consentBlocked}
+                    aria-disabled={submitting || googleLoading || consentBlocked}
+                    onClick={handleGoogleSignIn}
+                    className={`mt-7 flex h-[48px] w-full items-center justify-center gap-2.5 rounded-full border-[1.5px] px-5 text-[14.5px] font-semibold transition-[background-color,border-color,color,transform,opacity] duration-150 ${
+                      consentBlocked
+                        ? "border-[#DDD8D0] bg-[#ECEAE4] text-[#8E8780] cursor-not-allowed"
+                        : "border-[#111111] bg-white text-[#111111] hover:bg-[#F3F1EC] active:scale-[0.985] cursor-pointer disabled:opacity-65"
+                    }`}
+                  >
+                    {googleLoading ? (
+                      <UTurnSpinner size="sm" label="Connecting to Google" />
+                    ) : (
+                      <GoogleGlyph />
+                    )}
+                    <span>
+                      {googleLoading
+                        ? "Connecting to Google..."
+                        : isSignUp
+                          ? "Sign up with Google"
+                          : "Continue with Google"}
+                    </span>
+                  </button>
+
+                  {/* Divider */}
+                  <div className="my-5 flex items-center gap-3">
+                    <span className="h-px flex-1 bg-[#E4E0D8]" />
+                    <span className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-[#59534E]">
+                      {isSignUp ? "Or create with email" : "Or with email"}
+                    </span>
+                    <span className="h-px flex-1 bg-[#E4E0D8]" />
                   </div>
 
+                  {/* Email/Password form */}
                   <form
+                    key={formInstanceKey}
+                    ref={formRef}
                     onSubmit={handleSubmit}
+                    autoComplete="off"
                     noValidate
-                    className="mt-5 space-y-4"
+                    className="space-y-3.5"
                   >
+                    {isSignUp && (
+                      <div>
+                        <label
+                          htmlFor="auth-handle"
+                          className="block text-[13px] font-semibold text-[#1C1A19]"
+                        >
+                          Display name / Handle
+                        </label>
+                        <input
+                          id="auth-handle"
+                          type="text"
+                          autoComplete="off"
+                          disabled={submitting}
+                          maxLength={80}
+                          value={displayName}
+                          onChange={(e) => setDisplayName(e.target.value)}
+                          placeholder="@alex.moves"
+                          className="mt-1.5 h-[46px] w-full rounded-xl border border-[#DDD8D0] bg-white px-3.5 text-[14px] text-[#111111] placeholder:text-[#9C968F] transition-[border-color,box-shadow] duration-150 focus:border-[#0D0D0D] focus:outline-none focus:ring-2 focus:ring-[#0D0D0D]/10 disabled:opacity-60"
+                        />
+                      </div>
+                    )}
+
                     <div>
                       <label
                         htmlFor="auth-email"
-                        className="block text-sm font-medium text-zinc-800 dark:text-zinc-200"
+                        className="block text-[13px] font-semibold text-[#1C1A19]"
                       >
-                        Email
+                        Email address
                       </label>
-                      <Input
+                      <input
                         id="auth-email"
                         type="email"
-                        autoComplete="email"
+                        autoComplete="off"
                         disabled={submitting}
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="you@university.edu"
-                        className="mt-1.5"
+                        placeholder="you@domain.com"
+                        className="mt-1.5 h-[46px] w-full rounded-xl border border-[#DDD8D0] bg-white px-3.5 text-[14px] text-[#111111] placeholder:text-[#9C968F] transition-[border-color,box-shadow] duration-150 focus:border-[#0D0D0D] focus:outline-none focus:ring-2 focus:ring-[#0D0D0D]/10 disabled:opacity-60"
                       />
-                      {mode === "signup" && schoolPreview && (
+                      {isSignUp && schoolPreview && (
                         <p
-                          className={`mt-1.5 text-xs ${
+                          className={`mt-1.5 text-[12px] ${
                             schoolPreview.matched
-                              ? "font-medium text-teal-800 dark:text-teal-400"
-                              : "text-stone-500 dark:text-zinc-400"
+                              ? "font-semibold text-[#16A34A]"
+                              : "text-[#59534E]"
                           }`}
                         >
                           {schoolPreview.matched
-                            ? `Campus detected: ${schoolPreview.school_name}`
-                            : "Not in the university list — joins Demo Campus (Judge Sandbox)"}
+                            ? schoolPreview.school_name.includes(".") &&
+                              !schoolPreview.school_name.includes(" ")
+                              ? `Academic email detected (${schoolPreview.school_name})`
+                              : `Campus detected: ${schoolPreview.school_name}`
+                            : "Not in the university list — joins Demo Campus"}
                         </p>
                       )}
                     </div>
 
                     <div>
-                      <label
-                        htmlFor="auth-password"
-                        className="block text-sm font-medium text-zinc-800 dark:text-zinc-200"
-                      >
-                        Password
-                      </label>
+                      <div className="flex items-center justify-between">
+                        <label
+                          htmlFor="auth-password"
+                          className="block text-[13px] font-semibold text-[#1C1A19]"
+                        >
+                          {isSignUp ? "Create password" : "Password"}
+                        </label>
+                        {!isSignUp && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              toast.info(
+                                "Reach out to support@goodturn.app to reset your password."
+                              )
+                            }
+                            className="text-[12px] font-medium text-[#59534E] hover:text-[#111111] transition-colors cursor-pointer"
+                          >
+                            Forgot?
+                          </button>
+                        )}
+                      </div>
                       <div className="relative mt-1.5">
-                        <Input
+                        <input
                           id="auth-password"
                           type={showPassword ? "text" : "password"}
                           autoComplete={
-                            mode === "signin"
-                              ? "current-password"
-                              : "new-password"
+                            isSignUp ? "new-password" : "current-password"
                           }
                           disabled={submitting}
                           required
                           minLength={8}
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
-                          placeholder="At least 8 characters"
-                          className="pr-11"
+                          placeholder={
+                            isSignUp ? "At least 8 characters" : "••••••••"
+                          }
+                          className="h-[46px] w-full rounded-xl border border-[#DDD8D0] bg-white px-3.5 pr-11 text-[14px] text-[#111111] placeholder:text-[#78716A] transition-[border-color,box-shadow] duration-150 focus:border-[#0D0D0D] focus:outline-none focus:ring-2 focus:ring-[#0D0D0D]/10 disabled:opacity-60"
                         />
                         <button
                           type="button"
@@ -414,7 +1010,7 @@ function AuthCardContent() {
                           aria-label={
                             showPassword ? "Hide password" : "Show password"
                           }
-                          className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 disabled:pointer-events-none cursor-pointer"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-[#59534E] transition-colors hover:bg-[#F3F1EC] hover:text-[#111111] disabled:pointer-events-none cursor-pointer"
                         >
                           {showPassword ? (
                             <EyeOff className="h-4 w-4" />
@@ -425,91 +1021,373 @@ function AuthCardContent() {
                       </div>
                     </div>
 
-                    <Button
+                    {isSignUp && (
+                      <div className="flex items-start gap-2.5 pt-1">
+                        <input
+                          id="auth-legal-consent"
+                          type="checkbox"
+                          checked={acceptedLegal}
+                          onChange={(e) => setAcceptedLegal(e.target.checked)}
+                          disabled={submitting || googleLoading}
+                          className="mt-0.5 h-[18px] w-[18px] shrink-0 rounded-[5px] border-[1.5px] border-[#8E8780] accent-[#D6360D] cursor-pointer disabled:opacity-60"
+                        />
+                        <label
+                          htmlFor="auth-legal-consent"
+                          className="text-[12.5px] leading-[1.45] text-[#59534E] cursor-pointer select-none"
+                        >
+                          By creating an account, you agree to our{" "}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setActiveLegalDoc("terms");
+                            }}
+                            className="font-semibold text-[#D6360D] underline underline-offset-2 hover:text-[#BD2E0A] cursor-pointer"
+                          >
+                            Terms of Service
+                          </button>{" "}
+                          and{" "}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setActiveLegalDoc("privacy");
+                            }}
+                            className="font-semibold text-[#D6360D] underline underline-offset-2 hover:text-[#BD2E0A] cursor-pointer"
+                          >
+                            Privacy Policy
+                          </button>
+                          , and confirm you are at least 16 years old.
+                        </label>
+                      </div>
+                    )}
+
+                    <TurnstileWidget
+                      resetKey={turnstileResetKey}
+                      onTokenChange={setTurnstileToken}
+                    />
+
+                    <button
                       type="submit"
-                      disabled={submitting}
-                      className="w-full"
+                      disabled={submitting || googleLoading || consentBlocked}
+                      aria-disabled={submitting || googleLoading || consentBlocked}
+                      className={`mt-2 flex h-[48px] w-full items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ${
+                        consentBlocked
+                          ? "bg-[#E2DFD9] text-[#8E8780] shadow-none cursor-not-allowed"
+                          : "bg-[#D6360D] text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] hover:bg-[#BD2E0A] active:scale-[0.98] disabled:opacity-70 cursor-pointer"
+                      }`}
                     >
-                      {submitting
-                        ? mode === "signin"
-                          ? "Signing in..."
-                          : "Creating account..."
-                        : mode === "signin"
-                          ? "Continue with Email"
-                          : "Create Account"}
-                    </Button>
+                      {submitting && (
+                        <UTurnSpinner
+                          size="sm"
+                          label={isSignUp ? "Creating account" : "Signing in"}
+                        />
+                      )}
+                      <span>
+                        {submitting
+                          ? isSignUp
+                            ? "Creating account..."
+                            : "Signing in..."
+                          : isSignUp
+                            ? "Claim my spot"
+                            : "Let's roll"}
+                      </span>
+                      {!submitting && <ArrowRight className="h-4 w-4" />}
+                    </button>
                   </form>
+
+                  {/* Switch mode link */}
+                  <p className="mt-5 text-center text-[13.5px] text-[#59534E]">
+                    {isSignUp ? (
+                      <>
+                        Already in the loop?{" "}
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => handleModeSwitch("signin")}
+                          className="font-semibold text-[#D6360D] underline underline-offset-2 hover:text-[#BD2E0A] cursor-pointer"
+                        >
+                          Sign in
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        New here?{" "}
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => handleModeSwitch("signup")}
+                          className="font-semibold text-[#D6360D] underline underline-offset-2 hover:text-[#BD2E0A] cursor-pointer"
+                        >
+                          Create an account
+                        </button>
+                      </>
+                    )}
+                  </p>
                 </motion.div>
               ) : (
                 <motion.div
                   key="auth-verify"
-                  initial={{ opacity: 0, y: 8 }}
+                  initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.2, ease: EASE_OUT }}
+                  className="text-center"
                 >
+                  <VerifyEnvelopeIcon />
+
+                  {/* Acid lime pill badge */}
+                  <div className="mt-4 flex justify-center">
+                    <span className="inline-flex items-center rounded-full bg-[#D8F944] px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#111111]">
+                      One last step
+                    </span>
+                  </div>
+
+                  <h1 className="mt-4 text-[36px] font-extrabold leading-[1.05] tracking-[-0.035em] text-[#0D0D0D] sm:text-[42px]">
+                    Check your inbox.
+                  </h1>
+                  <p className="mt-3 text-[14.5px] leading-[1.5] text-[#5C5855]">
+                    We just sent a magic verification link to{" "}
+                    <span className="font-semibold text-[#111111]">
+                      {email || "you@domain.com"}
+                    </span>
+                    .
+                    <br />
+                    Tap it to unlock your loop.
+                  </p>
+                  <p className="mt-3 text-[13.5px] font-medium text-[#5C5855]">
+                    {(() => {
+                      const resolved = schoolPreview
+                        ? {
+                            matched: schoolPreview.matched,
+                            schoolName: schoolPreview.school_name,
+                            isExactName:
+                              !(
+                                schoolPreview.school_name.includes(".") &&
+                                !schoolPreview.school_name.includes(" ")
+                              ),
+                          }
+                        : inferPreviewCampusFromEmail(email || "");
+
+                      if (!resolved.matched) {
+                        return "Joining Demo Campus (Sandbox).";
+                      }
+                      if (!resolved.isExactName) {
+                        return `Joining verified campus (${resolved.schoolName}).`;
+                      }
+                      return `Joining ${resolved.schoolName} · Verified campus.`;
+                    })()}
+                  </p>
+
+                  {/* Primary Verify CTA */}
                   <button
                     type="button"
                     disabled={submitting}
-                    onClick={() => {
-                      setStep("form");
-                      setPassword("");
-                      setShowPassword(false);
-                    }}
-                    aria-label="Back to email form"
-                    className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-zinc-700 transition-colors hover:bg-stone-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 disabled:opacity-50 cursor-pointer"
+                    onClick={handleVerifyCheck}
+                    className="mt-7 flex h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#D6360D] px-6 text-[15px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.98] disabled:opacity-70 cursor-pointer"
                   >
-                    <ChevronLeft className="h-4 w-4" />
+                    {verifyAction === "check" && (
+                      <UTurnSpinner size="sm" label="Checking verification" />
+                    )}
+                    <span>
+                      {verifyAction === "check"
+                        ? "Checking..."
+                        : "I've verified my email"}
+                    </span>
+                    {verifyAction !== "check" && <ArrowRight className="h-4 w-4" />}
                   </button>
 
-                  <div className="mt-5 flex h-12 w-12 items-center justify-center rounded-full bg-teal-50 text-teal-700 dark:bg-teal-950/70 dark:text-teal-300">
-                    <MailCheck className="h-5 w-5" />
-                  </div>
+                  {/* Secondary Mail App CTA */}
+                  <a
+                    href={mailHref}
+                    target={isExternalMail ? "_blank" : undefined}
+                    rel={isExternalMail ? "noopener noreferrer" : undefined}
+                    className="mt-3 flex h-[48px] w-full items-center justify-center gap-2 rounded-full border-[1.5px] border-[#111111] bg-white px-5 text-[14.5px] font-semibold text-[#111111] transition-[background-color,transform] duration-150 hover:bg-[#F3F1EC] active:scale-[0.985]"
+                  >
+                    <span>Open Gmail / Mail app</span>
+                    <ArrowUpRight className="h-4 w-4" />
+                  </a>
 
-                  <h1 className="mt-4 text-[22px] font-semibold tracking-[-0.025em] text-zinc-900 dark:text-zinc-50">
-                    Verify Your Email
-                  </h1>
-                  <p className="mt-1.5 text-sm leading-relaxed text-stone-600 dark:text-zinc-400">
-                    We sent a confirmation link to{" "}
-                    <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                      {email || "your email address"}
-                    </span>
-                    . Open that link to activate your account and complete your
-                    campus profile.
+                  {/* Resend countdown */}
+                  <p className="mt-6 flex items-center justify-center gap-1.5 text-[13px] text-[#59534E] tabular-nums">
+                    <span>Didn&apos;t get it?</span>
+                    {resendCooldown > 0 ? (
+                      <span>Resend in {formatCountdown(resendCooldown)}</span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={submitting || !email.trim()}
+                        onClick={handleResendVerification}
+                        className="inline-flex items-center gap-1.5 font-semibold text-[#111111] underline underline-offset-2 hover:text-[#D6360D] disabled:opacity-50 cursor-pointer"
+                      >
+                        {verifyAction === "resend" && (
+                          <UTurnSpinner size="xs" label="Resending link" />
+                        )}
+                        <span>
+                          {verifyAction === "resend" ? "Sending..." : "Resend link"}
+                        </span>
+                      </button>
+                    )}
                   </p>
 
-                  <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4 dark:border-zinc-800">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={resendCooldown > 0 || submitting || !email.trim()}
-                      onClick={handleResendVerification}
-                    >
-                      {resendCooldown > 0
-                        ? `Resend in ${resendCooldown}s`
-                        : "Resend link"}
-                    </Button>
-
+                  {/* Back to different email */}
+                  <div className="mt-2.5 flex justify-center">
                     <button
                       type="button"
                       disabled={submitting}
-                      onClick={() => {
-                        setMode("signin");
+                      onClick={async () => {
+                        if (hasLiveBackend()) {
+                          try {
+                            await getBackendClient().auth.signOut();
+                          } catch {
+                            // Ignore sign-out errors when resetting verification step
+                          }
+                        }
+                        markSignedOut();
                         setStep("form");
                         setPassword("");
                         setShowPassword(false);
+                        router.replace(buildAuthModeUrl("signup", urlNextParam), {
+                          scroll: false,
+                        });
                       }}
-                      className="text-xs font-medium text-teal-700 hover:text-teal-800 dark:text-teal-400 dark:hover:text-teal-300 disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#59534E] underline underline-offset-2 transition-colors hover:text-[#111111] disabled:opacity-50 cursor-pointer"
                     >
-                      Already verified? Sign in
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      <span>Use a different email</span>
                     </button>
                   </div>
                 </motion.div>
               )}
             </AnimatePresence>
-          </Card>
+          </div>
+        </main>
+      </div>
+
+      {/* Right column: Dark editorial showcase card */}
+      <div className="hidden lg:flex items-center justify-center p-5 xl:p-7">
+        <div className="auth-showcase-card relative flex h-full min-h-[620px] max-h-[840px] w-full items-center justify-center overflow-hidden rounded-[32px] p-9 xl:p-11">
+          <div className="relative h-full w-full max-w-[520px] max-h-[690px]">
+            {/* Top-left floating sticker badge */}
+            {isVerify ? (
+              <div className="pointer-events-none absolute -left-7 top-6 z-20 flex h-[126px] w-[126px] items-center justify-center overflow-hidden rounded-full bg-white shadow-[0_20px_42px_-12px_rgba(0,0,0,0.45)] xl:-left-9 xl:h-[142px] xl:w-[142px]">
+                <img
+                  src="/assets/brand/good-karma-sun-sticker.jpg"
+                  alt="Good Karma smiling sun sticker"
+                  className="h-[92%] w-[92%] -rotate-6 rounded-full object-contain mix-blend-multiply brightness-[1.03] contrast-[1.06] select-none"
+                />
+              </div>
+            ) : (
+              <div className="pointer-events-none absolute -left-8 top-10 z-20 flex h-[112px] w-[112px] items-center justify-center overflow-hidden rounded-full bg-white shadow-[0_20px_42px_-12px_rgba(0,0,0,0.45)] xl:-left-10 xl:h-[126px] xl:w-[126px]">
+                <img
+                  src="/assets/brand/uturn-spark-sticker.jpg"
+                  alt="GoodTurn spark"
+                  className="animate-uturn-fire h-[86%] w-[86%] rounded-full object-contain mix-blend-multiply brightness-[1.04] contrast-[1.03] select-none"
+                />
+              </div>
+            )}
+
+            {/* Main squircle photo */}
+            <div className="relative h-full w-full overflow-hidden rounded-[54px] bg-[#1E1A18] shadow-[0_28px_70px_-24px_rgba(0,0,0,0.55)] xl:rounded-[66px]">
+              {isVerify ? (
+                <img
+                  src="/assets/campus/student-inbox-notes.jpg"
+                  alt="Smiling student checking her phone over study notes"
+                  className="h-full w-full object-cover object-[50%_22%]"
+                />
+              ) : (
+                <img
+                  src="/assets/campus/friends-fixing-bicycle.jpg"
+                  alt="Friends helping each other fix a bicycle outdoors"
+                  className="h-full w-full object-cover object-[52%_38%]"
+                />
+              )}
+            </div>
+
+            {/* Bottom-left crisp white caption card */}
+            <div className="absolute bottom-5 -left-3 z-20 rounded-2xl bg-white px-4 py-3 text-[13px] leading-[1.35] text-[#111111] shadow-[0_16px_38px_-14px_rgba(0,0,0,0.42)] xl:bottom-7 xl:-left-5">
+              {isVerify ? (
+                <>
+                  <p className="font-medium">Real neighbors only.</p>
+                  <p className="font-medium">Zero spam, ever.</p>
+                </>
+              ) : isSignUp ? (
+                <>
+                  <p className="font-medium">Real neighbors nearby.</p>
+                  <p className="font-bold">4-digit PIN handoffs.</p>
+                </>
+              ) : (
+                <>
+                  <p className="font-medium">Small favors. Real people.</p>
+                  <p className="font-medium">Zero awkwardness.</p>
+                </>
+              )}
+            </div>
+
+            {/* Bottom-right overlapping sticker & status card */}
+            {isVerify ? (
+              <div className="absolute bottom-14 -right-4 z-20 w-[282px] rounded-[24px] bg-white p-4 shadow-[0_24px_52px_-16px_rgba(0,0,0,0.48)] xl:bottom-16 xl:-right-6 xl:w-[300px] xl:p-5">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#D8F944] text-[#111111]">
+                    <BadgeCheck className="h-6 w-6" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[15.5px] font-bold leading-tight tracking-[-0.02em] text-[#0D0D0D]">
+                      Loop Verified
+                    </p>
+                    <p className="text-[12.5px] text-[#6E6964]">Just now</p>
+                  </div>
+                </div>
+
+                <div className="mt-3.5 flex items-center gap-2">
+                  <span className="inline-flex h-[32px] items-center justify-center rounded-full bg-[#D6360D] px-3.5 text-[12px] font-semibold text-white whitespace-nowrap">
+                    Inbox unlocked
+                  </span>
+                  <span className="inline-flex h-[32px] items-center justify-center gap-1 rounded-full bg-[#F5F2EC] px-3 text-[12px] font-semibold text-[#111111] whitespace-nowrap">
+                    <span>Loop Ready</span>
+                    <Zap className="h-3.5 w-3.5 fill-[#D8F944] text-[#111111]" />
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="absolute bottom-14 -right-4 z-20 w-[274px] rounded-[24px] bg-white p-4 shadow-[0_24px_52px_-16px_rgba(0,0,0,0.48)] xl:bottom-16 xl:-right-6 xl:w-[292px] xl:p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[15.5px] font-bold leading-[1.18] tracking-[-0.02em] text-[#0D0D0D]">
+                    Need a favor?
+                    <br />
+                    Pass it on
+                  </p>
+
+                  <div className="flex shrink-0 -space-x-1.5" aria-hidden="true">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#D6360D] text-white ring-2 ring-white">
+                      <Undo2 className="h-4 w-4 stroke-[2.5] rotate-180" />
+                    </span>
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#D8F944] text-[#111111] ring-2 ring-white">
+                      <Zap className="h-4 w-4 fill-current" />
+                    </span>
+                    <span className="auth-checker-badge h-9 w-9 rounded-full ring-2 ring-white" />
+                  </div>
+                </div>
+
+                <div className="mt-3.5 flex items-center gap-2">
+                  <span className="inline-flex h-[34px] items-center justify-center rounded-full bg-[#D6360D] px-4 text-[12.5px] font-semibold text-white whitespace-nowrap">
+                    {isSignUp ? "Got you" : "Pass a favor"}
+                  </span>
+                  <span className="inline-flex h-[34px] items-center justify-center gap-1 rounded-full bg-[#D8F944] px-3.5 text-[12.5px] font-bold text-[#111111] whitespace-nowrap">
+                    <span>{isSignUp ? "PIN Safe" : "+1 GoodTurn"}</span>
+                    <Zap className="h-3.5 w-3.5 fill-current" />
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
-      </main>
+      </div>
+
+      <LegalModal
+        docKey={activeLegalDoc}
+        onClose={() => setActiveLegalDoc(null)}
+      />
     </div>
   );
 }
@@ -518,8 +1396,9 @@ export default function AuthPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center auth-canvas text-sm text-stone-600 dark:text-zinc-400">
-          Loading sign-in...
+        <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#F8F7F3] text-sm font-medium text-[#59534E]">
+          <UTurnSpinner size="lg" label="Loading sign-in" />
+          <span>Loading sign-in...</span>
         </div>
       }
     >
