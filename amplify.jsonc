@@ -11,7 +11,7 @@
           },
           "socialProviders": {
             "google": {
-              "clientId": "${env:GOOGLE_CLIENT_ID}",
+              "clientId": "986330326607-86mt2kfaeejab2oj1g320tddve89kf9q.apps.googleusercontent.com",
               "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
             }
           }
@@ -34,7 +34,7 @@
       },
       "socialProviders": {
         "google": {
-          "clientId": "${env:GOOGLE_CLIENT_ID}",
+          "clientId": "986330326607-86mt2kfaeejab2oj1g320tddve89kf9q.apps.googleusercontent.com",
           "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
         }
       },
