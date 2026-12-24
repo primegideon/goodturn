@@ -14,6 +14,17 @@
               "clientId": "986330326607-86mt2kfaeejab2oj1g320tddve89kf9q.apps.googleusercontent.com",
               "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
             }
+          },
+          "platform": {
+            "customEmail": {
+              "smtp": {
+                "host": "email-smtp.us-east-1.amazonaws.com",
+                "port": 587,
+                "username": "${env:SMTP_USERNAME}",
+                "password": "${env:SMTP_PASSWORD}",
+                "from": "prime.gideonn@gmail.com"
+              }
+            }
           }
         }
       }
@@ -36,6 +47,17 @@
         "google": {
           "clientId": "986330326607-86mt2kfaeejab2oj1g320tddve89kf9q.apps.googleusercontent.com",
           "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
+        }
+      },
+      "platform": {
+        "customEmail": {
+          "smtp": {
+            "host": "email-smtp.us-east-1.amazonaws.com",
+            "port": 587,
+            "username": "${env:SMTP_USERNAME}",
+            "password": "${env:SMTP_PASSWORD}",
+            "from": "prime.gideonn@gmail.com"
+          }
         }
       },
       "trustedOrigins": [
