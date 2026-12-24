@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 
 export type ThemeMode = "system" | "light" | "dark";
 
@@ -11,12 +11,21 @@ interface ThemeContextValue {
 }
 
 const STORAGE_KEY = "goodturn_theme_mode";
+const THEME_EVENT = "goodturn-theme-change";
 
 const ThemeContext = createContext<ThemeContextValue>({
   mode: "light",
   resolved: "light",
   setMode: () => {},
 });
+
+function readStoredMode(): ThemeMode {
+  if (typeof window === "undefined") return "light";
+  const saved = window.localStorage.getItem(STORAGE_KEY) as ThemeMode | null;
+  return saved === "system" || saved === "light" || saved === "dark"
+    ? saved
+    : "light";
+}
 
 function getSystemTheme(): "light" | "dark" {
   if (typeof window === "undefined") return "light";
@@ -33,32 +42,42 @@ function applyTheme(mode: ThemeMode): "light" | "dark" {
   return resolved;
 }
 
+function subscribeThemeStore(callback: () => void): () => void {
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  window.addEventListener("storage", callback);
+  window.addEventListener(THEME_EVENT, callback);
+  mq.addEventListener("change", callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(THEME_EVENT, callback);
+    mq.removeEventListener("change", callback);
+  };
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [mode, setModeState] = useState<ThemeMode>("light");
-  const [resolved, setResolved] = useState<"light" | "dark">("light");
+  const mode = useSyncExternalStore<ThemeMode>(
+    subscribeThemeStore,
+    readStoredMode,
+    () => "light"
+  );
+
+  const resolved = useSyncExternalStore<"light" | "dark">(
+    subscribeThemeStore,
+    () => {
+      const current = readStoredMode();
+      return current === "system" ? getSystemTheme() : current;
+    },
+    () => "light"
+  );
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(STORAGE_KEY) as ThemeMode | null;
-    const initial: ThemeMode =
-      saved === "system" || saved === "light" || saved === "dark"
-        ? saved
-        : "light";
-    setModeState(initial);
-    setResolved(applyTheme(initial));
-  }, []);
-
-  useEffect(() => {
-    if (mode !== "system") return;
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => setResolved(applyTheme("system"));
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, [mode]);
+    applyTheme(mode);
+  }, [mode, resolved]);
 
   function setMode(next: ThemeMode) {
-    setModeState(next);
     window.localStorage.setItem(STORAGE_KEY, next);
-    setResolved(applyTheme(next));
+    applyTheme(next);
+    window.dispatchEvent(new Event(THEME_EVENT));
   }
 
   return (

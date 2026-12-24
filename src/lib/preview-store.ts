@@ -1,3 +1,5 @@
+import { resolveLocalCampusFromEmail } from "@/lib/campus-lookup";
+
 export type Urgency = "urgent" | "today" | "flexible";
 export type RequestStatus = "open" | "claimed" | "completed";
 
@@ -17,7 +19,11 @@ export interface PreviewRequestItem {
   claimedBy: string | null;
   /** Real ISO timestamp used to compute live day group + relative time */
   createdAt: string;
+  /** Optional explicit expiry ISO timestamp (from live backend expires_at) */
+  expiresAt?: string;
   isOwn?: boolean;
+  requesterId?: string;
+  helperId?: string;
   pinCode: string;
 }
 
@@ -26,6 +32,7 @@ export interface PreviewProfile {
   handle: string;
   bio: string;
   schoolName: string;
+  isSandbox: boolean;
   email: string;
   joinedLabel: string;
 }
@@ -40,6 +47,12 @@ export interface ChatMessage {
   audioUrl?: string;
   sentAt: string;
   delivery: "sent" | "delivered" | "read";
+  editedAt?: string;
+  replyTo?: {
+    id: string;
+    sender: "me" | "them";
+    text: string;
+  };
 }
 
 export interface PreviewNotification {
@@ -51,42 +64,138 @@ export interface PreviewNotification {
   href: string;
 }
 
-const REQUESTS_KEY = "goodturn_preview_requests_v3";
-const PROFILE_KEY = "goodturn_preview_profile_v1";
-const CHAT_KEY = "goodturn_preview_chat_v1";
-const NOTIFS_KEY = "goodturn_preview_notifs_v1";
+const REQUESTS_KEY = "goodturn_preview_requests_v4";
+const PROFILE_KEY = "goodturn_preview_profile_v2";
+const CHAT_KEY = "goodturn_preview_chat_v2";
+const NOTIFS_KEY = "goodturn_preview_notifs_v2";
+const SESSION_MARKER_KEY = "goodturn_session_state_v1";
 const CHANGE_EVENT = "goodturn-preview-updated";
 
-export const MAX_OPEN_OWN_REQUESTS = 3;
+export type SessionMarker = "signed_in" | "signed_out";
+
+export function markSignedIn(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(SESSION_MARKER_KEY, "signed_in");
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
+export function markSignedOut(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(SESSION_MARKER_KEY, "signed_out");
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
+export function getSessionMarker(): SessionMarker | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const val = window.localStorage.getItem(SESSION_MARKER_KEY);
+    return val === "signed_in" || val === "signed_out" ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+export function previewDelay(ms = 850): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof window === "undefined") {
+      resolve();
+      return;
+    }
+    window.setTimeout(resolve, ms);
+  });
+}
+
+export function hasLiveBackend(): boolean {
+  return Boolean(
+    process.env.AMPLIFY_BACKEND_URL &&
+      process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
+  );
+}
+
+export const MAX_DAILY_OWN_REQUESTS = 5;
+export const MAX_OPEN_OWN_REQUESTS = MAX_DAILY_OWN_REQUESTS;
 export const UNCLAIMED_EXPIRY_DAYS = 7;
+
+export function countOwnRequestsToday(
+  items: PreviewRequestItem[],
+  nowMs?: number
+): number {
+  if (nowMs === undefined) return 0;
+  const cutoffMs = nowMs - 24 * 60 * 60 * 1000;
+
+  return items.filter((item) => {
+    if (!item.isOwn) return false;
+    const createdMs = new Date(item.createdAt).getTime();
+    return Number.isFinite(createdMs) && createdMs >= cutoffMs;
+  }).length;
+}
+
+function getExpiryTimestampMs(createdAtIso: string, expiresAtIso?: string): number {
+  if (expiresAtIso) {
+    const parsed = new Date(expiresAtIso).getTime();
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return new Date(createdAtIso).getTime() + UNCLAIMED_EXPIRY_DAYS * 86_400_000;
+}
 
 export function isRequestExpired(item: PreviewRequestItem, nowMs?: number): boolean {
   if (item.status !== "open") return false;
   if (nowMs === undefined) return false;
-  const ageMs = nowMs - new Date(item.createdAt).getTime();
-  return ageMs > UNCLAIMED_EXPIRY_DAYS * 86_400_000;
+  return nowMs >= getExpiryTimestampMs(item.createdAt, item.expiresAt);
 }
 
-export function formatExpiryRemaining(iso: string, nowMs?: number): string {
+export function formatExpiryRemaining(
+  createdAtIso: string,
+  nowMs?: number,
+  expiresAtIso?: string
+): string {
   if (nowMs === undefined) return "";
-  const expiresAt = new Date(iso).getTime() + UNCLAIMED_EXPIRY_DAYS * 86_400_000;
+  const expiresAt = getExpiryTimestampMs(createdAtIso, expiresAtIso);
   const diffMs = expiresAt - nowMs;
   if (diffMs <= 0) return "Expired";
-  const days = Math.ceil(diffMs / 86_400_000);
-  if (days >= 1) return `${days}d left`;
-  const hours = Math.max(1, Math.ceil(diffMs / 3_600_000));
-  return `${hours}h left`;
-}
 
+  const dayMs = 86_400_000;
+  const hourMs = 3_600_000;
+  const minMs = 60_000;
+
+  if (diffMs >= dayMs) {
+    const days = Math.floor(diffMs / dayMs);
+    const hours = Math.floor((diffMs % dayMs) / hourMs);
+    return hours > 0 ? `${days}d ${hours}h left` : `${days}d left`;
+  }
+  if (diffMs >= hourMs) {
+    const hours = Math.floor(diffMs / hourMs);
+    const mins = Math.floor((diffMs % hourMs) / minMs);
+    return hours < 6 && mins > 0 ? `${hours}h ${mins}m left` : `${hours}h left`;
+  }
+  const mins = Math.max(1, Math.floor(diffMs / minMs));
+  return `${mins}m left`;
+}
 
 export const DEFAULT_PREVIEW_PROFILE: PreviewProfile = {
   fullName: "",
   handle: "",
   bio: "",
-  schoolName: "",
+  schoolName: "Demo Campus",
+  isSandbox: true,
   email: "",
   joinedLabel: "",
 };
+
+export function inferPreviewCampusFromEmail(rawEmail: string): {
+  matched: boolean;
+  isSandbox: boolean;
+  schoolName: string;
+  isExactName: boolean;
+} {
+  return resolveLocalCampusFromEmail(rawEmail);
+}
 
 export const DEFAULT_PREVIEW_REQUESTS: PreviewRequestItem[] = [];
 
@@ -200,9 +309,9 @@ export function stripHtmlToText(html: string): string {
   if (typeof window === "undefined") {
     return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
   }
-  const el = document.createElement("div");
-  el.innerHTML = html;
-  return (el.textContent ?? "").replace(/\s+/g, " ").trim();
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, "text/html");
+  return (doc.body.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
 /* ------------------ LocalStorage sync helpers ------------------ */
@@ -338,6 +447,26 @@ export function subscribePreviewRequests(callback: () => void): () => void {
     window.removeEventListener(CHANGE_EVENT, callback);
     window.removeEventListener("storage", onStorage);
   };
+}
+
+export function clearLocalUserData(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(REQUESTS_KEY);
+    window.localStorage.removeItem(PROFILE_KEY);
+    window.localStorage.removeItem(CHAT_KEY);
+    window.localStorage.removeItem(NOTIFS_KEY);
+    window.localStorage.removeItem("goodturn_streak_v1");
+    window.localStorage.removeItem("goodturn_onboarding_tour_pending_v1");
+    emitChange();
+  } catch {
+    // Ignore storage removal errors
+  }
+}
+
+export function deletePreviewAccount(): void {
+  clearLocalUserData();
+  markSignedOut();
 }
 
 export function generatePreviewPin(): string {

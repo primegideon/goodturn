@@ -7,6 +7,9 @@ import * as Popover from "@radix-ui/react-popover";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Bell,
+  Compass,
+  FileText,
+  Flame,
   Home,
   LogOut,
   MapPin,
@@ -16,28 +19,60 @@ import {
   Moon,
   Plus,
   Search,
+  ShieldCheck,
+  Snowflake,
   Sun,
   User,
   X,
 } from "lucide-react";
-import { getBackendClient } from "@/lib/backend";
-import { GoodTurnMark } from "@/components/GoodTurnBrand";
-import { ThemeMode, useTheme } from "@/components/ThemeProvider";
+import { OnboardingTour } from "@/components/OnboardingTour";
 import {
+  clearPendingOnboardingTour,
+  hasPendingOnboardingTour,
+  markOnboardingTourCompleted,
+  markOnboardingTourPending,
+} from "@/lib/onboarding-tour";
+import { getBackendClient } from "@/lib/backend";
+import { GoodTurnBrand } from "@/components/GoodTurnBrand";
+import { LegalModal } from "@/components/LegalModal";
+import { ThemeMode, useTheme } from "@/components/ThemeProvider";
+import { UTurnSpinner } from "@/components/UTurnSpinner";
+import { VerifiedCheckmark } from "@/components/VerifiedBadge";
+import { ensureProfileExists } from "@/lib/ensure-profile";
+import { LegalDocKey } from "@/lib/legal-content";
+import {
+  DEFAULT_STREAK_STATE,
+  formatStreakLabel,
+  MAX_STREAK_FREEZE_DAYS,
+  recordStreakActivity,
+  StreakState,
+} from "@/lib/streak";
+import {
+  clearLocalUserData,
   DEFAULT_NOTIFICATIONS,
   DEFAULT_PREVIEW_PROFILE,
   DEFAULT_PREVIEW_REQUESTS,
   formatRelativeTime,
   getInitials,
+  getSessionMarker,
+  hasLiveBackend,
+  isRequestExpired,
   loadNotifications,
   loadPreviewProfile,
   loadPreviewRequests,
+  markSignedIn,
+  markSignedOut,
+  previewDelay,
   PreviewNotification,
   PreviewProfile,
   PreviewRequestItem,
   saveNotifications,
   subscribePreviewRequests,
 } from "@/lib/preview-store";
+import {
+  buildAuthRedirectUrl,
+  resolveRouteAccess,
+} from "@/lib/navigation-guard";
 
 interface AppShellProps {
   schoolName?: string;
@@ -77,7 +112,7 @@ function ThemeSegmentedToggle({ scope }: { scope: string }) {
     <div
       role="radiogroup"
       aria-label="Appearance theme"
-      className="inline-flex w-full items-center justify-between rounded-full border border-zinc-200/90 bg-zinc-50 p-1 dark:border-zinc-800 dark:bg-zinc-900"
+      className="inline-flex w-full items-center justify-between rounded-full border border-[#E6E2D9] bg-[#F4F1EA] p-1 dark:border-[#2A2420] dark:bg-[#211D1A]"
     >
       {THEME_OPTIONS.map((opt) => {
         const Icon = opt.icon;
@@ -93,18 +128,18 @@ function ThemeSegmentedToggle({ scope }: { scope: string }) {
             onClick={() => setMode(opt.value)}
             className={`relative flex h-8 flex-1 items-center justify-center rounded-full transition-colors duration-150 cursor-pointer ${
               active
-                ? "text-[#09090B] dark:text-white"
-                : "text-zinc-400 hover:text-zinc-700 dark:text-zinc-500 dark:hover:text-zinc-300"
+                ? "text-[#111111]"
+                : "text-[#7A746D] hover:text-[#111111] dark:text-[#9A938C] dark:hover:text-[#F8F7F3]"
             }`}
           >
             {active && (
               <motion.span
                 layoutId={`theme-thumb-${scope}`}
                 transition={{ duration: 0.22, ease: EASE_OUT }}
-                className="absolute inset-0 rounded-full border border-zinc-200/90 bg-white shadow-[0_1px_3px_rgba(9,9,11,0.08)] dark:border-zinc-700 dark:bg-zinc-800"
+                className="absolute inset-0 rounded-full bg-[#D8F944] shadow-[0_2px_8px_-2px_rgba(0,0,0,0.12)]"
               />
             )}
-            <Icon className="relative z-10 h-4 w-4" strokeWidth={active ? 2.1 : 1.75} />
+            <Icon className="relative z-10 h-4 w-4" strokeWidth={active ? 2.2 : 1.75} />
           </button>
         );
       })}
@@ -118,6 +153,9 @@ function MoreMenuContent({
   isSandbox,
   initials,
   scope,
+  signingOut,
+  onOpenLegal,
+  onStartTour,
   onSignOut,
 }: {
   fullName: string;
@@ -125,40 +163,89 @@ function MoreMenuContent({
   isSandbox: boolean;
   initials: string;
   scope: string;
+  signingOut: boolean;
+  onOpenLegal: (doc: LegalDocKey) => void;
+  onStartTour: () => void;
   onSignOut: () => void;
 }) {
   return (
     <>
-      <div className="flex items-center gap-2.5 px-3 py-2.5 border-b border-zinc-100 dark:border-zinc-800">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#09090B] text-[11px] font-semibold text-white dark:bg-zinc-100 dark:text-[#09090B]">
+      <div className="flex items-center gap-2.5 border-b border-[#EFECE4] px-3 py-2.5 dark:border-[#2A2420]">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#111111] text-[11px] font-bold text-[#D8F944] dark:bg-[#D8F944] dark:text-[#111111]">
           {initials}
         </span>
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-[#09090B] dark:text-zinc-100 truncate">
-            {fullName}
+          <p className="flex items-center gap-1 truncate text-xs font-semibold text-[#0D0D0D] dark:text-[#F8F7F3]">
+            <span className="truncate">{fullName}</span>
+            {!isSandbox && <VerifiedCheckmark size={14} />}
           </p>
-          <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
-            {isSandbox ? "Demo Campus (Sandbox)" : schoolName}
+          <p className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-[#59534E] dark:text-[#B8B1A9]">
+            <span
+              aria-hidden="true"
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                isSandbox ? "bg-[#D97706]" : "bg-[#16A34A]"
+              }`}
+            />
+            <span className="truncate">
+              {isSandbox ? "Demo Campus (Sandbox)" : schoolName}
+            </span>
           </p>
         </div>
       </div>
 
-      {/* Smooth 3-way Theme Toggle (replaces trust pages) */}
-      <div className="px-2.5 py-2.5 border-b border-zinc-100 dark:border-zinc-800">
-        <p className="mb-2 px-0.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-zinc-400 dark:text-zinc-500">
+      {/* Smooth 3-way Theme Toggle */}
+      <div className="border-b border-[#EFECE4] px-2.5 py-2.5 dark:border-[#2A2420]">
+        <p className="mb-2 px-0.5 text-[11px] font-medium text-[#59534E] dark:text-[#B8B1A9]">
           Appearance
         </p>
         <ThemeSegmentedToggle scope={scope} />
       </div>
 
+      {/* Interactive Onboarding Tour trigger */}
+      <div className="border-b border-[#EFECE4] py-1 dark:border-[#2A2420]">
+        <button
+          type="button"
+          onClick={onStartTour}
+          className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#4A4642] transition-colors hover:bg-[#F3F0E9] hover:text-[#0D0D0D] dark:text-[#CFC8BF] dark:hover:bg-[#211D1A] dark:hover:text-[#F8F7F3]"
+        >
+          <Compass className="h-3.5 w-3.5 shrink-0 text-[#7D7873] dark:text-[#9A938C]" />
+          <span>Take a quick tour</span>
+        </button>
+      </div>
+
+      {/* Trust & Legal modal triggers */}
+      <div className="border-b border-[#EFECE4] py-1 dark:border-[#2A2420]">
+        <button
+          type="button"
+          onClick={() => onOpenLegal("terms")}
+          className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#4A4642] transition-colors hover:bg-[#F3F0E9] hover:text-[#0D0D0D] dark:text-[#CFC8BF] dark:hover:bg-[#211D1A] dark:hover:text-[#F8F7F3]"
+        >
+          <FileText className="h-3.5 w-3.5 shrink-0 text-[#7D7873] dark:text-[#9A938C]" />
+          <span>Terms of Service</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onOpenLegal("privacy")}
+          className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#4A4642] transition-colors hover:bg-[#F3F0E9] hover:text-[#0D0D0D] dark:text-[#CFC8BF] dark:hover:bg-[#211D1A] dark:hover:text-[#F8F7F3]"
+        >
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#7D7873] dark:text-[#9A938C]" />
+          <span>Privacy Policy</span>
+        </button>
+      </div>
+
       <div className="pt-1">
         <button
           type="button"
+          disabled={signingOut}
           onClick={onSignOut}
-          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50 cursor-pointer"
+          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#DC2626] transition-colors hover:bg-[#DC2626]/10 disabled:opacity-60 dark:text-[#F87171] dark:hover:bg-[#F87171]/10 cursor-pointer"
         >
-          <LogOut className="h-3.5 w-3.5" />
-          <span>Sign out</span>
+          {signingOut ? (
+            <UTurnSpinner size="xs" label="Signing out" />
+          ) : (
+            <LogOut className="h-3.5 w-3.5" />
+          )}
+          <span>{signingOut ? "Signing out…" : "Sign out"}</span>
         </button>
       </div>
     </>
@@ -177,6 +264,7 @@ export function AppShell({
   const [desktopMenuOpen, setDesktopMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [railHovered, setRailHovered] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   // Live top bar state
   const [clockLabel, setClockLabel] = useState("");
@@ -185,6 +273,13 @@ export function AppShell({
   const [searchQuery, setSearchQuery] = useState("");
   const [notifsOpen, setNotifsOpen] = useState(false);
   const [expandedNotifId, setExpandedNotifId] = useState<string | null>(null);
+  const [streak, setStreak] = useState<StreakState>(DEFAULT_STREAK_STATE);
+  const [streakOpen, setStreakOpen] = useState(false);
+  const [legalDoc, setLegalDoc] = useState<LegalDocKey | null>(null);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [authState, setAuthState] = useState<
+    "checking" | "allowed" | "redirecting" | "error"
+  >("checking");
 
   // Synced preview data
   const [profile, setProfile] = useState<PreviewProfile>(DEFAULT_PREVIEW_PROFILE);
@@ -197,12 +292,56 @@ export function AppShell({
     let active = true;
     let unsubPreview: (() => void) | undefined;
 
-    async function hydrateShell() {
+    async function verifyAndHydrate() {
+      const marker = getSessionMarker();
+      const currentPath = `${window.location.pathname}${window.location.search}`;
+      if (!hasLiveBackend()) {
+        const decision = resolveRouteAccess({
+          routeKind: "protected",
+          currentPathWithSearch: currentPath,
+          hasLiveBackend: false,
+          sessionMarker: marker,
+          hasUser: false,
+          emailVerified: false,
+        });
+        if (!decision.allow && decision.redirectTo) {
+          if (active) setAuthState("redirecting");
+          window.location.replace(decision.redirectTo);
+          return;
+        }
+        if (active) setAuthState("allowed");
+      }
+
       try {
         const backend = getBackendClient();
         const { data: sessionData } = await backend.auth.getSession();
         const user = sessionData?.session?.user;
-        if (active && user && user.emailVerified !== false) {
+        if (hasLiveBackend()) {
+          const decision = resolveRouteAccess({
+            routeKind: "protected",
+            currentPathWithSearch: currentPath,
+            hasLiveBackend: true,
+            sessionMarker: marker,
+            hasUser: Boolean(user),
+            emailVerified: user?.emailVerified === true,
+          });
+          if (!decision.allow && decision.redirectTo) {
+            if (!user) markSignedOut();
+            if (active) setAuthState("redirecting");
+            window.location.replace(decision.redirectTo);
+            return;
+          }
+        }
+
+        if (active && user && user.emailVerified === true) {
+          markSignedIn();
+          setAuthState("allowed");
+          const { created } = await ensureProfileExists(backend, user);
+          if (!active) return;
+          if (created) {
+            markOnboardingTourPending();
+            setTourOpen(true);
+          }
           const { data: profileData } = await backend
             .from("profiles")
             .select("user_id, school_id, full_name")
@@ -216,14 +355,19 @@ export function AppShell({
           } | null;
 
           let resolvedSchool = schoolNameProp || "Your Campus";
+          let resolvedSandbox = isSandbox;
           if (prof?.school_id) {
             const { data: schoolData } = await backend
               .from("schools")
-              .select("name")
+              .select("name, is_sandbox")
               .eq("id", prof.school_id)
               .maybeSingle();
-            if ((schoolData as { name?: string } | null)?.name) {
-              resolvedSchool = (schoolData as { name: string }).name;
+            const row = schoolData as { name?: string; is_sandbox?: boolean } | null;
+            if (row?.name) {
+              resolvedSchool = row.name;
+            }
+            if (typeof row?.is_sandbox === "boolean") {
+              resolvedSandbox = row.is_sandbox;
             }
           }
 
@@ -232,8 +376,11 @@ export function AppShell({
               fullName: prof.full_name,
               handle: prof.full_name.toLowerCase().replace(/[^a-z0-9]+/g, ""),
               schoolName: resolvedSchool,
+              isSandbox: resolvedSandbox,
               email: user.email ?? "",
-              joinedLabel: "Verified student",
+              joinedLabel: resolvedSandbox
+                ? "Sandbox member"
+                : "Verified student",
               bio: "",
             });
           }
@@ -241,7 +388,7 @@ export function AppShell({
           const { data: reqData } = await backend
             .from("requests")
             .select(
-              "id, requester_id, helper_id, title, description, rough_location, urgency, status, created_at"
+              "id, requester_id, helper_id, title, description, rough_location, urgency, status, created_at, profiles!requests_requester_id_fkey(full_name)"
             )
             .or(`requester_id.eq.${user.id},helper_id.eq.${user.id}`)
             .order("created_at", { ascending: false });
@@ -259,12 +406,21 @@ export function AppShell({
                   urgency: "urgent" | "today" | "flexible";
                   status: "open" | "claimed" | "completed" | "cancelled";
                   created_at: string;
+                  profiles?:
+                    | { full_name?: string | null }
+                    | { full_name?: string | null }[]
+                    | null;
                 }[]
               )
                 .filter((r) => r.status !== "cancelled")
                 .map((r) => {
+                  const joinedProfile = Array.isArray(r.profiles)
+                    ? r.profiles[0]
+                    : r.profiles;
                   const requesterName =
-                    r.requester_id === user.id ? "You" : "Classmate";
+                    r.requester_id === user.id
+                      ? "You"
+                      : joinedProfile?.full_name?.trim() || "Classmate";
                   const status =
                     r.status === "completed"
                       ? "completed"
@@ -306,10 +462,31 @@ export function AppShell({
           return;
         }
       } catch {
+        if (hasLiveBackend()) {
+          if (active) setAuthState("error");
+          return;
+        }
         // Backend env unavailable locally; fall back to preview store
       }
 
       if (!active) return;
+      if (!hasLiveBackend()) {
+        const currentPath = `${window.location.pathname}${window.location.search}`;
+        const decision = resolveRouteAccess({
+          routeKind: "protected",
+          currentPathWithSearch: currentPath,
+          hasLiveBackend: false,
+          sessionMarker: getSessionMarker(),
+          hasUser: false,
+          emailVerified: false,
+        });
+        if (!decision.allow && decision.redirectTo) {
+          setAuthState("redirecting");
+          window.location.replace(decision.redirectTo);
+          return;
+        }
+        setAuthState("allowed");
+      }
       setProfile(loadPreviewProfile());
       setRequests(loadPreviewRequests());
       setNotifications(loadNotifications());
@@ -320,22 +497,104 @@ export function AppShell({
       });
     }
 
-    void hydrateShell();
+    async function recheckAuthOnly() {
+      const currentPath = `${window.location.pathname}${window.location.search}`;
+      if (!hasLiveBackend()) {
+        const decision = resolveRouteAccess({
+          routeKind: "protected",
+          currentPathWithSearch: currentPath,
+          hasLiveBackend: false,
+          sessionMarker: getSessionMarker(),
+          hasUser: false,
+          emailVerified: false,
+        });
+        if (!decision.allow && decision.redirectTo) {
+          setAuthState("redirecting");
+          window.location.replace(decision.redirectTo);
+        }
+        return;
+      }
+      try {
+        const backend = getBackendClient();
+        const { data } = await backend.auth.getSession();
+        const user = data?.session?.user;
+        const decision = resolveRouteAccess({
+          routeKind: "protected",
+          currentPathWithSearch: currentPath,
+          hasLiveBackend: true,
+          sessionMarker: getSessionMarker(),
+          hasUser: Boolean(user),
+          emailVerified: user?.emailVerified === true,
+        });
+        if (!decision.allow && decision.redirectTo) {
+          if (!user) markSignedOut();
+          setAuthState("redirecting");
+          window.location.replace(decision.redirectTo);
+        }
+      } catch {
+        // Keep current view if session check temporarily fails offline
+      }
+    }
+
+    const onPageShow = () => {
+      void recheckAuthOnly();
+    };
+    const onPopState = () => {
+      void recheckAuthOnly();
+    };
+    const onFocus = () => {
+      void recheckAuthOnly();
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "goodturn_session_state_v1" && e.newValue !== "signed_in") {
+        const currentPath = `${window.location.pathname}${window.location.search}`;
+        setAuthState("redirecting");
+        window.location.replace(buildAuthRedirectUrl(currentPath));
+      }
+    };
+
+    void verifyAndHydrate();
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("popstate", onPopState);
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("storage", onStorage);
     return () => {
       active = false;
       unsubPreview?.();
+      window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("popstate", onPopState);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("storage", onStorage);
     };
-  }, [schoolNameProp]);
+  }, [schoolNameProp, isSandbox]);
 
-  // Real user local clock updating live (client-only to avoid Next.js 16 prerender warning)
   useEffect(() => {
     const updateClock = () => {
       setClockLabel(formatLiveLocalClock());
       setNowMs(Date.now());
     };
-    updateClock();
+    const streakTimer = window.setTimeout(() => {
+      updateClock();
+      setStreak(recordStreakActivity());
+    }, 0);
     const id = window.setInterval(updateClock, 15_000);
-    return () => window.clearInterval(id);
+    return () => {
+      window.clearTimeout(streakTimer);
+      window.clearInterval(id);
+    };
+  }, []);
+
+  // Launch welcome tour if pending or requested via ?tour=1
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("tour") === "1" || hasPendingOnboardingTour()) {
+      const timer = window.setTimeout(() => {
+        clearPendingOnboardingTour();
+        setTourOpen(true);
+      }, 350);
+      return () => window.clearTimeout(timer);
+    }
   }, []);
 
   // Cmd/Ctrl+K shortcut for search
@@ -354,7 +613,11 @@ export function AppShell({
 
   const displayName = fullNameProp || profile.fullName || "Student";
   const displaySchool =
-    schoolNameProp || profile.schoolName || "Your Campus";
+    schoolNameProp || profile.schoolName || "Demo Campus";
+  const resolvedSandbox =
+    isSandbox ||
+    (profile.isSandbox ??
+      displaySchool.toLowerCase().includes("demo campus"));
   const initials = getInitials(displayName);
   const railExpanded = railHovered || desktopMenuOpen;
 
@@ -363,11 +626,12 @@ export function AppShell({
     [notifications]
   );
 
-  // Only search requests/activities the user is involved in, and show list only after typing
+  // Only search active/non-expired requests the user is involved in, after typing
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return [];
     return requests
+      .filter((r) => !isRequestExpired(r, nowMs))
       .filter((r) => r.isOwn || r.claimedBy === "You")
       .filter(
         (r) =>
@@ -381,7 +645,7 @@ export function AppShell({
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
       )
       .slice(0, 8);
-  }, [requests, searchQuery]);
+  }, [requests, searchQuery, nowMs]);
 
   function markAllRead() {
     const next = notifications.map((n) => ({ ...n, read: true }));
@@ -401,15 +665,25 @@ export function AppShell({
   }
 
   async function handleSignOut() {
-    setDesktopMenuOpen(false);
-    setMobileMenuOpen(false);
+    if (signingOut) return;
+    setSigningOut(true);
+    markSignedOut();
     try {
-      const backend = getBackendClient();
-      await backend.auth.signOut();
+      if (!hasLiveBackend()) {
+        await previewDelay(500);
+      } else {
+        const backend = getBackendClient();
+        await backend.auth.signOut();
+      }
     } catch {
-      // Allow UI preview sign-out redirect even when unauthenticated
+      // Proceed to signed-out landing screen cleanly
+    } finally {
+      clearLocalUserData();
+      setDesktopMenuOpen(false);
+      setMobileMenuOpen(false);
+      setAuthState("redirecting");
     }
-    router.replace("/");
+    window.location.replace("/");
   }
 
   const navItems = [
@@ -434,34 +708,59 @@ export function AppShell({
     },
   ];
 
+  if (authState === "error") {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F8F7F3] px-6 text-center text-[#0D0D0D] dark:bg-[#0F0D0C] dark:text-[#F8F7F3]">
+        <p className="text-[15px] font-semibold">
+          Could not verify your session right now.
+        </p>
+        <p className="max-w-[320px] text-[13px] text-[#59534E] dark:text-[#B8B1A9]">
+          Check your connection and try again.
+        </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="cursor-pointer rounded-full bg-[#D6360D] px-5 py-2 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#BD2E0A]"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  if (authState !== "allowed") {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#F8F7F3] text-sm font-medium text-[#59534E] dark:bg-[#0F0D0C] dark:text-[#B8B1A9]">
+        <UTurnSpinner size="lg" label="Checking session" />
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-white text-[#09090B] transition-colors duration-200 dark:bg-[#09090B] dark:text-zinc-100 pb-20 md:pb-0">
+    <div className="min-h-screen bg-[#F8F7F3] pb-20 text-[#0D0D0D] transition-colors duration-200 dark:bg-[#0F0D0C] dark:text-[#F8F7F3] md:pb-0">
       {/* Desktop Hover Pop-Out Left Rail */}
       <aside
         aria-label="Primary navigation"
         onMouseEnter={() => setRailHovered(true)}
         onMouseLeave={() => setRailHovered(false)}
-        className={`fixed inset-y-0 left-0 z-40 hidden flex-col justify-between bg-white py-5 transition-[width,box-shadow,border-color,background-color] duration-220 ease-[cubic-bezier(0.23,1,0.32,1)] dark:bg-[#09090B] md:flex ${
+        className={`fixed inset-y-0 left-0 z-40 hidden flex-col justify-between bg-white py-5 transition-[width,box-shadow,border-color,background-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] dark:bg-[#141110] md:flex ${
           railExpanded
-            ? "w-[216px] border-r border-zinc-200/90 shadow-[12px_0_40px_-16px_rgba(9,9,11,0.12)] dark:border-zinc-800 dark:shadow-[12px_0_40px_-16px_rgba(0,0,0,0.6)] px-3.5"
-            : "w-[68px] border-r border-zinc-100 dark:border-zinc-900 px-3"
+            ? "w-[216px] border-r border-[#E6E2D9] px-3.5 shadow-[14px_0_42px_-18px_rgba(17,17,17,0.12)] dark:border-[#2A2420] dark:shadow-[14px_0_42px_-18px_rgba(0,0,0,0.65)]"
+            : "w-[70px] border-r border-[#EAE6DD] px-3 dark:border-[#241F1C]"
         }`}
       >
         <Link
           href="/feed"
           aria-label="GoodTurn Home"
-          className="flex items-center gap-3 rounded-xl px-1 py-0.5 transition-opacity hover:opacity-90 overflow-hidden"
+          className="flex items-center overflow-hidden rounded-xl px-1.5 py-1 transition-opacity hover:opacity-80"
         >
-          <GoodTurnMark size={34} />
-          <span
-            className={`whitespace-nowrap text-[16px] font-semibold tracking-[-0.025em] text-[#09090B] dark:text-white transition-[opacity,transform] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] ${
-              railExpanded
-                ? "opacity-100 translate-x-0"
-                : "opacity-0 -translate-x-2 pointer-events-none"
+          <img
+            src="/assets/brand/goodturn-wordmark.png"
+            alt="GoodTurn"
+            className={`w-auto shrink-0 object-contain transition-[height,opacity] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] dark:invert ${
+              railExpanded ? "h-[20px]" : "h-[16px] object-left"
             }`}
-          >
-            GoodTurn
-          </span>
+          />
         </Link>
 
         <nav className="flex flex-col gap-1.5">
@@ -472,21 +771,22 @@ export function AppShell({
                 key={item.href}
                 href={item.href}
                 aria-label={item.label}
-                className={`flex h-11 items-center gap-3 rounded-xl px-2.5 overflow-hidden transition-[background-color,color,transform] duration-150 active:scale-[0.98] ${
+                data-tour={`nav-${item.label.toLowerCase()}`}
+                className={`flex h-11 items-center gap-3 overflow-hidden rounded-2xl px-3 transition-[background-color,color,transform] duration-150 active:scale-[0.98] ${
                   item.active
-                    ? "bg-zinc-100 text-[#09090B] dark:bg-zinc-800 dark:text-white"
-                    : "text-zinc-500 hover:bg-zinc-100/75 hover:text-[#09090B] dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100"
+                    ? "bg-[#D8F944] text-[#111111] font-semibold"
+                    : "text-[#6B6661] hover:bg-[#F3F0E9] hover:text-[#111111] dark:text-[#A39D96] dark:hover:bg-[#211D1A] dark:hover:text-[#F8F7F3]"
                 }`}
               >
                 <Icon
                   className="h-5 w-5 shrink-0"
-                  strokeWidth={item.active ? 2.2 : 1.85}
+                  strokeWidth={item.active ? 2.3 : 1.85}
                 />
                 <span
-                  className={`whitespace-nowrap text-[14px] font-medium tracking-[-0.01em] transition-[opacity,transform] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+                  className={`whitespace-nowrap text-[14px] tracking-[-0.01em] transition-[opacity,transform] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] ${
                     railExpanded
-                      ? "opacity-100 translate-x-0"
-                      : "opacity-0 -translate-x-2 pointer-events-none"
+                      ? "translate-x-0 opacity-100"
+                      : "pointer-events-none -translate-x-2 opacity-0"
                   }`}
                 >
                   {item.label}
@@ -502,14 +802,14 @@ export function AppShell({
             <button
               type="button"
               aria-label="Account and menu"
-              className="flex h-11 w-full items-center gap-3 rounded-xl px-2.5 overflow-hidden text-zinc-500 transition-[background-color,color,transform] duration-150 hover:bg-zinc-100/80 hover:text-[#09090B] active:scale-[0.98] data-[state=open]:bg-zinc-100 data-[state=open]:text-[#09090B] dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white dark:data-[state=open]:bg-zinc-800 cursor-pointer"
+              className="flex h-11 w-full cursor-pointer items-center gap-3 overflow-hidden rounded-2xl px-3 text-[#6B6661] transition-[background-color,color,transform] duration-150 hover:bg-[#F3F0E9] hover:text-[#111111] active:scale-[0.98] data-[state=open]:bg-[#F3F0E9] data-[state=open]:text-[#111111] dark:text-[#A39D96] dark:hover:bg-[#211D1A] dark:hover:text-[#F8F7F3] dark:data-[state=open]:bg-[#211D1A]"
             >
               <Menu className="h-5 w-5 shrink-0" strokeWidth={1.9} />
               <span
                 className={`whitespace-nowrap text-[14px] font-medium tracking-[-0.01em] transition-[opacity,transform] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] ${
                   railExpanded
-                    ? "opacity-100 translate-x-0"
-                    : "opacity-0 -translate-x-2 pointer-events-none"
+                    ? "translate-x-0 opacity-100"
+                    : "pointer-events-none -translate-x-2 opacity-0"
                 }`}
               >
                 Menu
@@ -522,14 +822,23 @@ export function AppShell({
               side="right"
               align="end"
               sideOffset={12}
-              className="gt-popover-content z-50 w-56 rounded-2xl border border-zinc-200/90 bg-white p-1.5 shadow-[0_18px_48px_-14px_rgba(9,9,11,0.22)] dark:border-zinc-800 dark:bg-[#111113] dark:shadow-[0_18px_48px_-14px_rgba(0,0,0,0.7)] focus:outline-none"
+              className="gt-popover-content z-50 w-56 rounded-[20px] border border-[#E6E2D9] bg-white p-1.5 shadow-[0_20px_50px_-16px_rgba(17,17,17,0.2)] focus:outline-none dark:border-[#2A2420] dark:bg-[#171412] dark:shadow-[0_20px_50px_-16px_rgba(0,0,0,0.75)]"
             >
               <MoreMenuContent
                 fullName={displayName}
                 schoolName={displaySchool}
-                isSandbox={isSandbox}
+                isSandbox={resolvedSandbox}
                 initials={initials}
                 scope="desktop"
+                signingOut={signingOut}
+                onOpenLegal={(doc) => {
+                  setDesktopMenuOpen(false);
+                  setLegalDoc(doc);
+                }}
+                onStartTour={() => {
+                  setDesktopMenuOpen(false);
+                  setTourOpen(true);
+                }}
                 onSignOut={handleSignOut}
               />
             </Popover.Content>
@@ -537,20 +846,126 @@ export function AppShell({
         </Popover.Root>
       </aside>
 
-      {/* Top Utility Bar (Image 4 style: live local time + Search + Bell, NO profile avatar) */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-zinc-100/90 bg-white/85 px-4 backdrop-blur-md transition-colors dark:border-zinc-900 dark:bg-[#09090B]/85 md:pl-[92px] md:pr-8 lg:pr-12">
-        <div className="flex items-center gap-2.5 md:invisible">
-          <Link href="/feed" className="inline-flex items-center gap-2">
-            <GoodTurnMark size={24} />
-            <span className="text-[14.5px] font-semibold tracking-[-0.02em] text-[#09090B] dark:text-white">
-              GoodTurn
-            </span>
-          </Link>
+      {/* Top Utility Bar */}
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#EAE6DD]/90 bg-[#F8F7F3]/85 px-4 backdrop-blur-md transition-colors dark:border-[#241F1C] dark:bg-[#0F0D0C]/85 md:pl-[94px] md:pr-8 lg:pr-12">
+        <div className="flex items-center gap-2.5">
+          <div className="md:hidden">
+            <GoodTurnBrand href="/feed" size="sm" />
+          </div>
+
+          {/* Daily Usage Streak Pill on left side opposite Search & Notifications */}
+          <Popover.Root open={streakOpen} onOpenChange={setStreakOpen}>
+            <Popover.Trigger asChild>
+              <button
+                type="button"
+                data-tour="header-streak"
+                aria-label={`Daily streak: ${formatStreakLabel(streak.currentStreak)} (${streak.status})`}
+                title={
+                  streak.status === "frozen"
+                    ? `Streak frozen (${streak.freezesRemaining}/${MAX_STREAK_FREEZE_DAYS} freeze days left)`
+                    : streak.status === "inactive"
+                      ? "Open GoodTurn daily to start your streak"
+                      : `${formatStreakLabel(streak.currentStreak)} active streak`
+                }
+                className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12.5px] font-bold tabular-nums transition-[transform,opacity,background-color] duration-150 active:scale-[0.96] ${
+                  streak.status === "active"
+                    ? "bg-[#D8F944] text-[#111111] shadow-[0_2px_10px_-4px_rgba(17,17,17,0.22)] hover:brightness-95"
+                    : streak.status === "frozen"
+                      ? "border border-[#BAE6FD] bg-[#E0F2FE] text-[#0369A1] hover:bg-[#BAE6FD]/70 dark:border-[#0C4A6E] dark:bg-[#082F49] dark:text-[#7DD3FC]"
+                      : "border border-[#E6E2D9] bg-[#ECEAE4] text-[#78716A] hover:bg-[#E2DFD7] dark:border-[#2A2420] dark:bg-[#211D1A] dark:text-[#8E8881]"
+                }`}
+              >
+                {streak.status === "frozen" ? (
+                  <Snowflake className="h-3.5 w-3.5 shrink-0" strokeWidth={2.4} />
+                ) : (
+                  <Flame
+                    className={`h-3.5 w-3.5 shrink-0 ${
+                      streak.status === "active"
+                        ? "fill-[#D6360D] text-[#D6360D]"
+                        : "text-[#8E8881]"
+                    }`}
+                    strokeWidth={2.2}
+                  />
+                )}
+                <span className="whitespace-nowrap">
+                  {formatStreakLabel(streak.currentStreak)}
+                </span>
+              </button>
+            </Popover.Trigger>
+
+            <Popover.Portal>
+              <Popover.Content
+                side="bottom"
+                align="start"
+                sideOffset={8}
+                className="gt-popover-content z-50 w-[268px] rounded-[22px] border border-[#E6E2D9] bg-white p-4 shadow-[0_20px_50px_-16px_rgba(17,17,17,0.2)] focus:outline-none dark:border-[#2A2420] dark:bg-[#171412] dark:shadow-[0_20px_50px_-16px_rgba(0,0,0,0.75)]"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`flex h-8 w-8 items-center justify-center rounded-full ${
+                        streak.status === "active"
+                          ? "bg-[#D8F944] text-[#D6360D]"
+                          : streak.status === "frozen"
+                            ? "bg-[#E0F2FE] text-[#0369A1] dark:bg-[#082F49] dark:text-[#7DD3FC]"
+                            : "bg-[#EFECE4] text-[#78716A] dark:bg-[#2A2420] dark:text-[#8E8881]"
+                      }`}
+                    >
+                      {streak.status === "frozen" ? (
+                        <Snowflake className="h-4 w-4" strokeWidth={2.3} />
+                      ) : (
+                        <Flame
+                          className={`h-4 w-4 ${streak.status === "active" ? "fill-[#D6360D]" : ""}`}
+                          strokeWidth={2.2}
+                        />
+                      )}
+                    </span>
+                    <div>
+                      <p className="text-[14px] font-extrabold tracking-[-0.02em] text-[#0D0D0D] tabular-nums dark:text-[#F8F7F3]">
+                        {formatStreakLabel(streak.currentStreak)}
+                      </p>
+                      <p className="text-[11px] font-semibold text-[#59534E] dark:text-[#B8B1A9]">
+                        {streak.status === "active"
+                          ? "Active today"
+                          : streak.status === "frozen"
+                            ? "Freeze active"
+                            : "Paused — inactive"}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-3.5 grid grid-cols-2 gap-2 border-t border-[#EFECE4] pt-3 text-[12px] tabular-nums dark:border-[#2A2420]">
+                  <div>
+                    <p className="text-[10.5px] font-medium text-[#7D7873] dark:text-[#9A938C]">
+                      Freeze grace
+                    </p>
+                    <p className="mt-0.5 font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                      {streak.freezesRemaining}/{MAX_STREAK_FREEZE_DAYS} days
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10.5px] font-medium text-[#7D7873] dark:text-[#9A938C]">
+                      Best streak
+                    </p>
+                    <p className="mt-0.5 font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                      {formatStreakLabel(streak.bestStreak)}
+                    </p>
+                  </div>
+                </div>
+
+                <p className="mt-3 text-[11.5px] leading-relaxed text-[#635E59] dark:text-[#A8A29C]">
+                  Show up daily to keep your streak glowing. If you miss up to{" "}
+                  {MAX_STREAK_FREEZE_DAYS} days, your streak freezes instead of resetting.
+                </p>
+              </Popover.Content>
+            </Popover.Portal>
+          </Popover.Root>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-2.5">
           {clockLabel && (
-            <span className="text-[12.5px] font-medium text-zinc-400 tabular-nums dark:text-zinc-500">
+            <span className="mr-0.5 hidden text-[12.5px] font-medium text-[#59534E] tabular-nums dark:text-[#B8B1A9] sm:inline">
               {clockLabel}
             </span>
           )}
@@ -560,9 +975,9 @@ export function AppShell({
             onClick={() => setSearchOpen(true)}
             aria-label="Search requests"
             title="Search (⌘K)"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-[#09090B] dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white cursor-pointer"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#59534E] transition-colors hover:bg-[#ECE8DF] hover:text-[#111111] dark:text-[#B8B1A9] dark:hover:bg-[#211D1A] dark:hover:text-[#F8F7F3]"
           >
-            <Search className="h-[17px] w-[17px]" strokeWidth={1.9} />
+            <Search className="h-[17px] w-[17px]" strokeWidth={1.95} />
           </button>
 
           <Popover.Root open={notifsOpen} onOpenChange={setNotifsOpen}>
@@ -570,11 +985,11 @@ export function AppShell({
               <button
                 type="button"
                 aria-label="Notifications"
-                className="relative flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-[#09090B] dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white cursor-pointer"
+                className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#59534E] transition-colors hover:bg-[#ECE8DF] hover:text-[#111111] dark:text-[#B8B1A9] dark:hover:bg-[#211D1A] dark:hover:text-[#F8F7F3]"
               >
-                <Bell className="h-[17px] w-[17px]" strokeWidth={1.9} />
+                <Bell className="h-[17px] w-[17px]" strokeWidth={1.95} />
                 {unreadCount > 0 && (
-                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-[#09090B]" />
+                  <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#D6360D] ring-2 ring-[#F8F7F3] dark:ring-[#0F0D0C]" />
                 )}
               </button>
             </Popover.Trigger>
@@ -584,17 +999,17 @@ export function AppShell({
                 side="bottom"
                 align="end"
                 sideOffset={8}
-                className="gt-popover-content z-50 w-[320px] rounded-2xl border border-zinc-200/90 bg-white p-2 shadow-[0_18px_48px_-14px_rgba(9,9,11,0.22)] dark:border-zinc-800 dark:bg-[#111113] dark:shadow-[0_18px_48px_-14px_rgba(0,0,0,0.75)] focus:outline-none"
+                className="gt-popover-content z-50 w-[330px] rounded-[22px] border border-[#E6E2D9] bg-white p-2 shadow-[0_20px_50px_-16px_rgba(17,17,17,0.2)] focus:outline-none dark:border-[#2A2420] dark:bg-[#171412] dark:shadow-[0_20px_50px_-16px_rgba(0,0,0,0.75)]"
               >
                 <div className="flex items-center justify-between px-2.5 py-2">
-                  <p className="text-[13px] font-semibold text-[#09090B] dark:text-white">
+                  <p className="text-[13.5px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
                     Notifications
                   </p>
                   {unreadCount > 0 && (
                     <button
                       type="button"
                       onClick={markAllRead}
-                      className="text-[11.5px] font-medium text-zinc-500 hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-white cursor-pointer"
+                      className="cursor-pointer text-[11.5px] font-semibold text-[#D6360D] hover:text-[#BD2E0A]"
                     >
                       Mark all read
                     </button>
@@ -602,7 +1017,7 @@ export function AppShell({
                 </div>
 
                 {notifications.length === 0 ? (
-                  <div className="px-3 py-8 text-center text-[12.5px] text-zinc-400">
+                  <div className="px-3 py-8 text-center text-[12.5px] text-[#59534E] dark:text-[#B8B1A9]">
                     All caught up.
                   </div>
                 ) : (
@@ -614,29 +1029,29 @@ export function AppShell({
                           key={notif.id}
                           type="button"
                           onClick={() => handleNotifClick(notif)}
-                          className={`flex w-full items-start gap-2.5 rounded-xl border p-2.5 text-left transition-colors cursor-pointer ${
+                          className={`flex w-full cursor-pointer items-start gap-2.5 rounded-2xl border p-2.5 text-left transition-colors ${
                             isExpanded
-                              ? "border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900"
-                              : "border-zinc-100 bg-white hover:border-zinc-200 hover:bg-zinc-50/70 dark:border-zinc-800/80 dark:bg-[#111113] dark:hover:border-zinc-700 dark:hover:bg-zinc-900/60"
+                              ? "border-[#DDD8D0] bg-[#F8F7F3] dark:border-[#3A322D] dark:bg-[#211D1A]"
+                              : "border-transparent bg-white hover:border-[#EAE6DD] hover:bg-[#F8F7F3]/75 dark:bg-[#171412] dark:hover:border-[#2A2420] dark:hover:bg-[#211D1A]/70"
                           }`}
                         >
                           <span
                             className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                              notif.read ? "bg-zinc-200 dark:bg-zinc-700" : "bg-rose-500"
+                              notif.read ? "bg-[#DDD8D0] dark:bg-[#3A322D]" : "bg-[#D6360D]"
                             }`}
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="text-[12.5px] font-semibold text-[#09090B] dark:text-zinc-100 leading-snug">
+                            <p className="text-[12.5px] font-semibold leading-snug text-[#0D0D0D] dark:text-[#F8F7F3]">
                               {notif.title}
                             </p>
                             <p
-                              className={`mt-0.5 text-[12px] leading-relaxed text-zinc-500 dark:text-zinc-400 ${
+                              className={`mt-0.5 text-[12px] leading-relaxed text-[#635E59] dark:text-[#A8A29C] ${
                                 isExpanded ? "" : "line-clamp-2"
                               }`}
                             >
                               {notif.body}
                             </p>
-                            <p className="mt-1 text-[11px] text-zinc-400 tabular-nums">
+                            <p className="mt-1 text-[11px] text-[#8E8881] tabular-nums">
                               {formatRelativeTime(notif.createdAt, nowMs)}
                             </p>
                           </div>
@@ -653,12 +1068,12 @@ export function AppShell({
 
       {/* Main Content Area */}
       {borderless ? (
-        <main className="min-h-[calc(100vh-3.5rem)] w-full md:pl-[68px]">
+        <main className="min-h-[calc(100vh-3.5rem)] w-full md:pl-[70px]">
           {children}
         </main>
       ) : (
         <main className="mx-auto w-full max-w-[660px] px-4 pt-6 md:pl-[100px]">
-          <div className="overflow-hidden rounded-[22px] border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03),0_16px_40px_-24px_rgba(9,9,11,0.12)] dark:border-zinc-800 dark:bg-[#111113]">
+          <div className="overflow-hidden rounded-[24px] border border-[#E6E2D9] bg-white shadow-[0_18px_46px_-26px_rgba(17,17,17,0.14)] dark:border-[#2A2420] dark:bg-[#171412]">
             {children}
           </div>
         </main>
@@ -667,7 +1082,7 @@ export function AppShell({
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around border-t border-zinc-100 bg-white/95 px-2 backdrop-blur-md dark:border-zinc-900 dark:bg-[#09090B]/95 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around border-t border-[#E6E2D9] bg-[#F8F7F3]/95 px-2 backdrop-blur-md dark:border-[#241F1C] dark:bg-[#0F0D0C]/95 md:hidden"
       >
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -676,13 +1091,14 @@ export function AppShell({
               key={item.href}
               href={item.href}
               aria-label={item.label}
-              className={`flex h-11 w-14 items-center justify-center rounded-xl transition-colors ${
+              data-tour={`nav-${item.label.toLowerCase()}`}
+              className={`flex h-10 w-14 items-center justify-center rounded-full transition-colors ${
                 item.active
-                  ? "text-[#09090B] dark:text-white"
-                  : "text-zinc-400 dark:text-zinc-500"
+                  ? "bg-[#D8F944] text-[#111111]"
+                  : "text-[#6B6661] dark:text-[#9A938C]"
               }`}
             >
-              <Icon className="h-5 w-5" strokeWidth={item.active ? 2.25 : 1.9} />
+              <Icon className="h-5 w-5" strokeWidth={item.active ? 2.3 : 1.9} />
             </Link>
           );
         })}
@@ -692,7 +1108,7 @@ export function AppShell({
             <button
               type="button"
               aria-label="Account and menu"
-              className="flex h-11 w-14 items-center justify-center rounded-xl text-zinc-500 dark:text-zinc-400 cursor-pointer"
+              className="flex h-10 w-14 cursor-pointer items-center justify-center rounded-full text-[#6B6661] dark:text-[#9A938C]"
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -702,14 +1118,23 @@ export function AppShell({
               side="top"
               align="end"
               sideOffset={10}
-              className="gt-popover-content z-50 w-56 rounded-2xl border border-zinc-200/90 bg-white p-1.5 shadow-[0_18px_48px_-14px_rgba(9,9,11,0.22)] dark:border-zinc-800 dark:bg-[#111113] focus:outline-none"
+              className="gt-popover-content z-50 w-56 rounded-[20px] border border-[#E6E2D9] bg-white p-1.5 shadow-[0_20px_50px_-16px_rgba(17,17,17,0.22)] focus:outline-none dark:border-[#2A2420] dark:bg-[#171412]"
             >
               <MoreMenuContent
                 fullName={displayName}
                 schoolName={displaySchool}
-                isSandbox={isSandbox}
+                isSandbox={resolvedSandbox}
                 initials={initials}
                 scope="mobile"
+                signingOut={signingOut}
+                onOpenLegal={(doc) => {
+                  setMobileMenuOpen(false);
+                  setLegalDoc(doc);
+                }}
+                onStartTour={() => {
+                  setMobileMenuOpen(false);
+                  setTourOpen(true);
+                }}
                 onSignOut={handleSignOut}
               />
             </Popover.Content>
@@ -726,7 +1151,7 @@ export function AppShell({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.14 }}
             onClick={() => setSearchOpen(false)}
-            className="fixed inset-0 z-50 flex items-start justify-center bg-black/25 px-4 pt-[12vh] backdrop-blur-[2px]"
+            className="fixed inset-0 z-50 flex items-start justify-center bg-black/30 px-4 pt-[12vh] backdrop-blur-[2px]"
           >
             <motion.div
               initial={{ opacity: 0, y: -8, scale: 0.98 }}
@@ -734,23 +1159,23 @@ export function AppShell({
               exit={{ opacity: 0, y: -6, scale: 0.98 }}
               transition={{ duration: 0.18, ease: EASE_OUT }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[520px] overflow-hidden rounded-2xl border border-zinc-200/90 bg-white shadow-[0_28px_80px_-20px_rgba(9,9,11,0.3)] dark:border-zinc-800 dark:bg-[#111113]"
+              className="w-full max-w-[520px] overflow-hidden rounded-[24px] border border-[#E6E2D9] bg-white shadow-[0_28px_80px_-20px_rgba(17,17,17,0.3)] dark:border-[#2A2420] dark:bg-[#171412]"
             >
-              <div className="flex items-center gap-3 border-b border-zinc-100 px-4 py-3 dark:border-zinc-800">
-                <Search className="h-4 w-4 shrink-0 text-zinc-400" />
+              <div className="flex items-center gap-3 border-b border-[#EFECE4] px-4 py-3.5 dark:border-[#2A2420]">
+                <Search className="h-4 w-4 shrink-0 text-[#7D7873]" />
                 <input
                   autoFocus
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search requests, spots, or classmates…"
-                  className="w-full bg-transparent text-[14px] text-[#09090B] placeholder:text-zinc-400 focus:outline-none dark:text-white"
+                  className="w-full border-0 border-none bg-transparent p-0 text-[14px] text-[#0D0D0D] placeholder:text-[#9C968F] outline-none ring-0 shadow-none focus:border-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 dark:text-[#F8F7F3]"
                 />
                 <button
                   type="button"
                   onClick={() => setSearchOpen(false)}
                   aria-label="Close search"
-                  className="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-[#09090B] dark:hover:bg-zinc-800 dark:hover:text-white cursor-pointer"
+                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#7D7873] hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#F8F7F3]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -758,11 +1183,11 @@ export function AppShell({
 
               <div className="max-h-[340px] overflow-y-auto p-1.5">
                 {!searchQuery.trim() ? (
-                  <p className="px-3 py-8 text-center text-[13px] text-zinc-400">
+                  <p className="px-3 py-8 text-center text-[13px] text-[#7D7873]">
                     Type to search your requests and handoffs…
                   </p>
                 ) : searchResults.length === 0 ? (
-                  <p className="px-3 py-8 text-center text-[13px] text-zinc-400">
+                  <p className="px-3 py-8 text-center text-[13px] text-[#7D7873]">
                     No matching activity found.
                   </p>
                 ) : (
@@ -773,24 +1198,31 @@ export function AppShell({
                       onClick={() => {
                         setSearchOpen(false);
                         setSearchQuery("");
+                        window.dispatchEvent(
+                          new CustomEvent("goodturn-focus-request", {
+                            detail: item.id,
+                          })
+                        );
                         router.push(
-                          item.isOwn ? "/create" : `/feed?focus=${item.id}`
+                          item.isOwn
+                            ? `/create?focus=${item.id}`
+                            : `/feed?focus=${item.id}`
                         );
                       }}
-                      className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-zinc-100/80 dark:hover:bg-zinc-900 cursor-pointer"
+                      className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-[#F8F7F3] dark:hover:bg-[#211D1A]"
                     >
                       <div className="min-w-0">
-                        <p className="truncate text-[13.5px] font-medium text-[#09090B] dark:text-zinc-100">
+                        <p className="truncate text-[13.5px] font-semibold text-[#0D0D0D] dark:text-[#F8F7F3]">
                           {item.title}
                         </p>
-                        <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-zinc-500 dark:text-zinc-400">
+                        <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#635E59] dark:text-[#A8A29C]">
                           <MapPin className="h-3 w-3 shrink-0" />
                           <span className="truncate">{item.roughLocation}</span>
                           <span>·</span>
                           <span>{item.isOwn ? "Posted by you" : item.requesterName}</span>
                         </p>
                       </div>
-                      <span className="shrink-0 text-[11.5px] text-zinc-400 tabular-nums">
+                      <span className="shrink-0 text-[11.5px] text-[#8E8881] tabular-nums">
                         {formatRelativeTime(item.createdAt, nowMs)}
                       </span>
                     </button>
@@ -801,6 +1233,18 @@ export function AppShell({
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Embedded Terms of Service & Privacy Policy preview modal */}
+      <LegalModal docKey={legalDoc} onClose={() => setLegalDoc(null)} />
+
+      {/* Interactive GoodTurn Onboarding Tour */}
+      <OnboardingTour
+        open={tourOpen}
+        onComplete={() => {
+          setTourOpen(false);
+          markOnboardingTourCompleted();
+        }}
+      />
     </div>
   );
 }

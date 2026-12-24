@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 
 interface GoodTurnBrandProps {
   href?: string;
@@ -8,48 +7,35 @@ interface GoodTurnBrandProps {
 }
 
 export function GoodTurnMark({ size = 28 }: { size?: number }) {
-  const radius = Math.max(6, Math.round(size * 0.24));
+  const height = Math.max(16, Math.round(size * 0.72));
 
   return (
-    <span
-      className="relative inline-flex shrink-0 overflow-hidden bg-[#0E0E0F] ring-1 ring-black/10 dark:ring-white/15"
-      style={{
-        width: size,
-        height: size,
-        borderRadius: radius,
-      }}
-    >
-      <Image
-        src="/goodturn-logo.jpg"
-        alt="GoodTurn"
-        width={size}
-        height={size}
-        className="h-full w-full object-cover"
-        priority
-      />
-    </span>
+    <img
+      src="/assets/brand/goodturn-wordmark.png"
+      alt="GoodTurn"
+      style={{ height }}
+      className="w-auto shrink-0 object-contain dark:invert"
+    />
   );
 }
 
 export function GoodTurnBrand({
   href = "/",
   size = "md",
-  showWordmark = true,
 }: GoodTurnBrandProps) {
-  const iconSize = size === "sm" ? 24 : 30;
-  const textSize = size === "sm" ? "text-[15px]" : "text-[17px]";
+  const heightClass = size === "sm" ? "h-[20px]" : "h-[24px] sm:h-[27px]";
 
   return (
     <Link
       href={href}
-      className="inline-flex shrink-0 items-center gap-2.5 text-zinc-900 dark:text-zinc-50 transition-opacity hover:opacity-90"
+      aria-label="GoodTurn"
+      className="inline-flex shrink-0 items-center transition-opacity hover:opacity-85"
     >
-      <GoodTurnMark size={iconSize} />
-      {showWordmark && (
-        <span className={`${textSize} font-semibold tracking-[-0.025em]`}>
-          GoodTurn
-        </span>
-      )}
+      <img
+        src="/assets/brand/goodturn-wordmark.png"
+        alt="GoodTurn"
+        className={`${heightClass} w-auto object-contain dark:invert`}
+      />
     </Link>
   );
 }

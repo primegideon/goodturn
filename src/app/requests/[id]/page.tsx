@@ -22,6 +22,23 @@ import {
   XCircle,
 } from "lucide-react";
 import { getBackendClient } from "@/lib/backend";
+import { getFriendlyErrorMessage } from "@/lib/errors";
+import { getPeerProfileHref } from "@/lib/peer-profiles";
+import {
+  getSessionMarker,
+  hasLiveBackend,
+  loadPreviewProfile,
+  loadPreviewRequests,
+  markSignedIn,
+  markSignedOut,
+  previewDelay,
+  pushNotification,
+  savePreviewRequests,
+} from "@/lib/preview-store";
+import {
+  buildAuthRedirectUrl,
+  resolveRouteAccess,
+} from "@/lib/navigation-guard";
 import {
   HelpRequest,
   Profile,
@@ -29,8 +46,7 @@ import {
   School,
 } from "@/lib/types";
 import { AppShell } from "@/components/AppShell";
-import { Badge } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { UTurnSpinner } from "@/components/UTurnSpinner";
 
 interface DetailRequestRow extends HelpRequest {
   profiles?: { full_name?: string } | { full_name?: string }[] | null;
@@ -39,11 +55,26 @@ interface DetailRequestRow extends HelpRequest {
 
 const URGENCY_BADGE: Record<
   RequestUrgency,
-  { label: string; variant: "amber" | "emerald" | "neutral" }
+  { label: string; className: string; dotClass: string }
 > = {
-  urgent: { label: "Urgent", variant: "amber" },
-  today: { label: "Today", variant: "emerald" },
-  flexible: { label: "Flexible", variant: "neutral" },
+  urgent: {
+    label: "Urgent",
+    className:
+      "border-[#D6360D]/25 bg-[#D6360D]/10 text-[#B42A08] dark:border-[#D6360D]/40 dark:bg-[#D6360D]/20 dark:text-[#FFA085]",
+    dotClass: "bg-[#D6360D]",
+  },
+  today: {
+    label: "Today",
+    className:
+      "border-[#D97706]/25 bg-[#D97706]/10 text-[#92400E] dark:border-[#F59E0B]/35 dark:bg-[#F59E0B]/15 dark:text-[#FCD34D]",
+    dotClass: "bg-[#D97706] dark:bg-[#F59E0B]",
+  },
+  flexible: {
+    label: "Flexible",
+    className:
+      "border-[#E6E2D9] bg-[#F5F2EB] text-[#59534E] dark:border-[#2A2420] dark:bg-[#221D1A] dark:text-[#B8B1A9]",
+    dotClass: "bg-[#7D7873]",
+  },
 };
 
 function readJoinedName(
@@ -69,24 +100,24 @@ function formatRemaining(iso: string | null, nowMs: number | undefined): string 
 function PinSlot(props: SlotProps) {
   return (
     <div
-      className={`relative flex h-14 w-12 items-center justify-center rounded-xl border bg-white font-mono text-2xl font-bold tabular-nums text-[#09090B] transition-[border-color,box-shadow,transform] duration-150 dark:bg-zinc-950 dark:text-zinc-50 ${
+      className={`relative flex h-14 w-12 items-center justify-center rounded-2xl border bg-white font-mono text-2xl font-bold tabular-nums text-[#0D0D0D] transition-[border-color,box-shadow,transform] duration-150 dark:bg-[#0F0D0C] dark:text-[#F8F7F3] ${
         props.isActive
-          ? "border-[#09090B] ring-3 ring-zinc-900/12 -translate-y-0.5 dark:border-zinc-300 dark:ring-zinc-100/15"
-          : "border-zinc-200 dark:border-zinc-800"
+          ? "border-[#111111] ring-3 ring-[#D8F944]/60 -translate-y-0.5 dark:border-[#D8F944] dark:ring-[#D8F944]/25"
+          : "border-[#E6E2D9] dark:border-[#2A2420]"
       }`}
     >
       {props.char !== null ? (
         <span>{props.char}</span>
       ) : (
         props.placeholderChar !== null && (
-          <span className="text-zinc-300 dark:text-zinc-700">
+          <span className="text-[#C8C2B7] dark:text-[#4A423C]">
             {props.placeholderChar}
           </span>
         )
       )}
       {props.hasFakeCaret && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="h-6 w-px bg-[#09090B] dark:bg-zinc-100 animate-pulse" />
+          <div className="h-6 w-px bg-[#D6360D] dark:bg-[#D8F944] animate-pulse" />
         </div>
       )}
     </div>
@@ -132,6 +163,9 @@ function RequestDetailContent() {
 
       try {
         const backend = getBackendClient();
+        if (!options?.silent) {
+          await backend.rpc("release_stale_claims");
+        }
         const { data: reqData, error: reqError } = await backend
           .from("requests")
           .select(
@@ -161,7 +195,11 @@ function RequestDetailContent() {
         const isRequester = row.requester_id === userId;
         const isHelper = row.helper_id === userId;
 
-        if (row.status === "claimed" && (isRequester || isHelper)) {
+        const claimActive =
+          row.status === "claimed" &&
+          (!row.claim_expires_at ||
+            new Date(row.claim_expires_at).getTime() > Date.now());
+        if (claimActive && (isRequester || isHelper)) {
           const { data: noteData } = await backend
             .from("request_handoff_details")
             .select("meetup_note")
@@ -197,19 +235,115 @@ function RequestDetailContent() {
     let active = true;
 
     async function init() {
+      const marker = getSessionMarker();
+      const currentPath = `${window.location.pathname}${window.location.search}`;
+
+      if (!hasLiveBackend()) {
+        const decision = resolveRouteAccess({
+          routeKind: "protected",
+          currentPathWithSearch: currentPath,
+          hasLiveBackend: false,
+          sessionMarker: marker,
+          hasUser: false,
+          emailVerified: false,
+        });
+        if (!decision.allow && decision.redirectTo) {
+          window.location.replace(decision.redirectTo);
+          return;
+        }
+
+        const previewProfile = loadPreviewProfile();
+        const previewItem = loadPreviewRequests().find((r) => r.id === requestId);
+        if (!active) return;
+
+        if (!previewItem) {
+          setErrorMessage("Request not found.");
+          setLoading(false);
+          return;
+        }
+
+        const previewUserId = "preview-user";
+        const nowIso = new Date().toISOString();
+        setProfile({
+          user_id: previewUserId,
+          school_id: 1,
+          full_name: previewProfile.fullName,
+          is_verified: !previewProfile.isSandbox,
+          created_at: nowIso,
+        });
+        setSchool({
+          id: 1,
+          name: previewProfile.schoolName,
+          is_sandbox: previewProfile.isSandbox,
+          created_at: nowIso,
+        });
+        const plainDesc = previewItem.descriptionHtml
+          .replace(/<[^>]+>/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        setRequest({
+          id: previewItem.id,
+          school_id: 1,
+          requester_id: previewItem.isOwn ? previewUserId : "preview-requester",
+          helper_id:
+            previewItem.claimedBy === "You"
+              ? previewUserId
+              : previewItem.claimedBy
+                ? "preview-helper"
+                : null,
+          title: previewItem.title,
+          description: plainDesc,
+          rough_location: previewItem.roughLocation,
+          urgency: previewItem.urgency,
+          status: previewItem.status,
+          expires_at:
+            previewItem.expiresAt ??
+            new Date(
+              new Date(previewItem.createdAt).getTime() + 7 * 86_400_000
+            ).toISOString(),
+          created_at: previewItem.createdAt,
+          claimed_at: previewItem.status !== "open" ? previewItem.createdAt : null,
+          claim_expires_at: null,
+          completed_at:
+            previewItem.status === "completed" ? previewItem.createdAt : null,
+          profiles: { full_name: previewItem.requesterName },
+          helper: previewItem.claimedBy
+            ? { full_name: previewItem.claimedBy }
+            : null,
+        });
+        setMeetupNote(
+          previewItem.status === "claimed" &&
+            (previewItem.isOwn || previewItem.claimedBy === "You")
+            ? previewItem.meetupNote
+            : null
+        );
+        setPinCode(previewItem.isOwn ? previewItem.pinCode : null);
+        setErrorMessage(null);
+        setLoading(false);
+        return;
+      }
+
       try {
         const backend = getBackendClient();
         const { data: sessionData } = await backend.auth.getSession();
         const user = sessionData?.session?.user;
 
-        if (!user) {
-          router.replace("/auth");
+        const decision = resolveRouteAccess({
+          routeKind: "protected",
+          currentPathWithSearch: currentPath,
+          hasLiveBackend: true,
+          sessionMarker: marker,
+          hasUser: Boolean(user),
+          emailVerified: user?.emailVerified !== false,
+        });
+
+        if (!decision.allow && decision.redirectTo) {
+          if (!user) markSignedOut();
+          window.location.replace(decision.redirectTo);
           return;
         }
-        if (user.emailVerified === false) {
-          router.replace("/auth?verify=pending");
-          return;
-        }
+        if (!user) return;
+        markSignedIn();
 
         const { data: profileData, error: profileError } = await backend
           .from("profiles")
@@ -221,7 +355,7 @@ function RequestDetailContent() {
         if (!active) return;
 
         if (!profileData) {
-          router.replace("/onboarding");
+          router.replace("/feed");
           return;
         }
 
@@ -241,26 +375,78 @@ function RequestDetailContent() {
       } catch (err) {
         if (!active) return;
         setErrorMessage(
-          err instanceof Error ? err.message : "Could not load request details."
+          getFriendlyErrorMessage(err, "Could not load request details.")
         );
       } finally {
         if (active) setLoading(false);
       }
     }
 
-    init();
+    void init();
+    const recheckAuth = () => {
+      const currentPath = `${window.location.pathname}${window.location.search}`;
+      if (!hasLiveBackend()) {
+        const decision = resolveRouteAccess({
+          routeKind: "protected",
+          currentPathWithSearch: currentPath,
+          hasLiveBackend: false,
+          sessionMarker: getSessionMarker(),
+          hasUser: false,
+          emailVerified: false,
+        });
+        if (!decision.allow && decision.redirectTo) {
+          window.location.replace(decision.redirectTo);
+        }
+        return;
+      }
+      void getBackendClient()
+        .auth.getSession()
+        .then(({ data }) => {
+          const user = data?.session?.user;
+          const decision = resolveRouteAccess({
+            routeKind: "protected",
+            currentPathWithSearch: currentPath,
+            hasLiveBackend: true,
+            sessionMarker: getSessionMarker(),
+            hasUser: Boolean(user),
+            emailVerified: user?.emailVerified !== false,
+          });
+          if (!decision.allow && decision.redirectTo) {
+            if (!user) markSignedOut();
+            window.location.replace(decision.redirectTo);
+          }
+        })
+        .catch(() => {});
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "goodturn_session_state_v1" && e.newValue !== "signed_in") {
+        window.location.replace(
+          buildAuthRedirectUrl(`${window.location.pathname}${window.location.search}`)
+        );
+      }
+    };
+    window.addEventListener("pageshow", recheckAuth);
+    window.addEventListener("popstate", recheckAuth);
+    window.addEventListener("focus", recheckAuth);
+    window.addEventListener("storage", onStorage);
     return () => {
       active = false;
+      window.removeEventListener("pageshow", recheckAuth);
+      window.removeEventListener("popstate", recheckAuth);
+      window.removeEventListener("focus", recheckAuth);
+      window.removeEventListener("storage", onStorage);
     };
-  }, [loadRequestState, router]);
+  }, [loadRequestState, requestId, router]);
 
   useEffect(() => {
-    if (!profile || !request) return;
+    if (!hasLiveBackend() || !profile || !request) return;
     if (request.status !== "open" && request.status !== "claimed") return;
 
     const interval = window.setInterval(() => {
-      void loadRequestState(profile.user_id, { silent: true });
-    }, 5000);
+      if (document.visibilityState === "visible") {
+        void loadRequestState(profile.user_id, { silent: true });
+      }
+    }, 15_000);
 
     return () => window.clearInterval(interval);
   }, [loadRequestState, profile, request]);
@@ -281,13 +467,46 @@ function RequestDetailContent() {
     if (!profile || !request || actionBusy) return;
     setActionBusy("claim");
     try {
+      if (!hasLiveBackend()) {
+        await previewDelay(700);
+        const all = loadPreviewRequests();
+        const item = all.find((r) => r.id === request.id);
+        if (!item || item.status !== "open" || item.isOwn) {
+          toast.error("Already claimed by another student or unavailable.");
+          return;
+        }
+        const next = all.map((r) =>
+          r.id === request.id
+            ? { ...r, status: "claimed" as const, claimedBy: "You" }
+            : r
+        );
+        savePreviewRequests(next);
+        setRequest({
+          ...request,
+          status: "claimed",
+          helper_id: profile.user_id,
+          helper: { full_name: "You" },
+          claimed_at: new Date().toISOString(),
+        });
+        setMeetupNote(item.meetupNote);
+        pushNotification(
+          `You claimed "${item.title}"`,
+          `Meetup note unlocked for ${item.requesterName}. Open Chat if you need to coordinate.`,
+          "/chat"
+        );
+        toast.success("Request claimed. Meetup details are now unlocked.");
+        return;
+      }
+
       const backend = getBackendClient();
       const { data, error } = await backend.rpc("claim_request", {
         p_request_id: request.id,
       });
 
       if (error) {
-        toast.error(error.message || "Could not claim this request.");
+        toast.error(
+          getFriendlyErrorMessage(error, "Could not claim this request.")
+        );
         return;
       }
 
@@ -299,6 +518,10 @@ function RequestDetailContent() {
 
       toast.success("Request claimed. Meetup details are now unlocked.");
       await loadRequestState(profile.user_id, { silent: true });
+    } catch (err) {
+      toast.error(
+        getFriendlyErrorMessage(err, "Could not claim this request.")
+      );
     } finally {
       setActionBusy(null);
     }
@@ -308,13 +531,41 @@ function RequestDetailContent() {
     if (!profile || !request || actionBusy) return;
     setActionBusy("release");
     try {
+      if (!hasLiveBackend()) {
+        await previewDelay(700);
+        const all = loadPreviewRequests();
+        const next = all.map((r) =>
+          r.id === request.id
+            ? { ...r, status: "open" as const, claimedBy: null }
+            : r
+        );
+        savePreviewRequests(next);
+        setRequest({
+          ...request,
+          status: "open",
+          helper_id: null,
+          helper: null,
+          claimed_at: null,
+          claim_expires_at: null,
+        });
+        setMeetupNote(null);
+        setPinInput("");
+        setPinFeedback(null);
+        toast.success(
+          "Claim released. Request returned to the feed with a fresh PIN."
+        );
+        return;
+      }
+
       const backend = getBackendClient();
       const { data, error } = await backend.rpc("release_request", {
         p_request_id: request.id,
       });
 
       if (error || data !== true) {
-        toast.error(error?.message || "Could not release this claim.");
+        toast.error(
+          getFriendlyErrorMessage(error, "Could not release this claim.")
+        );
         return;
       }
 
@@ -324,6 +575,10 @@ function RequestDetailContent() {
         "Claim released. Request returned to the feed with a fresh PIN."
       );
       await loadRequestState(profile.user_id, { silent: true });
+    } catch (err) {
+      toast.error(
+        getFriendlyErrorMessage(err, "Could not release this claim.")
+      );
     } finally {
       setActionBusy(null);
     }
@@ -333,18 +588,33 @@ function RequestDetailContent() {
     if (!profile || !request || actionBusy) return;
     setActionBusy("cancel");
     try {
+      if (!hasLiveBackend()) {
+        await previewDelay(700);
+        const next = loadPreviewRequests().filter((r) => r.id !== request.id);
+        savePreviewRequests(next);
+        toast.success("Request cancelled.");
+        router.replace("/create");
+        return;
+      }
+
       const backend = getBackendClient();
       const { data, error } = await backend.rpc("cancel_request", {
         p_request_id: request.id,
       });
 
       if (error || data !== true) {
-        toast.error(error?.message || "Could not cancel this request.");
+        toast.error(
+          getFriendlyErrorMessage(error, "Could not cancel this request.")
+        );
         return;
       }
 
       toast.success("Request cancelled.");
       await loadRequestState(profile.user_id, { silent: true });
+    } catch (err) {
+      toast.error(
+        getFriendlyErrorMessage(err, "Could not cancel this request.")
+      );
     } finally {
       setActionBusy(null);
     }
@@ -363,6 +633,32 @@ function RequestDetailContent() {
     setActionBusy("verify");
     setPinFeedback(null);
     try {
+      if (!hasLiveBackend()) {
+        await previewDelay(700);
+        const all = loadPreviewRequests();
+        const item = all.find((r) => r.id === request.id);
+        if (!item || cleanPin !== item.pinCode) {
+          const msg = "Incorrect PIN";
+          setPinFeedback(msg);
+          setPinShakeKey((prev) => prev + 1);
+          toast.error(msg);
+          return;
+        }
+        const next = all.map((r) =>
+          r.id === request.id ? { ...r, status: "completed" as const } : r
+        );
+        savePreviewRequests(next);
+        setRequest({
+          ...request,
+          status: "completed",
+          completed_at: new Date().toISOString(),
+        });
+        setMeetupNote(null);
+        setPinInput("");
+        toast.success("Handoff confirmed.");
+        return;
+      }
+
       const backend = getBackendClient();
       const { data, error } = await backend.rpc("verify_handoff_pin", {
         p_request_id: request.id,
@@ -370,7 +666,7 @@ function RequestDetailContent() {
       });
 
       if (error) {
-        toast.error(error.message || "Could not verify PIN.");
+        toast.error(getFriendlyErrorMessage(error, "Could not verify PIN."));
         return;
       }
 
@@ -386,7 +682,7 @@ function RequestDetailContent() {
           result.attempts_remaining > 0
             ? ` (${result.attempts_remaining} tries left before cooldown)`
             : "";
-        const msg = `${result?.error || "Incorrect PIN"}${remainingNote}`;
+        const msg = `${getFriendlyErrorMessage(result?.error, "Incorrect PIN")}${remainingNote}`;
         setPinFeedback(msg);
         setPinShakeKey((prev) => prev + 1);
         toast.error(msg);
@@ -396,6 +692,8 @@ function RequestDetailContent() {
       toast.success("Handoff confirmed.");
       setPinInput("");
       await loadRequestState(profile.user_id, { silent: true });
+    } catch (err) {
+      toast.error(getFriendlyErrorMessage(err, "Could not verify PIN."));
     } finally {
       setActionBusy(null);
     }
@@ -414,6 +712,14 @@ function RequestDetailContent() {
     setActionBusy("report");
     setReportError(null);
     try {
+      if (!hasLiveBackend()) {
+        await previewDelay(500);
+        toast.success("Report submitted (local preview mode).");
+        setReportReason("");
+        setReportOpen(false);
+        return;
+      }
+
       const backend = getBackendClient();
       const { error } = await backend.from("reports").insert({
         request_id: request.id,
@@ -421,13 +727,19 @@ function RequestDetailContent() {
       });
 
       if (error) {
-        setReportError(error.message || "Could not submit your report.");
+        setReportError(
+          getFriendlyErrorMessage(error, "Could not submit your report.")
+        );
         return;
       }
 
       toast.success("Report submitted. Thank you for keeping campus safe.");
       setReportReason("");
       setReportOpen(false);
+    } catch (err) {
+      setReportError(
+        getFriendlyErrorMessage(err, "Could not submit your report.")
+      );
     } finally {
       setActionBusy(null);
     }
@@ -435,11 +747,11 @@ function RequestDetailContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--background)] flex items-center justify-center px-4">
-        <div className="w-full max-w-[620px] rounded-[22px] border border-zinc-200 bg-white p-6 space-y-4 animate-pulse dark:border-zinc-800 dark:bg-[#111113]">
-          <div className="h-5 w-28 rounded bg-zinc-100 dark:bg-zinc-800" />
-          <div className="h-7 w-3/4 rounded bg-zinc-100 dark:bg-zinc-800" />
-          <div className="h-24 w-full rounded-2xl bg-zinc-100 dark:bg-zinc-800" />
+      <div className="min-h-screen bg-[#F8F7F3] flex items-center justify-center px-4 dark:bg-[#0F0D0C]">
+        <div className="w-full max-w-[680px] rounded-[28px] border border-[#E6E2D9] bg-white p-7 space-y-5 animate-pulse dark:border-[#2A2420] dark:bg-[#171412]">
+          <div className="h-5 w-28 rounded-full bg-[#EFECE4] dark:bg-[#26211D]" />
+          <div className="h-8 w-3/4 rounded-full bg-[#EFECE4] dark:bg-[#26211D]" />
+          <div className="h-28 w-full rounded-[22px] bg-[#F5F2EB] dark:bg-[#201C19]" />
         </div>
       </div>
     );
@@ -447,17 +759,18 @@ function RequestDetailContent() {
 
   if (errorMessage && (!profile || !school || !request)) {
     return (
-      <div className="min-h-screen bg-[var(--background)] flex items-center justify-center px-4">
-        <div className="max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 text-center shadow-sm dark:border-zinc-800 dark:bg-[#111113]">
-          <p className="text-sm font-medium text-[#09090B] dark:text-zinc-100">
+      <div className="min-h-screen bg-[#F8F7F3] flex items-center justify-center px-4 dark:bg-[#0F0D0C]">
+        <div className="w-full max-w-sm rounded-[28px] border border-[#E6E2D9] bg-white p-7 text-center shadow-[0_22px_54px_-28px_rgba(17,17,17,0.2)] dark:border-[#2A2420] dark:bg-[#171412]">
+          <p className="text-[15px] font-semibold text-[#0D0D0D] dark:text-[#F8F7F3]">
             {errorMessage}
           </p>
-          <Button
+          <button
+            type="button"
             onClick={() => router.replace("/feed")}
-            className="mt-4 w-full"
+            className="mt-5 w-full cursor-pointer rounded-full bg-[#D6360D] px-5 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.6)] transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.98]"
           >
             Back to Campus Feed
-          </Button>
+          </button>
         </div>
       </div>
     );
@@ -481,436 +794,502 @@ function RequestDetailContent() {
         ? 2
         : 1;
 
+  const statusBadgeClass =
+    request.status === "completed"
+      ? "border-[#16A34A]/25 bg-[#16A34A]/10 text-[#166534] dark:border-[#4ADE80]/35 dark:bg-[#16A34A]/20 dark:text-[#86EFAC]"
+      : request.status === "claimed"
+        ? "border-[#D97706]/25 bg-[#D97706]/10 text-[#92400E] dark:border-[#F59E0B]/35 dark:bg-[#F59E0B]/15 dark:text-[#FCD34D]"
+        : "border-[#E6E2D9] bg-[#F5F2EB] text-[#59534E] dark:border-[#2A2420] dark:bg-[#221D1A] dark:text-[#B8B1A9]";
+
   return (
     <AppShell
+      borderless
       schoolName={school.name}
       isSandbox={school.is_sandbox}
       fullName={profile.full_name}
       pageTitle="Request Detail"
     >
-      {/* Top Bar */}
-      <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-3.5 dark:border-zinc-800">
-        <Link
-          href="/feed"
-          className="inline-flex min-h-8 items-center gap-1.5 text-xs font-semibold text-zinc-600 transition-colors hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-zinc-50"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Back to Feed</span>
-        </Link>
-
-        <div className="flex items-center gap-1.5">
-          {!isRequester && (
-            <button
-              type="button"
-              onClick={() => {
-                setReportError(null);
-                setReportOpen(true);
-              }}
-              aria-label="Report request"
-              className="inline-flex min-h-7 items-center gap-1 rounded-full border border-zinc-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-zinc-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-rose-900/70 dark:hover:bg-rose-950/50 dark:hover:text-rose-300 cursor-pointer"
+      <div className="min-h-[calc(100vh-3.5rem)] w-full px-4 py-7 sm:px-8 md:px-12 lg:px-16">
+        <div className="mx-auto max-w-[720px]">
+          {/* Top Navigation Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-5">
+            <Link
+              href="/feed"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E6E2D9] bg-white px-3.5 py-1.5 text-[12.5px] font-semibold text-[#59534E] transition-colors hover:border-[#111111] hover:text-[#0D0D0D] dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#B8B1A9] dark:hover:border-[#F8F7F3] dark:hover:text-[#F8F7F3]"
             >
-              <Flag className="h-3 w-3" />
-              <span>Report</span>
-            </button>
-          )}
-          <Badge variant={urgencyMeta.variant}>
-            {request.urgency === "urgent" && (
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-            )}
-            {urgencyMeta.label}
-          </Badge>
-          <Badge
-            variant={
-              request.status === "completed"
-                ? "emerald"
-                : request.status === "claimed"
-                  ? "amber"
-                  : "neutral"
-            }
-          >
-            {isExpired
-              ? "Expired"
-              : request.status.charAt(0).toUpperCase() + request.status.slice(1)}
-          </Badge>
-        </div>
-      </div>
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back to feed</span>
+            </Link>
 
-      <motion.div
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-        className="p-5 sm:p-6 space-y-5"
-      >
-        {/* 3-Step Precision Progress Stepper */}
-        <div className="flex items-center text-xs">
-          <div className="flex items-center gap-1.5 font-semibold text-[#09090B] dark:text-zinc-100">
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#09090B] text-white dark:bg-zinc-100 dark:text-[#09090B]">
-              {stepIndex > 1 ? (
-                <Check className="h-3 w-3" strokeWidth={3} />
-              ) : (
-                <span className="text-[10px] tabular-nums">1</span>
-              )}
-            </span>
-            <span>Open</span>
-          </div>
-          <div
-            className={`mx-2.5 h-px flex-1 ${
-              stepIndex >= 2
-                ? "bg-[#09090B] dark:bg-zinc-200"
-                : "bg-zinc-200 dark:bg-zinc-800"
-            }`}
-          />
-          <div
-            className={`flex items-center gap-1.5 ${
-              stepIndex >= 2
-                ? "font-semibold text-[#09090B] dark:text-zinc-100"
-                : "text-zinc-400 dark:text-zinc-500"
-            }`}
-          >
-            <span
-              className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] tabular-nums ${
-                stepIndex > 2
-                  ? "bg-emerald-700 text-white"
-                  : stepIndex === 2
-                    ? "bg-[#09090B] text-white ring-3 ring-zinc-900/10 dark:bg-zinc-100 dark:text-[#09090B] dark:ring-zinc-100/15"
-                    : "bg-zinc-100 text-zinc-500 ring-1 ring-zinc-200 dark:bg-zinc-900 dark:text-zinc-500 dark:ring-zinc-800"
-              }`}
-            >
-              {stepIndex > 2 ? <Check className="h-3 w-3" strokeWidth={3} /> : "2"}
-            </span>
-            <span>Claimed</span>
-          </div>
-          <div
-            className={`mx-2.5 h-px flex-1 ${
-              stepIndex >= 3
-                ? "bg-emerald-700"
-                : "bg-zinc-200 dark:bg-zinc-800"
-            }`}
-          />
-          <div
-            className={`flex items-center gap-1.5 ${
-              stepIndex >= 3
-                ? "font-semibold text-emerald-800 dark:text-emerald-300"
-                : request.status === "cancelled"
-                  ? "font-medium text-zinc-500 dark:text-zinc-400"
-                  : "text-zinc-400 dark:text-zinc-500"
-            }`}
-          >
-            <span
-              className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] tabular-nums ${
-                stepIndex >= 3
-                  ? "bg-emerald-700 text-white"
-                  : "bg-zinc-100 text-zinc-500 ring-1 ring-zinc-200 dark:bg-zinc-900 dark:text-zinc-500 dark:ring-zinc-800"
-              }`}
-            >
-              {stepIndex >= 3 ? <Check className="h-3 w-3" strokeWidth={3} /> : "3"}
-            </span>
-            <span>
-              {request.status === "cancelled" ? "Cancelled" : "Completed"}
-            </span>
-          </div>
-        </div>
-
-        {/* Request Content */}
-        <div className="border-t border-zinc-100 pt-4 dark:border-zinc-800">
-          <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#09090B] dark:text-zinc-50">
-            {request.title}
-          </h2>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-            <span>
-              Posted by{" "}
-              <strong className="font-medium text-[#09090B] dark:text-zinc-100">
-                {requesterName}
-              </strong>
-            </span>
-            <span className="text-zinc-300 dark:text-zinc-700">·</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-              <MapPin className="h-3 w-3 text-zinc-500 dark:text-zinc-400" />
-              {request.rough_location}
-            </span>
-          </div>
-          <p className="mt-3 text-sm leading-relaxed text-zinc-700 whitespace-pre-line dark:text-zinc-300">
-            {request.description}
-          </p>
-        </div>
-
-        {/* Open State */}
-        {request.status === "open" && !isExpired && (
-          <div className="space-y-4">
-            {!isRequester ? (
-              <div className="rounded-2xl border border-zinc-200 bg-zinc-50/75 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-zinc-900/70">
-                <div>
-                  <p className="text-sm font-semibold text-[#09090B] dark:text-zinc-50">
-                    Can you help {requesterName}?
-                  </p>
-                  <p className="text-xs text-zinc-500 mt-0.5 dark:text-zinc-400">
-                    Claiming unlocks the private meetup note for 4 hours.
-                  </p>
-                </div>
-                <Button
-                  onClick={handleClaim}
-                  disabled={actionBusy !== null}
-                  className="shrink-0"
+            <div className="flex flex-wrap items-center gap-2">
+              {!isRequester && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReportError(null);
+                    setReportOpen(true);
+                  }}
+                  aria-label="Report request"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E6E2D9] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#59534E] transition-colors hover:border-[#D6360D]/40 hover:bg-[#D6360D]/8 hover:text-[#B42A08] dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#B8B1A9] dark:hover:border-[#D6360D]/50 dark:hover:bg-[#D6360D]/15 dark:hover:text-[#FFA085]"
                 >
-                  {actionBusy === "claim" ? "Claiming..." : "Claim Request"}
-                </Button>
+                  <Flag className="h-3 w-3" />
+                  <span>Report</span>
+                </button>
+              )}
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11.5px] font-bold ${urgencyMeta.className}`}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${urgencyMeta.dotClass}`} />
+                {urgencyMeta.label}
+              </span>
+              <span
+                className={`inline-flex items-center rounded-full border px-3 py-1 text-[11.5px] font-bold ${statusBadgeClass}`}
+              >
+                {isExpired
+                  ? "Expired"
+                  : request.status.charAt(0).toUpperCase() + request.status.slice(1)}
+              </span>
+            </div>
+          </div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
+            className="space-y-5"
+          >
+            {/* Main Editorial Card */}
+            <div className="rounded-[28px] border border-[#E6E2D9] bg-white p-6 sm:p-7 dark:border-[#2A2420] dark:bg-[#171412]">
+              {/* 3-Step Handoff Stepper */}
+              <div className="flex items-center text-[12px]">
+                <div className="flex items-center gap-2 font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#111111] text-[#D8F944] dark:bg-[#D8F944] dark:text-[#111111]">
+                    {stepIndex > 1 ? (
+                      <Check className="h-3 w-3" strokeWidth={3} />
+                    ) : (
+                      <span className="text-[11px] tabular-nums">1</span>
+                    )}
+                  </span>
+                  <span>Open</span>
+                </div>
+                <div
+                  className={`mx-3 h-[1.5px] flex-1 rounded-full ${
+                    stepIndex >= 2
+                      ? "bg-[#111111] dark:bg-[#D8F944]"
+                      : "bg-[#E6E2D9] dark:bg-[#2A2420]"
+                  }`}
+                />
+                <div
+                  className={`flex items-center gap-2 ${
+                    stepIndex >= 2
+                      ? "font-bold text-[#0D0D0D] dark:text-[#F8F7F3]"
+                      : "font-medium text-[#8B857F] dark:text-[#7A736B]"
+                  }`}
+                >
+                  <span
+                    className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold tabular-nums ${
+                      stepIndex > 2
+                        ? "bg-[#16A34A] text-white"
+                        : stepIndex === 2
+                          ? "bg-[#D6360D] text-white ring-4 ring-[#D6360D]/15"
+                          : "bg-[#F5F2EB] text-[#7D7873] dark:bg-[#221D1A] dark:text-[#8B857F]"
+                    }`}
+                  >
+                    {stepIndex > 2 ? (
+                      <Check className="h-3 w-3" strokeWidth={3} />
+                    ) : (
+                      "2"
+                    )}
+                  </span>
+                  <span>Claimed</span>
+                </div>
+                <div
+                  className={`mx-3 h-[1.5px] flex-1 rounded-full ${
+                    stepIndex >= 3
+                      ? "bg-[#16A34A]"
+                      : "bg-[#E6E2D9] dark:bg-[#2A2420]"
+                  }`}
+                />
+                <div
+                  className={`flex items-center gap-2 ${
+                    stepIndex >= 3
+                      ? "font-bold text-[#166534] dark:text-[#86EFAC]"
+                      : request.status === "cancelled"
+                        ? "font-medium text-[#635E59] dark:text-[#A8A29C]"
+                        : "font-medium text-[#8B857F] dark:text-[#7A736B]"
+                  }`}
+                >
+                  <span
+                    className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold tabular-nums ${
+                      stepIndex >= 3
+                        ? "bg-[#16A34A] text-white"
+                        : "bg-[#F5F2EB] text-[#7D7873] dark:bg-[#221D1A] dark:text-[#8B857F]"
+                    }`}
+                  >
+                    {stepIndex >= 3 ? (
+                      <Check className="h-3 w-3" strokeWidth={3} />
+                    ) : (
+                      "3"
+                    )}
+                  </span>
+                  <span>
+                    {request.status === "cancelled" ? "Cancelled" : "Completed"}
+                  </span>
+                </div>
               </div>
-            ) : (
-              <div className="space-y-3">
-                {pinCode && (
-                  <div className="rounded-2xl bg-[#09090B] p-5 text-white space-y-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2">
-                        <KeyRound className="h-4 w-4 text-zinc-400" />
-                        <span className="text-xs font-medium text-zinc-300">
-                          Your 4-Digit Safety PIN
-                        </span>
+
+              {/* Request Content */}
+              <div className="mt-6 border-t border-[#EFECE4] pt-6 dark:border-[#24201C]">
+                <h1 className="text-[24px] font-extrabold leading-tight tracking-[-0.03em] text-[#0D0D0D] dark:text-[#F8F7F3] sm:text-[28px]">
+                  {request.title}
+                </h1>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[13px] text-[#635E59] dark:text-[#A8A29C]">
+                  <span>
+                    Posted by{" "}
+                    <Link
+                      href={
+                        isRequester
+                          ? "/profile"
+                          : getPeerProfileHref(requesterName, request.requester_id)
+                      }
+                      className="font-bold text-[#0D0D0D] underline-offset-2 hover:underline dark:text-[#F8F7F3]"
+                    >
+                      {requesterName}
+                    </Link>
+                  </span>
+                  <span aria-hidden="true" className="hidden sm:inline">·</span>
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#4A4642] dark:text-[#D6D1CB]">
+                    <MapPin className="h-3.5 w-3.5 text-[#D6360D]" />
+                    {request.rough_location}
+                  </span>
+                </div>
+                <p className="mt-4 text-[14.5px] leading-relaxed text-[#3F3A36] whitespace-pre-line dark:text-[#D6D1CB]">
+                  {request.description}
+                </p>
+              </div>
+            </div>
+
+            {/* Open State */}
+            {request.status === "open" && !isExpired && (
+              <div className="space-y-4">
+                {!isRequester ? (
+                  <div className="flex flex-col gap-4 rounded-[26px] border border-[#E6E2D9] bg-white p-6 sm:flex-row sm:items-center sm:justify-between dark:border-[#2A2420] dark:bg-[#171412]">
+                    <div>
+                      <p className="text-[15.5px] font-extrabold tracking-[-0.015em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                        Can you help {requesterName}?
+                      </p>
+                      <p className="mt-1 text-[13px] text-[#635E59] dark:text-[#A8A29C]">
+                        Claiming unlocks the private meetup note and handoff chat for 4 hours.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleClaim}
+                      disabled={actionBusy !== null}
+                      className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#D6360D] px-6 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform,opacity] duration-150 hover:bg-[#BD2E0A] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-55"
+                    >
+                      {actionBusy === "claim" && (
+                        <UTurnSpinner size="xs" label="Claiming request" />
+                      )}
+                      <span>
+                        {actionBusy === "claim" ? "Claiming…" : "Claim Request"}
+                      </span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {pinCode && (
+                      <div className="rounded-[26px] bg-[#111111] p-6 text-white space-y-4 shadow-[0_20px_50px_-24px_rgba(17,17,17,0.45)] dark:border dark:border-[#2A2420]">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2">
+                            <KeyRound className="h-4 w-4 text-[#D8F944]" />
+                            <span className="text-[12.5px] font-semibold text-[#E5E2DC]">
+                              Your 4-Digit Safety PIN
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleCopyPin}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[12px] font-semibold text-white transition-colors hover:bg-white/18"
+                          >
+                            <Copy className="h-3 w-3" />
+                            <span>{copiedPin ? "Copied" : "Copy"}</span>
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-4 gap-2.5">
+                          {pinCode.split("").map((digit, i) => (
+                            <div
+                              key={i}
+                              className="flex h-14 items-center justify-center rounded-2xl bg-white font-mono text-2xl font-bold tabular-nums text-[#111111]"
+                            >
+                              {digit}
+                            </div>
+                          ))}
+                        </div>
+                        <p className="text-[12px] text-[#B8B1A9]">
+                          Share this code only when you meet your helper in person.
+                        </p>
                       </div>
+                    )}
+                    <div className="flex justify-end">
                       <button
                         type="button"
-                        onClick={handleCopyPin}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                        disabled={actionBusy !== null}
+                        onClick={handleCancel}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E6E2D9] bg-white px-4 py-2 text-[12.5px] font-semibold text-[#59534E] transition-colors hover:border-[#D6360D]/40 hover:text-[#B42A08] disabled:opacity-50 dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#B8B1A9] dark:hover:border-[#D6360D]/50 dark:hover:text-[#FFA085]"
                       >
-                        <Copy className="h-3 w-3" />
-                        <span>{copiedPin ? "Copied" : "Copy"}</span>
+                        {actionBusy === "cancel" && (
+                          <UTurnSpinner size="xs" label="Cancelling request" />
+                        )}
+                        <span>
+                          {actionBusy === "cancel" ? "Cancelling…" : "Cancel Request"}
+                        </span>
                       </button>
                     </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Claimed State */}
+            {request.status === "claimed" && (
+              <div className="space-y-4">
+                {(isRequester || isHelper) && (
+                  <div className="rounded-[26px] border border-[#E6E2D9] bg-white p-6 dark:border-[#2A2420] dark:bg-[#171412]">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                        <Lock className="h-3.5 w-3.5 text-[#D6360D]" />
+                        <span>Private Meetup Note</span>
+                      </div>
+                      {request.claim_expires_at && formatRemaining(request.claim_expires_at, nowMs) ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#F5F2EB] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#59534E] tabular-nums dark:bg-[#221D1A] dark:text-[#B8B1A9]">
+                          <Clock className="h-3 w-3" />
+                          {formatRemaining(request.claim_expires_at, nowMs)}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-3 text-[14.5px] leading-relaxed text-[#0D0D0D] whitespace-pre-line dark:text-[#F8F7F3]">
+                      {meetupNote ?? "Meetup instructions unavailable."}
+                    </p>
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#EFECE4] pt-4 dark:border-[#24201C]">
+                      <p className="text-[12px] text-[#635E59] dark:text-[#A8A29C]">
+                        Claimed by{" "}
+                        {isHelper ? (
+                          <span className="font-semibold text-[#0D0D0D] dark:text-[#F8F7F3]">you</span>
+                        ) : (
+                          <Link
+                            href={getPeerProfileHref(helperName, request.helper_id)}
+                            className="font-semibold text-[#0D0D0D] underline-offset-2 hover:underline dark:text-[#F8F7F3]"
+                          >
+                            {helperName}
+                          </Link>
+                        )}
+                        . Auto-releases if unconfirmed after 4 hours.
+                      </p>
+                      <Link
+                        href={`/chat?request=${request.id}`}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] px-4 py-1.5 text-[12px] font-bold text-[#D8F944] transition-opacity hover:opacity-90 dark:bg-[#D8F944] dark:text-[#111111]"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        <span>Open Chat</span>
+                      </Link>
+                    </div>
+                  </div>
+                )}
+
+                {/* Requester Obsidian Safety Handoff Pass */}
+                {isRequester && (
+                  <div className="rounded-[26px] bg-[#111111] p-6 text-white space-y-4 shadow-[0_20px_50px_-24px_rgba(17,17,17,0.45)] dark:border dark:border-[#2A2420]">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#D8F944]">
+                          Safety Handoff Pass
+                        </p>
+                        <p className="mt-1 text-[13px] text-[#CFC9C2]">
+                          Share this PIN with {helperName} only when you meet in person.
+                        </p>
+                      </div>
+                      {pinCode && (
+                        <button
+                          type="button"
+                          onClick={handleCopyPin}
+                          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-white/18"
+                        >
+                          <Copy className="h-3 w-3" />
+                          <span>{copiedPin ? "Copied" : "Copy PIN"}</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="border-t border-dashed border-white/15" />
+
                     <div className="grid grid-cols-4 gap-2.5">
-                      {pinCode.split("").map((digit, i) => (
+                      {(pinCode ?? "----").split("").map((digit, i) => (
                         <div
                           key={i}
-                          className="flex h-14 items-center justify-center rounded-xl bg-white font-mono text-2xl font-bold tabular-nums text-[#09090B]"
+                          className="flex h-16 items-center justify-center rounded-2xl bg-white font-mono text-2xl font-bold tabular-nums text-[#111111]"
                         >
                           {digit}
                         </div>
                       ))}
                     </div>
-                    <p className="text-[11px] text-zinc-400">
-                      Share this code only when you meet your helper in person.
-                    </p>
-                  </div>
-                )}
-                <div className="flex justify-end">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={actionBusy !== null}
-                    onClick={handleCancel}
-                  >
-                    {actionBusy === "cancel" ? "Cancelling..." : "Cancel Request"}
-                  </Button>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
 
-        {/* Claimed State */}
-        {request.status === "claimed" && (
-          <div className="space-y-4">
-            {(isRequester || isHelper) && (
-              <div className="rounded-2xl border border-zinc-200 bg-zinc-50/85 p-4 dark:border-zinc-800 dark:bg-zinc-900/70">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#09090B] dark:text-zinc-100">
-                    <Lock className="h-3.5 w-3.5 text-zinc-600 dark:text-zinc-400" />
-                    <span>Private Meetup Note</span>
-                  </div>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500 tabular-nums dark:text-zinc-400">
-                    <Clock className="h-3 w-3" />
-                    {formatRemaining(request.claim_expires_at, nowMs)}
-                  </span>
-                </div>
-                <p className="mt-2 text-sm text-[#09090B] whitespace-pre-line dark:text-zinc-100">
-                  {meetupNote ?? "Meetup instructions unavailable."}
-                </p>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200/70 pt-2.5 dark:border-zinc-800">
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                    Claimed by {isHelper ? "you" : helperName}. Auto-releases if
-                    unconfirmed after 4 hours.
-                  </p>
-                  <Link
-                    href={`/chat?request=${request.id}`}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-[#09090B] transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
-                  >
-                    <MessageCircle className="h-3 w-3" />
-                    <span>Message</span>
-                  </Link>
-                </div>
-              </div>
-            )}
-
-            {/* Requester Obsidian Safety Handoff Pass */}
-            {isRequester && (
-              <div className="rounded-2xl bg-[#09090B] p-5 text-white space-y-4 shadow-[0_20px_50px_-24px_rgba(9,9,11,0.45)]">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-zinc-400">
-                      Safety Handoff Pass
-                    </p>
-                    <p className="mt-1 text-xs text-zinc-300">
-                      Share this PIN with {helperName} only when you meet in person.
-                    </p>
-                  </div>
-                  {pinCode && (
-                    <button
-                      type="button"
-                      onClick={handleCopyPin}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-white/15 transition-colors cursor-pointer"
-                    >
-                      <Copy className="h-3 w-3" />
-                      <span>{copiedPin ? "Copied" : "Copy PIN"}</span>
-                    </button>
-                  )}
-                </div>
-
-                <div className="border-t border-dashed border-white/15" />
-
-                <div className="grid grid-cols-4 gap-2.5">
-                  {(pinCode ?? "----").split("").map((digit, i) => (
-                    <div
-                      key={i}
-                      className="flex h-16 items-center justify-center rounded-xl bg-white font-mono text-2xl font-bold tabular-nums text-[#09090B]"
-                    >
-                      {digit}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <button
+                        type="button"
+                        disabled={actionBusy !== null}
+                        onClick={handleRelease}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/10 px-4 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-white/18 disabled:opacity-50"
+                      >
+                        {actionBusy === "release" && (
+                          <UTurnSpinner size="xs" label="Releasing claim" />
+                        )}
+                        <span>
+                          {actionBusy === "release" ? "Releasing…" : "Release Claim"}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={actionBusy !== null}
+                        onClick={handleCancel}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-semibold text-[#B8B1A9] transition-colors hover:text-white disabled:opacity-50"
+                      >
+                        {actionBusy === "cancel" && (
+                          <UTurnSpinner size="xs" label="Cancelling request" />
+                        )}
+                        <span>
+                          {actionBusy === "cancel" ? "Cancelling…" : "Cancel Request"}
+                        </span>
+                      </button>
                     </div>
-                  ))}
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <button
-                    type="button"
-                    disabled={actionBusy !== null}
-                    onClick={handleRelease}
-                    className="rounded-lg bg-white/10 px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-white/15 disabled:opacity-50 cursor-pointer"
-                  >
-                    {actionBusy === "release" ? "Releasing..." : "Release Claim"}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={actionBusy !== null}
-                    onClick={handleCancel}
-                    className="rounded-lg px-3.5 py-2 text-xs font-medium text-zinc-400 transition-colors hover:text-white disabled:opacity-50 cursor-pointer"
-                  >
-                    {actionBusy === "cancel" ? "Cancelling..." : "Cancel Request"}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Helper 4-Slot input-otp Safety PIN Verification */}
-            {isHelper && (
-              <form
-                onSubmit={handleVerifyPin}
-                noValidate
-                className="rounded-2xl border border-zinc-200 bg-zinc-50/75 p-5 text-center space-y-4 dark:border-zinc-800 dark:bg-zinc-900/70"
-              >
-                <div>
-                  <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#09090B] dark:text-zinc-50">
-                    <ShieldCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-                    <span>Enter Requester&apos;s 4-Digit Safety PIN</span>
                   </div>
-                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                    Ask {requesterName} for the code when you meet in person.
-                  </p>
-                </div>
-
-                <div
-                  key={pinShakeKey}
-                  className={`flex justify-center ${
-                    pinShakeKey > 0 ? "animate-shake" : ""
-                  }`}
-                >
-                  <OTPInput
-                    maxLength={4}
-                    pattern="^[0-9]*$"
-                    inputMode="numeric"
-                    disabled={actionBusy !== null}
-                    value={pinInput}
-                    onChange={(value) => setPinInput(value)}
-                    aria-label="4-digit Safety PIN"
-                    containerClassName="flex items-center gap-2.5"
-                    render={({ slots }) => (
-                      <>
-                        {slots.map((slot, idx) => (
-                          <PinSlot key={idx} {...slot} />
-                        ))}
-                      </>
-                    )}
-                  />
-                </div>
-
-                {pinFeedback && (
-                  <p className="text-xs font-medium text-amber-800 dark:text-amber-300">
-                    {pinFeedback}
-                  </p>
                 )}
 
-                <Button
-                  type="submit"
-                  disabled={actionBusy !== null || pinInput.length !== 4}
-                  className="w-full"
-                >
-                  {actionBusy === "verify"
-                    ? "Verifying..."
-                    : "Complete Handoff"}
-                </Button>
-
-                <div className="pt-1">
-                  <button
-                    type="button"
-                    disabled={actionBusy !== null}
-                    onClick={handleRelease}
-                    className="text-xs font-medium text-zinc-500 transition-colors hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-zinc-100 disabled:opacity-50 cursor-pointer"
+                {/* Helper 4-Slot input-otp Safety PIN Verification */}
+                {isHelper && (
+                  <form
+                    onSubmit={handleVerifyPin}
+                    noValidate
+                    className="rounded-[26px] border border-[#E6E2D9] bg-white p-6 text-center space-y-5 dark:border-[#2A2420] dark:bg-[#171412]"
                   >
-                    {actionBusy === "release"
-                      ? "Releasing..."
-                      : "Can't make it? Release Claim"}
-                  </button>
-                </div>
-              </form>
-            )}
+                    <div>
+                      <div className="inline-flex items-center gap-1.5 text-[15px] font-extrabold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                        <ShieldCheck className="h-4 w-4 text-[#16A34A] dark:text-[#4ADE80]" />
+                        <span>Enter Requester&apos;s 4-Digit Safety PIN</span>
+                      </div>
+                      <p className="mt-1 text-[13px] text-[#635E59] dark:text-[#A8A29C]">
+                        Ask {requesterName} for the code when you meet in person.
+                      </p>
+                    </div>
 
-            {!isRequester && !isHelper && (
-              <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-400">
-                This request is currently claimed by another classmate.
+                    <div
+                      key={pinShakeKey}
+                      className={`flex justify-center ${
+                        pinShakeKey > 0 ? "animate-shake" : ""
+                      }`}
+                    >
+                      <OTPInput
+                        maxLength={4}
+                        pattern="^[0-9]*$"
+                        inputMode="numeric"
+                        disabled={actionBusy !== null}
+                        value={pinInput}
+                        onChange={(value) => setPinInput(value)}
+                        aria-label="4-digit Safety PIN"
+                        containerClassName="flex items-center gap-2.5"
+                        render={({ slots }) => (
+                          <>
+                            {slots.map((slot, idx) => (
+                              <PinSlot key={idx} {...slot} />
+                            ))}
+                          </>
+                        )}
+                      />
+                    </div>
+
+                    {pinFeedback && (
+                      <p className="text-[12.5px] font-semibold text-[#B42A08] dark:text-[#FFA085]">
+                        {pinFeedback}
+                      </p>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={actionBusy !== null || pinInput.length !== 4}
+                      className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#D6360D] px-6 py-3 text-[13.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform,opacity] duration-150 hover:bg-[#BD2E0A] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      {actionBusy === "verify" && (
+                        <UTurnSpinner size="xs" label="Verifying PIN" />
+                      )}
+                      <span>
+                        {actionBusy === "verify"
+                          ? "Verifying…"
+                          : "Complete Handoff"}
+                      </span>
+                    </button>
+
+                    <div>
+                      <button
+                        type="button"
+                        disabled={actionBusy !== null}
+                        onClick={handleRelease}
+                        className="inline-flex cursor-pointer items-center gap-1.5 text-[12.5px] font-semibold text-[#635E59] transition-colors hover:text-[#0D0D0D] disabled:opacity-50 dark:text-[#A8A29C] dark:hover:text-[#F8F7F3]"
+                      >
+                        {actionBusy === "release" && (
+                          <UTurnSpinner size="xs" label="Releasing claim" />
+                        )}
+                        <span>
+                          {actionBusy === "release"
+                            ? "Releasing…"
+                            : "Can't make it? Release Claim"}
+                        </span>
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {!isRequester && !isHelper && (
+                  <div className="rounded-[24px] border border-[#E6E2D9] bg-[#F5F2EB] p-5 text-[13px] font-medium text-[#59534E] dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#B8B1A9]">
+                    This request is currently claimed by another classmate.
+                  </div>
+                )}
               </div>
             )}
-          </div>
-        )}
 
-        {/* Completed Summary */}
-        {request.status === "completed" && (
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 flex items-center gap-3 dark:border-emerald-900/70 dark:bg-emerald-950/40">
-            <CheckCircle2 className="h-5 w-5 text-emerald-700 shrink-0 dark:text-emerald-400" />
-            <div>
-              <p className="text-sm font-semibold text-emerald-950 dark:text-emerald-200">
-                Handoff Completed
-              </p>
-              <p className="text-xs text-emerald-900 mt-0.5 dark:text-emerald-300/90">
-                Confirmed with the 4-digit Safety PIN. Private meetup details are
-                now closed.
-              </p>
-            </div>
-          </div>
-        )}
+            {/* Completed Summary */}
+            {request.status === "completed" && (
+              <div className="flex items-center gap-3.5 rounded-[26px] border border-[#16A34A]/25 bg-[#16A34A]/10 p-5 dark:border-[#4ADE80]/30 dark:bg-[#16A34A]/15">
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-[#16A34A] dark:text-[#4ADE80]" />
+                <div>
+                  <p className="text-[14.5px] font-extrabold text-[#14532D] dark:text-[#BBF7D0]">
+                    Handoff Completed
+                  </p>
+                  <p className="mt-0.5 text-[12.5px] text-[#166534] dark:text-[#86EFAC]">
+                    Confirmed with the 4-digit Safety PIN. Private meetup details are now closed.
+                  </p>
+                </div>
+              </div>
+            )}
 
-        {/* Cancelled / Expired Summary */}
-        {(request.status === "cancelled" || isExpired) && (
-          <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 flex items-center gap-3 dark:border-zinc-800 dark:bg-zinc-900/70">
-            <XCircle className="h-5 w-5 text-zinc-500 shrink-0 dark:text-zinc-400" />
-            <div>
-              <p className="text-sm font-semibold text-[#09090B] dark:text-zinc-100">
-                {request.status === "cancelled"
-                  ? "Request Cancelled"
-                  : "Request Expired"}
-              </p>
-              <p className="text-xs text-zinc-500 mt-0.5 dark:text-zinc-400">
-                This request is no longer active on the campus feed.
-              </p>
-            </div>
-          </div>
-        )}
-      </motion.div>
+            {/* Cancelled / Expired Summary */}
+            {(request.status === "cancelled" || isExpired) && (
+              <div className="flex items-center gap-3.5 rounded-[26px] border border-[#E6E2D9] bg-[#F5F2EB] p-5 dark:border-[#2A2420] dark:bg-[#171412]">
+                <XCircle className="h-5 w-5 shrink-0 text-[#7D7873] dark:text-[#9A938C]" />
+                <div>
+                  <p className="text-[14.5px] font-extrabold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                    {request.status === "cancelled"
+                      ? "Request Cancelled"
+                      : "Request Expired"}
+                  </p>
+                  <p className="mt-0.5 text-[12.5px] text-[#635E59] dark:text-[#A8A29C]">
+                    This request is no longer active on the campus feed.
+                  </p>
+                </div>
+              </div>
+            )}
+          </motion.div>
+        </div>
+      </div>
 
       {/* Report Request Modal */}
       {reportOpen && (
@@ -918,18 +1297,18 @@ function RequestDetailContent() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="report-request-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
         >
-          <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-5 shadow-xl dark:border-zinc-800 dark:bg-[#111113]">
+          <div className="w-full max-w-md rounded-[28px] border border-[#E6E2D9] bg-white p-6 shadow-[0_28px_80px_-20px_rgba(17,17,17,0.35)] dark:border-[#2A2420] dark:bg-[#171412]">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3
                   id="report-request-title"
-                  className="text-base font-semibold tracking-[-0.02em] text-[#09090B] dark:text-zinc-50"
+                  className="text-[18px] font-extrabold tracking-[-0.025em] text-[#0D0D0D] dark:text-[#F8F7F3]"
                 >
                   Report Request
                 </h3>
-                <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                <p className="mt-1 text-[12.5px] text-[#635E59] dark:text-[#A8A29C]">
                   Flag unsafe, misleading, or inappropriate content for review.
                 </p>
               </div>
@@ -938,17 +1317,17 @@ function RequestDetailContent() {
                 disabled={actionBusy === "report"}
                 onClick={() => setReportOpen(false)}
                 aria-label="Close report modal"
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-[#09090B] dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 cursor-pointer"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#635E59] transition-colors hover:bg-[#F5F2EB] hover:text-[#0D0D0D] dark:text-[#A8A29C] dark:hover:bg-[#24201C] dark:hover:text-[#F8F7F3]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmitReport} className="mt-4 space-y-3.5">
+            <form onSubmit={handleSubmitReport} className="mt-5 space-y-4">
               <div>
                 <label
                   htmlFor="report-reason"
-                  className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                  className="block text-[12.5px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3]"
                 >
                   Reason
                 </label>
@@ -965,35 +1344,40 @@ function RequestDetailContent() {
                     if (reportError) setReportError(null);
                   }}
                   placeholder="Explain briefly why this request should be reviewed..."
-                  className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-[#09090B] placeholder:text-zinc-400 transition-colors focus:border-[#09090B] focus:outline-none focus:ring-3 focus:ring-zinc-900/10 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:ring-zinc-100/10"
+                  className="mt-1.5 w-full rounded-2xl border border-[#E6E2D9] bg-[#F8F7F3] px-3.5 py-2.5 text-[13.5px] text-[#0D0D0D] placeholder:text-[#8B857F] transition-colors focus:border-[#111111] focus:bg-white focus:outline-none dark:border-[#2A2420] dark:bg-[#0F0D0C] dark:text-[#F8F7F3] dark:placeholder:text-[#6E6761] dark:focus:border-[#D8F944]"
                 />
-                <div className="mt-1 flex items-center justify-between text-[11px] text-zinc-400">
+                <div className="mt-1.5 flex items-center justify-between text-[11.5px] text-[#7D7873] dark:text-[#9A938C]">
                   <span>{reportError ? "" : "3 to 500 characters"}</span>
                   <span className="tabular-nums">{reportReason.length}/500</span>
                 </div>
                 {reportError && (
-                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                  <p className="mt-1 text-[12px] font-semibold text-[#B42A08] dark:text-[#FFA085]">
                     {reportError}
                   </p>
                 )}
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-1">
-                <Button
-                  variant="outline"
-                  size="sm"
+                <button
+                  type="button"
                   disabled={actionBusy === "report"}
                   onClick={() => setReportOpen(false)}
+                  className="cursor-pointer rounded-full border border-[#E6E2D9] bg-white px-4 py-2 text-[12.5px] font-semibold text-[#59534E] transition-colors hover:border-[#111111] hover:text-[#0D0D0D] disabled:opacity-50 dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#B8B1A9] dark:hover:border-[#F8F7F3] dark:hover:text-[#F8F7F3]"
                 >
                   Cancel
-                </Button>
-                <Button
+                </button>
+                <button
                   type="submit"
-                  size="sm"
                   disabled={actionBusy === "report"}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#D6360D] px-5 py-2 text-[12.5px] font-semibold text-white shadow-[0_10px_22px_-12px_rgba(214,54,13,0.6)] transition-[background-color,opacity] hover:bg-[#BD2E0A] disabled:opacity-50"
                 >
-                  {actionBusy === "report" ? "Submitting..." : "Submit Report"}
-                </Button>
+                  {actionBusy === "report" && (
+                    <UTurnSpinner size="xs" label="Submitting report" />
+                  )}
+                  <span>
+                    {actionBusy === "report" ? "Submitting…" : "Submit Report"}
+                  </span>
+                </button>
               </div>
             </form>
           </div>
@@ -1007,10 +1391,9 @@ export default function RequestDetailPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[var(--background)] flex items-center justify-center px-4">
-          <div className="text-sm text-zinc-500 dark:text-zinc-400">
-            Loading request...
-          </div>
+        <div className="min-h-screen bg-[#F8F7F3] flex flex-col items-center justify-center gap-3 px-4 text-sm font-medium text-[#59534E] dark:bg-[#0F0D0C] dark:text-[#B8B1A9]">
+          <UTurnSpinner size="lg" label="Loading request" />
+          <span>Loading request...</span>
         </div>
       }
     >
