@@ -293,6 +293,11 @@ export default function ChatPage() {
       }
     );
     setRequests(mapped);
+    setSelectedRequestId((prev) => {
+      if (prev !== null) return prev;
+      const firstActive = mapped.find((r) => r.status === "claimed");
+      return firstActive ? firstActive.id : null;
+    });
     return mapped;
   }, []);
 

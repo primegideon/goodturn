@@ -357,6 +357,111 @@ export default function FeedPage() {
     };
   }, []);
 
+  // If a deep-linked ?focus=<id> request isn't in the newest paged rows, fetch it directly
+  useEffect(() => {
+    if (!liveUserId || !selectedId) return;
+    if (items.some((item) => item.id === selectedId)) return;
+
+    let active = true;
+    const targetId = selectedId;
+    const userId = liveUserId;
+
+    async function fetchFocusedRequest() {
+      const backend = getBackendClient();
+      const { data, error } = await backend
+        .from("requests")
+        .select(
+          "id, school_id, requester_id, helper_id, title, description, rough_location, urgency, status, expires_at, created_at, claimed_at, claim_expires_at, completed_at, profiles!requests_requester_id_fkey(full_name), helper:profiles!requests_helper_id_fkey(full_name)"
+        )
+        .eq("id", targetId)
+        .neq("status", "cancelled")
+        .maybeSingle();
+
+      if (!active || error || !data) return;
+      const r = data as FeedDbRow;
+      let pinCode = "";
+      let meetupNote = "";
+
+      if (
+        r.requester_id === userId &&
+        (r.status === "open" || r.status === "claimed")
+      ) {
+        const { data: pinData } = await backend
+          .from("request_pins")
+          .select("pin_code")
+          .eq("request_id", r.id)
+          .maybeSingle();
+        pinCode = (pinData as { pin_code?: string } | null)?.pin_code ?? "";
+      }
+
+      if (
+        r.status === "claimed" &&
+        (r.requester_id === userId || r.helper_id === userId)
+      ) {
+        const { data: noteData } = await backend
+          .from("request_handoff_details")
+          .select("meetup_note")
+          .eq("request_id", r.id)
+          .maybeSingle();
+        meetupNote =
+          (noteData as { meetup_note?: string } | null)?.meetup_note ?? "";
+      }
+
+      if (!active) return;
+      const requesterName = readJoinedName(r.profiles, "Classmate");
+      const status =
+        r.status === "completed"
+          ? "completed"
+          : r.status === "claimed"
+            ? "claimed"
+            : "open";
+      const fetched: PreviewRequestItem = {
+        id: r.id,
+        title: r.title,
+        descriptionHtml: r.description,
+        roughLocation: r.rough_location,
+        meetupNote,
+        urgency: r.urgency,
+        status,
+        requesterName,
+        initials: getInitials(requesterName),
+        avatarTone:
+          r.urgency === "urgent"
+            ? "bg-rose-600 text-white"
+            : r.urgency === "today"
+              ? "bg-amber-600 text-white"
+              : "bg-zinc-900 text-white",
+        actionVerb:
+          status === "completed"
+            ? "completed a handoff for"
+            : status === "claimed"
+              ? "had a peer claim"
+              : "posted a request for",
+        isOwn: r.requester_id === userId,
+        requesterId: r.requester_id,
+        helperId: r.helper_id ?? undefined,
+        claimedBy:
+          r.helper_id === userId
+            ? "You"
+            : r.helper_id
+              ? readJoinedName(r.helper, "Classmate")
+              : null,
+        pinCode,
+        createdAt: r.created_at,
+        expiresAt: r.expires_at,
+      };
+
+      setItems((prev) =>
+        prev.some((item) => item.id === fetched.id) ? prev : [...prev, fetched]
+      );
+    }
+
+    void fetchFocusedRequest();
+    return () => {
+      active = false;
+    };
+  }, [liveUserId, selectedId, items]);
+
   // Close open preview or handoffs modal on Escape
   useEffect(() => {
     if (!selectedId && !handoffsModalOpen) return;
