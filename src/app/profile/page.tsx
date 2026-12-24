@@ -472,29 +472,14 @@ export default function ProfilePage() {
           sessionData?.session as { token?: string } | undefined
         )?.token;
 
-        const { data: rpcData, error } = await backend.rpc("delete_my_account");
-        if (error) {
-          setDeleteError(
-            getFriendlyErrorMessage(error, "Could not delete your account.")
-          );
-          return;
-        }
-        const result = rpcData as { ok?: boolean; error?: string } | null;
-        if (!result?.ok) {
-          setDeleteError(
-            getFriendlyErrorMessage(
-              result?.error,
-              "Could not delete your account."
-            )
-          );
+        if (!sessionToken) {
+          setDeleteError("Your session expired. Please sign in again.");
           return;
         }
 
         const deleteRes = await fetch("/api/account/delete", {
           method: "POST",
-          headers: sessionToken
-            ? { Authorization: `Bearer ${sessionToken}` }
-            : undefined,
+          headers: { Authorization: `Bearer ${sessionToken}` },
         });
         if (!deleteRes.ok) {
           const body = (await deleteRes.json().catch(() => null)) as {
@@ -503,7 +488,7 @@ export default function ProfilePage() {
           setDeleteError(
             getFriendlyErrorMessage(
               body?.error,
-              "Your data was cleared, but we could not remove your sign-in account."
+              "Could not delete your account."
             )
           );
           return;

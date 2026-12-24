@@ -42,10 +42,12 @@ export async function ensureProfileExists(
   if (profile) return { created: false };
 
   try {
-    const { error } = await backend.rpc("complete_onboarding", {
+    const { data, error } = await backend.rpc("complete_onboarding", {
       p_full_name: deriveDisplayName(user),
     });
-    return { created: !error };
+    if (error) return { created: false };
+    const result = data as { ok?: boolean } | null;
+    return { created: result?.ok === true };
   } catch {
     // Non-blocking: subsequent visits retry cleanly if backend onboarding is unavailable
     return { created: false };

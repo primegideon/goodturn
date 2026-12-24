@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createClient } from "@aws-amplifygen3/backend-client-js";
 import { createServerAdmin } from "@aws-amplifygen3/auth-js/server";
 
 export async function POST(request: Request) {
@@ -22,34 +23,45 @@ export async function POST(request: Request) {
     );
   }
 
+  const bearerToken = authHeader.replace(/^Bearer\s+/i, "").trim();
+
   try {
-    // Verify the caller's session directly against the Amplify Auth backend.
-    const sessionHeaders: Record<string, string> = {
-      "x-amplify-publishable-key": publishableKey,
-    };
-    if (authHeader) sessionHeaders.authorization = authHeader;
-    if (cookieHeader) sessionHeaders.cookie = cookieHeader;
+    let verifiedUserId: string | undefined;
 
-    const sessionRes = await fetch(`${backendUrl}/auth/get-session`, {
-      method: "GET",
-      headers: sessionHeaders,
-      cache: "no-store",
-    });
+    if (bearerToken) {
+      const userClient = createClient(backendUrl, publishableKey, {
+        webTokenProvider: async () => bearerToken,
+      });
 
-    if (!sessionRes.ok) {
+      // Verify caller identity via get_public_profile/session or cleanup RPC using the caller's token.
+      const { data: sessionData, error: sessionErr } =
+        await userClient.auth.getSession();
+      if (!sessionErr && sessionData?.session?.user?.id) {
+        verifiedUserId = sessionData.session.user.id;
+      }
+
+      // Run public.* cleanup on the server before deleting the auth user.
+      const { data: cleanupData, error: cleanupErr } =
+        await userClient.rpc("delete_my_account");
+      if (cleanupErr) {
+        return NextResponse.json(
+          { ok: false, error: "Could not clean up your account data." },
+          { status: 401 }
+        );
+      }
+      const cleanupResult = cleanupData as { ok?: boolean; error?: string } | null;
+      if (!cleanupResult?.ok) {
+        return NextResponse.json(
+          { ok: false, error: cleanupResult?.error || "Not authenticated." },
+          { status: 401 }
+        );
+      }
+    } else {
       return NextResponse.json(
         { ok: false, error: "Not authenticated." },
         { status: 401 }
       );
     }
-
-    const sessionBody = (await sessionRes.json()) as {
-      user?: { id?: string };
-      session?: { userId?: string };
-    } | null;
-
-    const verifiedUserId =
-      sessionBody?.user?.id?.trim() || sessionBody?.session?.userId?.trim();
 
     if (!verifiedUserId) {
       return NextResponse.json(
