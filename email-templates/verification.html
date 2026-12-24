@@ -1,21 +1,82 @@
-{{!subject: Verify your {{appName}} email}}
+{{!subject: You're one tap away — verify your {{appName}} email}}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light" />
-    <meta name="supported-color-schemes" content="light" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="supported-color-schemes" content="light dark" />
     <title>Verify your {{appName}} email</title>
+    <style type="text/css">
+      :root {
+        color-scheme: light dark;
+        supported-color-schemes: light dark;
+      }
+      .dark-only {
+        display: none !important;
+        max-height: 0 !important;
+        overflow: hidden !important;
+        mso-hide: all !important;
+      }
+      @media (prefers-color-scheme: dark) {
+        .email-bg {
+          background-color: #11100f !important;
+        }
+        .email-card {
+          background-color: #1c1917 !important;
+          border-color: #2c2723 !important;
+        }
+        .email-wordmark {
+          filter: invert(1) brightness(1.18) !important;
+        }
+        .email-title {
+          color: #f8f7f3 !important;
+        }
+        .email-copy {
+          color: #b8b1a9 !important;
+        }
+        .email-footer {
+          color: #7d7873 !important;
+        }
+        .email-footer-link {
+          color: #a8a29c !important;
+        }
+        .light-only {
+          display: none !important;
+          max-height: 0 !important;
+          overflow: hidden !important;
+          mso-hide: all !important;
+        }
+        .dark-only {
+          display: block !important;
+          max-height: none !important;
+          overflow: visible !important;
+        }
+      }
+      [data-ogsc] .email-bg {
+        background-color: #11100f !important;
+      }
+      [data-ogsc] .email-card {
+        background-color: #1c1917 !important;
+        border-color: #2c2723 !important;
+      }
+      [data-ogsc] .email-title {
+        color: #f8f7f3 !important;
+      }
+      [data-ogsc] .email-copy {
+        color: #b8b1a9 !important;
+      }
+    </style>
   </head>
   <body
+    class="email-bg"
     style="
       margin: 0;
       padding: 0;
-      background-color: #f6f5f1;
+      background-color: #f6f4ef;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
         Helvetica, Arial, sans-serif;
-      color: #171412;
+      color: #111111;
       -webkit-font-smoothing: antialiased;
     "
   >
@@ -29,7 +90,7 @@
         mso-hide: all;
       "
     >
-      We&rsquo;re all set to get you signed up on {{appName}}. Confirm your email address below.
+      We&rsquo;re all set to get you in the loop on {{appName}}. One tap and you&rsquo;re in.
     </div>
 
     <table
@@ -37,7 +98,8 @@
       width="100%"
       cellpadding="0"
       cellspacing="0"
-      style="background-color: #f6f5f1; padding: 48px 16px 56px"
+      class="email-bg"
+      style="background-color: #f6f4ef; padding: 48px 16px 56px"
     >
       <tr>
         <td align="center">
@@ -48,78 +110,117 @@
             cellspacing="0"
             style="max-width: 540px"
           >
-            <!-- Centered wordmark -->
+            <!-- Centered styled GoodTurn wordmark -->
             <tr>
               <td align="center" style="padding: 0 0 28px 0">
-                <img
-                  src="https://goodturn.amplify.app/assets/brand/goodturn-wordmark.png"
-                  alt="{{appName}}"
-                  height="26"
-                  style="
-                    display: block;
-                    height: 26px;
-                    width: auto;
-                    border: 0;
-                  "
-                />
+                <a
+                  href="https://goodturn.amplify.app"
+                  style="text-decoration: none"
+                >
+                  <img
+                    src="https://goodturn.amplify.app/assets/brand/goodturn-wordmark.png"
+                    alt="{{appName}}"
+                    height="26"
+                    class="email-wordmark"
+                    style="
+                      display: block;
+                      height: 26px;
+                      width: auto;
+                      border: 0;
+                    "
+                  />
+                </a>
               </td>
             </tr>
 
-            <!-- Clean white card -->
+            <!-- Main Card -->
             <tr>
               <td
                 align="center"
+                class="email-card"
                 style="
                   background-color: #ffffff;
-                  border: 1px solid #eceae4;
-                  border-radius: 16px;
-                  padding: 36px 32px 48px;
+                  border: 1px solid #ece8df;
+                  border-radius: 20px;
+                  padding: 36px 28px 46px;
                 "
               >
-                <!-- 3D editorial illustration -->
-                <img
-                  src="https://goodturn.amplify.app/assets/email/verify-hero.jpg"
-                  alt="Student ready to join GoodTurn"
-                  width="320"
-                  style="
-                    display: block;
-                    width: 100%;
-                    max-width: 320px;
-                    height: auto;
-                    border: 0;
-                    margin: 0 auto 24px;
-                  "
-                />
+                <!-- Light Mode Flat-Lay Hero -->
+                <a
+                  href="{{confirmationUrl}}"
+                  style="text-decoration: none; display: block"
+                >
+                  <img
+                    src="https://goodturn.amplify.app/assets/email/verify-flatlay-light.jpg"
+                    alt="GoodTurn campus essentials — USB-C cable, iced matcha, carabiner, Good Karma +50 sticker"
+                    width="360"
+                    class="light-only"
+                    style="
+                      display: block;
+                      width: 100%;
+                      max-width: 360px;
+                      height: auto;
+                      border: 0;
+                      margin: 0 auto 24px;
+                    "
+                  />
+                </a>
+
+                <!-- Dark Mode Flat-Lay Hero -->
+                <!--[if !mso]><!-->
+                <div class="dark-only" style="display: none; max-height: 0; overflow: hidden">
+                  <a
+                    href="{{confirmationUrl}}"
+                    style="text-decoration: none; display: block"
+                  >
+                    <img
+                      src="https://goodturn.amplify.app/assets/email/verify-flatlay-dark.jpg"
+                      alt="GoodTurn campus essentials — USB-C cable, iced matcha, carabiner, Good Karma +50 sticker"
+                      width="360"
+                      style="
+                        display: block;
+                        width: 100%;
+                        max-width: 360px;
+                        height: auto;
+                        border: 0;
+                        margin: 0 auto 24px;
+                      "
+                    />
+                  </a>
+                </div>
+                <!--<![endif]-->
 
                 <!-- Headline -->
                 <h1
+                  class="email-title"
                   style="
-                    margin: 0 0 14px 0;
-                    font-size: 24px;
-                    line-height: 1.25;
-                    font-weight: 700;
-                    letter-spacing: -0.02em;
-                    color: #171412;
+                    margin: 0 0 12px 0;
+                    font-size: 26px;
+                    line-height: 1.2;
+                    font-weight: 800;
+                    letter-spacing: -0.025em;
+                    color: #111111;
                   "
                 >
-                  You&rsquo;re one click away!
+                  You&rsquo;re one tap away.
                 </h1>
 
-                <!-- Two crisp lines -->
+                <!-- Two punchy lines -->
                 <p
+                  class="email-copy"
                   style="
                     margin: 0 0 30px 0;
                     font-size: 15.5px;
-                    line-height: 1.6;
+                    line-height: 1.55;
                     color: #59534e;
                     max-width: 360px;
                   "
                 >
-                  We&rsquo;re all set to get you signed up.<br />
-                  Just confirm your email address below:
+                  We&rsquo;re all set to get you in the loop.<br />
+                  Confirm your email and jump right in:
                 </p>
 
-                <!-- Single clean button -->
+                <!-- Single crisp CTA button -->
                 <table role="presentation" cellpadding="0" cellspacing="0">
                   <tr>
                     <td
@@ -135,13 +236,14 @@
                           display: inline-block;
                           padding: 14px 36px;
                           font-size: 15px;
-                          font-weight: 600;
+                          font-weight: 700;
+                          letter-spacing: -0.01em;
                           color: #ffffff;
                           text-decoration: none;
                           border-radius: 10px;
                         "
                       >
-                        Yes, count me in!
+                        Count me in
                       </a>
                     </td>
                   </tr>
@@ -149,27 +251,28 @@
               </td>
             </tr>
 
-            <!-- Quiet centered footer -->
+            <!-- Quiet Footer -->
             <tr>
               <td
                 align="center"
+                class="email-footer"
                 style="
                   padding: 28px 16px 0;
                   font-size: 12.5px;
                   line-height: 1.7;
-                  color: #9a938c;
+                  color: #8f8880;
                 "
               >
                 <p style="margin: 0">Copyright &copy; 2026 {{appName}}</p>
-                <p style="margin: 0">Campus peer help, verified.</p>
-                <p style="margin: 14px 0 0; font-size: 11.5px; color: #aba59e">
-                  If you didn&rsquo;t request this, ignore this email or paste
+                <p style="margin: 0">Built for real campus loops.</p>
+                <p style="margin: 14px 0 0; font-size: 11.5px">
+                  Didn&rsquo;t sign up? You can ignore this email &mdash; or
                   <a
                     href="{{confirmationUrl}}"
-                    style="color: #8c857e; text-decoration: underline"
-                    >this link</a
-                  >
-                  into your browser to verify.
+                    class="email-footer-link"
+                    style="color: #7d7873; text-decoration: underline"
+                    >verify with this link</a
+                  >.
                 </p>
               </td>
             </tr>
