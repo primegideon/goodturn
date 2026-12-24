@@ -37,6 +37,7 @@ import { LegalModal } from "@/components/LegalModal";
 import { ThemeMode, useTheme } from "@/components/ThemeProvider";
 import { UTurnSpinner } from "@/components/UTurnSpinner";
 import { VerifiedCheckmark } from "@/components/VerifiedBadge";
+import { ensureProfileExists } from "@/lib/ensure-profile";
 import { LegalDocKey } from "@/lib/legal-content";
 import {
   DEFAULT_STREAK_STATE,
@@ -334,6 +335,8 @@ export function AppShell({
         if (active && user && user.emailVerified !== false) {
           markSignedIn();
           setAuthState("allowed");
+          await ensureProfileExists(backend, user);
+          if (!active) return;
           const { data: profileData } = await backend
             .from("profiles")
             .select("user_id, school_id, full_name")

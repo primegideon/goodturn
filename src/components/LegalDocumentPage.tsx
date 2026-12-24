@@ -129,31 +129,31 @@ function LegalHeaderInner({ docKey }: { docKey: LegalDocKey }) {
 
   return (
     <header className="sticky top-0 z-20 border-b border-[#E6D5BD]/90 bg-[#FFF4E4]/90 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-[780px] items-center justify-between gap-4 px-5 sm:px-8">
+      <div className="mx-auto flex h-14 max-w-[780px] items-center justify-between gap-3 px-4 sm:gap-4 sm:px-8">
         <Link
           href="/"
           aria-label="GoodTurn home"
-          className="inline-flex items-center transition-opacity hover:opacity-80"
+          className="inline-flex shrink-0 items-center transition-opacity hover:opacity-80"
         >
           <img
             src="/assets/brand/goodturn-wordmark.png"
             alt="GoodTurn"
-            className="h-[20px] w-auto object-contain"
+            className="h-[19px] w-auto object-contain sm:h-[20px]"
           />
         </Link>
 
-        <div className="flex items-center gap-4 text-[13px] font-semibold">
+        <div className="flex shrink-0 items-center gap-3 text-[12.5px] font-semibold sm:gap-4 sm:text-[13px]">
           <Link
             href={preservedOtherHref}
-            className="text-[#59534E] transition-colors hover:text-[#0D0D0D]"
+            className="whitespace-nowrap text-[#59534E] transition-colors hover:text-[#0D0D0D]"
           >
             {otherDoc.title}
           </Link>
           <Link
             href={backHref}
-            className="inline-flex items-center gap-1 rounded-full bg-[#D6360D] px-3.5 py-1.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#BD2E0A]"
+            className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[#D6360D] px-3 py-1 text-[11.5px] font-semibold text-white transition-colors hover:bg-[#BD2E0A] sm:px-3.5 sm:py-1.5 sm:text-[12.5px]"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
+            <ArrowLeft className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
             <span>{backLabel}</span>
           </Link>
         </div>

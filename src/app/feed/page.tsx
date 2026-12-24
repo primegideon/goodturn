@@ -276,7 +276,7 @@ export default function FeedPage() {
 
     const onFocus = () => {
       if (active && activeUserId) {
-        void loadLiveFeed(activeUserId);
+        void loadLiveFeed(activeUserId, { includeHousekeeping: true });
       }
     };
 
@@ -302,7 +302,7 @@ export default function FeedPage() {
               activeUserId &&
               document.visibilityState === "visible"
             ) {
-              void loadLiveFeed(activeUserId);
+              void loadLiveFeed(activeUserId, { includeHousekeeping: true });
             }
           }, 15_000);
           window.addEventListener("focus", onFocus);
@@ -758,15 +758,38 @@ export default function FeedPage() {
                   Nothing brewing
                 </h2>
                 <p className="mt-1.5 max-w-[310px] text-[14px] leading-relaxed text-[#59534E] dark:text-[#B8B1A9]">
-                  Nobody needs a charger right now. Suspiciously peaceful.
+                  {urgencyFilter
+                    ? "No matching requests in this filter right now."
+                    : "Nobody needs a charger right now. Suspiciously peaceful."}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setUrgencyFilter(null)}
-                  className="mt-6 cursor-pointer rounded-full bg-[#D6360D] px-6 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.97]"
-                >
-                  Show all requests
-                </button>
+                {urgencyFilter && (
+                  <button
+                    type="button"
+                    onClick={() => setUrgencyFilter(null)}
+                    className="mt-6 cursor-pointer rounded-full bg-[#D6360D] px-6 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.97]"
+                  >
+                    Show all requests
+                  </button>
+                )}
+                {hasMoreLive && (
+                  <button
+                    type="button"
+                    disabled={loadingMore}
+                    onClick={async () => {
+                      if (!liveUserId) return;
+                      setLoadingMore(true);
+                      try {
+                        liveLimitRef.current += 20;
+                        await loadLiveFeed(liveUserId);
+                      } finally {
+                        setLoadingMore(false);
+                      }
+                    }}
+                    className="mt-3 cursor-pointer rounded-full border border-[#E6E2D9] bg-white px-5 py-2 text-[13px] font-semibold text-[#0D0D0D] transition-colors hover:bg-[#F3F0E9] disabled:opacity-60 dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#F8F7F3] dark:hover:bg-[#221D1A]"
+                  >
+                    {loadingMore ? "Loading…" : "Load more requests"}
+                  </button>
+                )}
               </motion.div>
             ) : (
               <div className="space-y-8">

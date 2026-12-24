@@ -569,7 +569,12 @@ function AuthCardContent() {
           toast.error(cfData.error || "Security check failed. Try again.");
           return;
         }
+        // Turnstile tokens are single-use; clear and reset so retries get a fresh token.
+        setTurnstileToken(null);
+        setTurnstileResetKey((k) => k + 1);
       } catch {
+        setTurnstileToken(null);
+        setTurnstileResetKey((k) => k + 1);
         toast.error("Could not verify security check. Please retry.");
         return;
       }

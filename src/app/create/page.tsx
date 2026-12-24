@@ -148,9 +148,14 @@ export default function CreateRequestPage() {
     DEFAULT_PREVIEW_REQUESTS
   );
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [nowMs] = useState<number | undefined>(() =>
+  const [nowMs, setNowMs] = useState<number | undefined>(() =>
     typeof window !== "undefined" ? Date.now() : undefined
   );
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const [composerOpen, setComposerOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);

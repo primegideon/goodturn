@@ -21,16 +21,16 @@ export default function HomePage() {
             />
           </Link>
 
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
             <Link
               href="/about"
-              className="inline-flex h-[40px] items-center justify-center rounded-full border border-black/[0.1] bg-white px-5 text-[14.5px] font-medium text-[#111111] transition-[background-color,transform] duration-150 hover:bg-neutral-50 active:scale-[0.97] sm:h-[44px] sm:px-6 sm:text-[15px]"
+              className="inline-flex h-[36px] items-center justify-center rounded-full border border-black/[0.1] bg-white px-4 text-[13.5px] font-medium text-[#111111] transition-[background-color,transform] duration-150 hover:bg-neutral-50 active:scale-[0.97] sm:h-[44px] sm:px-6 sm:text-[15px]"
             >
               About
             </Link>
             <Link
               href="/auth"
-              className="inline-flex h-[40px] items-center justify-center rounded-full bg-[#FF9D2E] px-5 text-[14.5px] font-medium text-[#111111] transition-[background-color,transform] duration-150 hover:bg-[#F5901E] active:scale-[0.97] sm:h-[44px] sm:px-6 sm:text-[15px]"
+              className="inline-flex h-[36px] items-center justify-center rounded-full bg-[#FF9D2E] px-4 text-[13.5px] font-medium text-[#111111] transition-[background-color,transform] duration-150 hover:bg-[#F5901E] active:scale-[0.97] sm:h-[44px] sm:px-6 sm:text-[15px]"
             >
               Login
             </Link>

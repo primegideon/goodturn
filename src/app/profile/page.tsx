@@ -842,6 +842,15 @@ export default function ProfilePage() {
                               </span>
                             </Link>
                           )}
+                        {selectedRequest.isOwn &&
+                          selectedRequest.status === "claimed" && (
+                            <Link
+                              href={`/requests/${selectedRequest.id}`}
+                              className="inline-flex h-10 flex-1 items-center justify-center rounded-full bg-[#D6360D] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#BD2E0A]"
+                            >
+                              View PIN & details
+                            </Link>
+                          )}
                         {selectedRequest.isOwn && selectedRequest.status === "open" && (
                           <Link
                             href={`/create?focus=${selectedRequest.id}`}

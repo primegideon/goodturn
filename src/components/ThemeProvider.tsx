@@ -72,7 +72,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     applyTheme(mode);
-  }, [mode]);
+  }, [mode, resolved]);
 
   function setMode(next: ThemeMode) {
     window.localStorage.setItem(STORAGE_KEY, next);

@@ -449,26 +449,21 @@ export default function ChatPage() {
     return messages.filter((m) => m.requestId === activeThread.id);
   }, [activeThread, messages]);
 
-  // Fetch & gently poll active thread messages when connected to live backend
+  // Fetch & gently poll active thread messages and thread status when connected to live backend
   useEffect(() => {
-    if (!liveUserId || !activeThread) return;
+    if (!liveUserId) return;
     let active = true;
-    const reqId = activeThread.id;
-    const isActiveThread = activeThread.status === "claimed";
+    const reqId = activeThread?.id ?? null;
 
     const refresh = () => {
       if (!active) return;
-      void loadLiveMessages(liveUserId, reqId);
+      void loadLiveThreads(liveUserId);
+      if (reqId !== null) {
+        void loadLiveMessages(liveUserId, reqId);
+      }
     };
 
     const initialTimer = window.setTimeout(refresh, 0);
-    if (!isActiveThread) {
-      return () => {
-        active = false;
-        window.clearTimeout(initialTimer);
-      };
-    }
-
     const pollId = window.setInterval(() => {
       if (active && document.visibilityState === "visible") {
         refresh();
@@ -484,7 +479,7 @@ export default function ChatPage() {
       window.clearInterval(pollId);
       window.removeEventListener("focus", onFocus);
     };
-  }, [liveUserId, activeThread, loadLiveMessages]);
+  }, [liveUserId, activeThread?.id, loadLiveMessages, loadLiveThreads]);
 
   // Reset unsent draft & stop recording whenever switching threads
   const [prevThreadKey, setPrevThreadKey] = useState<string | null>(null);
