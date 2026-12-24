@@ -30,6 +30,7 @@ import {
   clearPendingOnboardingTour,
   hasPendingOnboardingTour,
   markOnboardingTourCompleted,
+  markOnboardingTourPending,
 } from "@/lib/onboarding-tour";
 import { getBackendClient } from "@/lib/backend";
 import { GoodTurnBrand } from "@/components/GoodTurnBrand";
@@ -322,7 +323,7 @@ export function AppShell({
             hasLiveBackend: true,
             sessionMarker: marker,
             hasUser: Boolean(user),
-            emailVerified: user?.emailVerified !== false,
+            emailVerified: user?.emailVerified === true,
           });
           if (!decision.allow && decision.redirectTo) {
             if (!user) markSignedOut();
@@ -332,11 +333,15 @@ export function AppShell({
           }
         }
 
-        if (active && user && user.emailVerified !== false) {
+        if (active && user && user.emailVerified === true) {
           markSignedIn();
           setAuthState("allowed");
-          await ensureProfileExists(backend, user);
+          const { created } = await ensureProfileExists(backend, user);
           if (!active) return;
+          if (created) {
+            markOnboardingTourPending();
+            setTourOpen(true);
+          }
           const { data: profileData } = await backend
             .from("profiles")
             .select("user_id, school_id, full_name")
@@ -519,7 +524,7 @@ export function AppShell({
           hasLiveBackend: true,
           sessionMarker: getSessionMarker(),
           hasUser: Boolean(user),
-          emailVerified: user?.emailVerified !== false,
+          emailVerified: user?.emailVerified === true,
         });
         if (!decision.allow && decision.redirectTo) {
           if (!user) markSignedOut();

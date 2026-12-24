@@ -30,8 +30,8 @@ function deriveDisplayName(user: BackendUserLike): string {
 export async function ensureProfileExists(
   backend: ReturnType<typeof getBackendClient>,
   user: BackendUserLike
-): Promise<void> {
-  if (!user.id || user.emailVerified === false) return;
+): Promise<{ created: boolean }> {
+  if (!user.id || user.emailVerified !== true) return { created: false };
 
   const { data: profile } = await backend
     .from("profiles")
@@ -39,13 +39,15 @@ export async function ensureProfileExists(
     .eq("user_id", user.id)
     .maybeSingle();
 
-  if (profile) return;
+  if (profile) return { created: false };
 
   try {
-    await backend.rpc("complete_onboarding", {
+    const { error } = await backend.rpc("complete_onboarding", {
       p_full_name: deriveDisplayName(user),
     });
+    return { created: !error };
   } catch {
     // Non-blocking: subsequent visits retry cleanly if backend onboarding is unavailable
+    return { created: false };
   }
 }

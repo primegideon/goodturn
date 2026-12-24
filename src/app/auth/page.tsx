@@ -310,7 +310,7 @@ function AuthCardContent() {
           hasLiveBackend: true,
           sessionMarker: marker,
           hasUser: Boolean(user),
-          emailVerified: user?.emailVerified !== false,
+          emailVerified: user?.emailVerified === true,
           nextParam: urlNextParam,
         });
 
@@ -324,7 +324,10 @@ function AuthCardContent() {
 
         if (!decision.allow && decision.redirectTo && user) {
           setRedirectingAway(true);
-          await ensureProfileExists(backend, user);
+          const { created } = await ensureProfileExists(backend, user);
+          if (created) {
+            markOnboardingTourPending();
+          }
           markSignedIn();
           if (!active) return;
           window.location.replace(decision.redirectTo);
@@ -466,12 +469,15 @@ function AuthCardContent() {
     userEmail?: string | null
   ) {
     const backend = getBackendClient();
-    await ensureProfileExists(backend, {
+    const { created } = await ensureProfileExists(backend, {
       id: userId,
       name: fallbackName,
       email: userEmail,
       emailVerified: true,
     });
+    if (created) {
+      markOnboardingTourPending();
+    }
     markSignedIn();
     setRedirectingAway(true);
     window.location.replace(safeNextPath);
