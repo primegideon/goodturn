@@ -467,6 +467,11 @@ export default function ProfilePage() {
     try {
       if (hasLiveBackend()) {
         const backend = getBackendClient();
+        const { data: sessionData } = await backend.auth.getSession();
+        const sessionToken = (
+          sessionData?.session as { token?: string } | undefined
+        )?.token;
+
         const { data: rpcData, error } = await backend.rpc("delete_my_account");
         if (error) {
           setDeleteError(
@@ -484,6 +489,26 @@ export default function ProfilePage() {
           );
           return;
         }
+
+        const deleteRes = await fetch("/api/account/delete", {
+          method: "POST",
+          headers: sessionToken
+            ? { Authorization: `Bearer ${sessionToken}` }
+            : undefined,
+        });
+        if (!deleteRes.ok) {
+          const body = (await deleteRes.json().catch(() => null)) as {
+            error?: string;
+          } | null;
+          setDeleteError(
+            getFriendlyErrorMessage(
+              body?.error,
+              "Your data was cleared, but we could not remove your sign-in account."
+            )
+          );
+          return;
+        }
+
         try {
           await backend.auth.signOut();
         } catch {
