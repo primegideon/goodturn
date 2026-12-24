@@ -776,7 +776,7 @@ function AuthCardContent() {
       const backend = getBackendClient();
       const { data } = await backend.auth.getSession();
       const user = data?.session?.user;
-      if (user && user.emailVerified !== false) {
+      if (user && user.emailVerified === true) {
         markOnboardingTourPending();
         await routeAfterSignIn(
           user.id,

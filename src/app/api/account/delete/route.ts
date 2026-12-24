@@ -1,6 +1,10 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { createClient } from "@aws-amplifygen3/backend-client-js";
-import { createServerAdmin } from "@aws-amplifygen3/auth-js/server";
+import {
+  createServerAdmin,
+  createServerAuth,
+} from "@aws-amplifygen3/auth-js/server";
 
 export async function POST(request: Request) {
   const backendUrl = process.env.AMPLIFY_BACKEND_URL?.trim().replace(/\/+$/, "");
@@ -13,60 +17,59 @@ export async function POST(request: Request) {
     );
   }
 
-  const authHeader = request.headers.get("authorization") ?? "";
-  const cookieHeader = request.headers.get("cookie") ?? "";
-
-  if (!authHeader && !cookieHeader) {
-    return NextResponse.json(
-      { ok: false, error: "Not authenticated." },
-      { status: 401 }
-    );
-  }
-
-  const bearerToken = authHeader.replace(/^Bearer\s+/i, "").trim();
-
   try {
-    let verifiedUserId: string | undefined;
+    const authHeader = request.headers.get("authorization") ?? "";
+    const bearerJwt = authHeader.replace(/^Bearer\s+/i, "").trim();
 
-    if (bearerToken) {
-      const userClient = createClient(backendUrl, publishableKey, {
-        webTokenProvider: async () => bearerToken,
-      });
+    const serverAuth = createServerAuth({
+      baseUrl: `${backendUrl}/auth`,
+      publishableKey,
+      cookies: await cookies(),
+    });
 
-      // Verify caller identity via get_public_profile/session or cleanup RPC using the caller's token.
-      const { data: sessionData, error: sessionErr } =
-        await userClient.auth.getSession();
-      if (!sessionErr && sessionData?.session?.user?.id) {
-        verifiedUserId = sessionData.session.user.id;
-      }
+    const { data: sessionData, error: sessionErr } =
+      await serverAuth.getSession();
 
-      // Run public.* cleanup on the server before deleting the auth user.
-      const { data: cleanupData, error: cleanupErr } =
-        await userClient.rpc("delete_my_account");
-      if (cleanupErr) {
-        return NextResponse.json(
-          { ok: false, error: "Could not clean up your account data." },
-          { status: 401 }
-        );
-      }
-      const cleanupResult = cleanupData as { ok?: boolean; error?: string } | null;
-      if (!cleanupResult?.ok) {
-        return NextResponse.json(
-          { ok: false, error: cleanupResult?.error || "Not authenticated." },
-          { status: 401 }
-        );
-      }
-    } else {
+    const verifiedUserId =
+      !sessionErr && sessionData?.session?.user?.id
+        ? sessionData.session.user.id
+        : undefined;
+
+    const accessToken =
+      bearerJwt ||
+      (
+        sessionData?.session as
+          | { access_token?: string }
+          | undefined
+      )?.access_token;
+
+    if (!verifiedUserId || !accessToken) {
       return NextResponse.json(
-        { ok: false, error: "Not authenticated." },
+        { ok: false, error: "Your session expired. Please sign in again." },
         { status: 401 }
       );
     }
 
-    if (!verifiedUserId) {
+    // Run public.* cleanup on the server as the verified user before deleting auth."user".
+    const userClient = createClient(backendUrl, publishableKey, {
+      webTokenProvider: async () => accessToken,
+    });
+    const { data: cleanupData, error: cleanupErr } =
+      await userClient.rpc("delete_my_account");
+    if (cleanupErr) {
       return NextResponse.json(
-        { ok: false, error: "Not authenticated." },
-        { status: 401 }
+        { ok: false, error: "Could not clean up your account data." },
+        { status: 500 }
+      );
+    }
+    const cleanupResult = cleanupData as { ok?: boolean; error?: string } | null;
+    if (!cleanupResult?.ok) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: cleanupResult?.error || "Could not clean up your account data.",
+        },
+        { status: 400 }
       );
     }
 

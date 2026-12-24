@@ -52,12 +52,12 @@ export function LandingSessionRedirect() {
           hasLiveBackend: true,
           sessionMarker: marker,
           hasUser: Boolean(user),
-          emailVerified: user?.emailVerified !== false,
+          emailVerified: user?.emailVerified === true,
         });
 
         if (!decision.allow && decision.redirectTo) {
           setRedirecting(true);
-          if (user && user.emailVerified !== false) {
+          if (user && user.emailVerified === true) {
             await ensureProfileExists(backend, user);
             markSignedIn();
           }

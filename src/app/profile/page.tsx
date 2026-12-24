@@ -468,18 +468,16 @@ export default function ProfilePage() {
       if (hasLiveBackend()) {
         const backend = getBackendClient();
         const { data: sessionData } = await backend.auth.getSession();
-        const sessionToken = (
-          sessionData?.session as { token?: string } | undefined
-        )?.token;
-
-        if (!sessionToken) {
-          setDeleteError("Your session expired. Please sign in again.");
-          return;
-        }
+        const accessToken = (
+          sessionData?.session as { access_token?: string } | undefined
+        )?.access_token;
 
         const deleteRes = await fetch("/api/account/delete", {
           method: "POST",
-          headers: { Authorization: `Bearer ${sessionToken}` },
+          credentials: "same-origin",
+          headers: accessToken
+            ? { Authorization: `Bearer ${accessToken}` }
+            : undefined,
         });
         if (!deleteRes.ok) {
           const body = (await deleteRes.json().catch(() => null)) as {
