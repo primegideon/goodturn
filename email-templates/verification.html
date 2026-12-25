@@ -17,6 +17,8 @@
         max-height: 0 !important;
         overflow: hidden !important;
         mso-hide: all !important;
+        line-height: 0 !important;
+        font-size: 0 !important;
       }
       @media (prefers-color-scheme: dark) {
         .email-bg {
@@ -24,10 +26,12 @@
         }
         .email-card {
           background-color: #1c1917 !important;
-          border-color: #2c2723 !important;
+          border-color: #2e2925 !important;
         }
-        .email-wordmark {
-          filter: invert(1) brightness(1.18) !important;
+        .email-wordmark-wrap {
+          background-color: #f8f7f3 !important;
+          padding: 8px 18px !important;
+          border-radius: 999px !important;
         }
         .email-title {
           color: #f8f7f3 !important;
@@ -36,29 +40,38 @@
           color: #b8b1a9 !important;
         }
         .email-footer {
-          color: #7d7873 !important;
+          color: #8c857e !important;
         }
         .email-footer-link {
-          color: #a8a29c !important;
+          color: #c2bbb3 !important;
         }
         .light-only {
           display: none !important;
           max-height: 0 !important;
           overflow: hidden !important;
           mso-hide: all !important;
+          line-height: 0 !important;
+          font-size: 0 !important;
         }
         .dark-only {
           display: block !important;
           max-height: none !important;
           overflow: visible !important;
+          line-height: normal !important;
+          font-size: inherit !important;
         }
       }
-      [data-ogsc] .email-bg {
+      [data-ogsb] .email-bg {
         background-color: #11100f !important;
       }
-      [data-ogsc] .email-card {
+      [data-ogsb] .email-card {
         background-color: #1c1917 !important;
-        border-color: #2c2723 !important;
+        border-color: #2e2925 !important;
+      }
+      [data-ogsb] .email-wordmark-wrap {
+        background-color: #f8f7f3 !important;
+        padding: 8px 18px !important;
+        border-radius: 999px !important;
       }
       [data-ogsc] .email-title {
         color: #f8f7f3 !important;
@@ -66,10 +79,14 @@
       [data-ogsc] .email-copy {
         color: #b8b1a9 !important;
       }
+      [data-ogsc] .email-footer {
+        color: #8c857e !important;
+      }
     </style>
   </head>
   <body
     class="email-bg"
+    bgcolor="#f6f4ef"
     style="
       margin: 0;
       padding: 0;
@@ -98,6 +115,7 @@
       width="100%"
       cellpadding="0"
       cellspacing="0"
+      bgcolor="#f6f4ef"
       class="email-bg"
       style="background-color: #f6f4ef; padding: 48px 16px 56px"
     >
@@ -110,25 +128,29 @@
             cellspacing="0"
             style="max-width: 540px"
           >
-            <!-- Centered styled GoodTurn wordmark -->
+            <!-- Centered styled GoodTurn wordmark (pill keeps it crisp in dark mode across every client) -->
             <tr>
               <td align="center" style="padding: 0 0 28px 0">
                 <a
                   href="https://goodturncampus.me"
-                  style="text-decoration: none"
+                  style="text-decoration: none; display: inline-block"
                 >
-                  <img
-                    src="https://goodturncampus.me/assets/brand/goodturn-wordmark.png"
-                    alt="{{appName}}"
-                    height="26"
-                    class="email-wordmark"
-                    style="
-                      display: block;
-                      height: 26px;
-                      width: auto;
-                      border: 0;
-                    "
-                  />
+                  <span
+                    class="email-wordmark-wrap"
+                    style="display: inline-block"
+                  >
+                    <img
+                      src="https://goodturncampus.me/assets/brand/goodturn-wordmark.png"
+                      alt="{{appName}}"
+                      height="24"
+                      style="
+                        display: block;
+                        height: 24px;
+                        width: auto;
+                        border: 0;
+                      "
+                    />
+                  </span>
                 </a>
               </td>
             </tr>
@@ -137,6 +159,7 @@
             <tr>
               <td
                 align="center"
+                bgcolor="#ffffff"
                 class="email-card"
                 style="
                   background-color: #ffffff;
@@ -146,36 +169,14 @@
                 "
               >
                 <!-- Light Mode Flat-Lay Hero -->
-                <a
-                  href="{{confirmationUrl}}"
-                  style="text-decoration: none; display: block"
-                >
-                  <img
-                    src="https://goodturncampus.me/assets/email/verify-flatlay-light.jpg"
-                    alt="GoodTurn campus essentials — USB-C cable, iced matcha, carabiner, Good Karma +50 sticker"
-                    width="360"
-                    class="light-only"
-                    style="
-                      display: block;
-                      width: 100%;
-                      max-width: 360px;
-                      height: auto;
-                      border: 0;
-                      margin: 0 auto 24px;
-                    "
-                  />
-                </a>
-
-                <!-- Dark Mode Flat-Lay Hero -->
-                <!--[if !mso]><!-->
-                <div class="dark-only" style="display: none; max-height: 0; overflow: hidden">
+                <div class="light-only">
                   <a
                     href="{{confirmationUrl}}"
                     style="text-decoration: none; display: block"
                   >
                     <img
-                      src="https://goodturncampus.me/assets/email/verify-flatlay-dark.jpg"
-                      alt="GoodTurn campus essentials — USB-C cable, iced matcha, carabiner, Good Karma +50 sticker"
+                      src="https://goodturncampus.me/assets/email/verify-flatlay-light.jpg"
+                      alt="GoodTurn campus essentials"
                       width="360"
                       style="
                         display: block;
@@ -183,6 +184,40 @@
                         max-width: 360px;
                         height: auto;
                         border: 0;
+                        border-radius: 12px;
+                        margin: 0 auto 24px;
+                      "
+                    />
+                  </a>
+                </div>
+
+                <!-- Dark Mode Flat-Lay Hero -->
+                <!--[if !mso]><!-->
+                <div
+                  class="dark-only"
+                  style="
+                    display: none;
+                    max-height: 0;
+                    overflow: hidden;
+                    line-height: 0;
+                    font-size: 0;
+                  "
+                >
+                  <a
+                    href="{{confirmationUrl}}"
+                    style="text-decoration: none; display: block"
+                  >
+                    <img
+                      src="https://goodturncampus.me/assets/email/verify-flatlay-dark.jpg"
+                      alt="GoodTurn campus essentials"
+                      width="360"
+                      style="
+                        display: block;
+                        width: 100%;
+                        max-width: 360px;
+                        height: auto;
+                        border: 0;
+                        border-radius: 12px;
                         margin: 0 auto 24px;
                       "
                     />
@@ -225,6 +260,7 @@
                   <tr>
                     <td
                       align="center"
+                      bgcolor="#d6360d"
                       style="
                         background-color: #d6360d;
                         border-radius: 10px;
@@ -243,7 +279,7 @@
                           border-radius: 10px;
                         "
                       >
-                        Yes, count me in!
+                        Yes, count me in! 
                       </a>
                     </td>
                   </tr>
