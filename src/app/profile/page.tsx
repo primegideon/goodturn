@@ -20,7 +20,6 @@ import { CampusBadgeGrid } from "@/components/CampusBadgeGrid";
 import { VerifiedCheckmark } from "@/components/VerifiedBadge";
 import { EmptyProfileArtwork } from "@/components/EmptyStateArtwork";
 import { ProfileSkeleton } from "@/components/Skeletons";
-import { UTurnSpinner } from "@/components/UTurnSpinner";
 import { evaluateCampusBadges } from "@/lib/badges";
 import { getBackendClient } from "@/lib/backend";
 import { getFriendlyErrorMessage } from "@/lib/errors";
@@ -560,23 +559,13 @@ export default function ProfilePage() {
                     <Pencil className="h-3.5 w-3.5" />
                     <span>Edit profile</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDeleteConfirmText("");
-                      setDeleteError(null);
-                      setDeleteOpen(true);
-                    }}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-red-200/80 bg-red-50/70 px-3.5 text-[12px] font-semibold text-red-700 transition-colors hover:bg-red-100 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-400 dark:hover:bg-red-950/60 cursor-pointer"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    <span>Delete account</span>
-                  </button>
                 </div>
               </div>
 
               <p className="mt-1 text-[14px] font-medium text-[#635E59] dark:text-[#A8A29C]">
-                @{profile.handle} · {profile.schoolName}{profile.isSandbox ? " · Sandbox campus" : ""}
+                {profile.handle.trim() ? `@${profile.handle.trim()} · ` : ""}
+                {profile.schoolName}
+                {profile.isSandbox ? " · Sandbox campus" : ""}
               </p>
 
               {/* Clean Unboxed Stats Row */}
@@ -710,6 +699,32 @@ export default function ProfilePage() {
               })}
             </div>
           )}
+
+          {/* Danger Zone moved away from main profile actions to prevent accidental clicks */}
+          <section className="mt-10 rounded-[24px] border border-red-200/70 bg-red-50/35 p-5 sm:p-6 dark:border-red-900/40 dark:bg-red-950/15">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-[14.5px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                  Delete account
+                </h2>
+                <p className="mt-1 text-[12.5px] leading-relaxed text-[#635E59] dark:text-[#A8A29C]">
+                  Permanently remove your profile, posted requests, and active handoffs.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setDeleteConfirmText("");
+                  setDeleteError(null);
+                  setDeleteOpen(true);
+                }}
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-[12.5px] font-semibold text-red-700 transition-colors hover:bg-red-100 dark:border-red-900/60 dark:bg-[#171412] dark:text-red-400 dark:hover:bg-red-950/60 cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Delete account</span>
+              </button>
+            </div>
+          </section>
               </motion.div>
 
               {/* In-page Preview Drawer: centered modal on phones/tablets, sticky side drawer on desktop */}
@@ -1006,10 +1021,7 @@ export default function ProfilePage() {
                     disabled={savingProfile}
                     className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#D6360D] px-5 text-[13px] font-bold text-white transition-colors hover:bg-[#BD2E0A] disabled:opacity-70 cursor-pointer"
                   >
-                    {savingProfile && (
-                      <UTurnSpinner size="xs" label="Saving profile" />
-                    )}
-                    <span>{savingProfile ? "Saving…" : "Save"}</span>
+                    <span>{savingProfile ? "Saved…" : "Save"}</span>
                   </button>
                 </div>
               </form>
@@ -1087,7 +1099,7 @@ export default function ProfilePage() {
                       if (deleteError) setDeleteError(null);
                     }}
                     placeholder="DELETE"
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#E6E2D9] bg-[#F8F7F3] px-3 text-[14px] font-mono text-[#0D0D0D] focus:border-red-500 focus:bg-white focus:outline-none dark:border-[#2A2420] dark:bg-[#211D1A] dark:text-[#F8F7F3]"
+                    className="mt-1.5 h-10 w-full rounded-xl border border-[#E6E2D9] bg-[#F8F7F3] px-3 text-[14px] font-mono text-[#0D0D0D] focus:border-red-500 focus:bg-white focus:outline-none dark:border-[#2A2420] dark:bg-[#211D1A] dark:text-[#F8F7F3] dark:focus:bg-[#26211D]"
                   />
                 </div>
 
@@ -1117,10 +1129,7 @@ export default function ProfilePage() {
                     }
                     className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-red-600 px-5 text-[13px] font-bold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                   >
-                    {deletingAccount && (
-                      <UTurnSpinner size="xs" label="Deleting account" />
-                    )}
-                    <span>{deletingAccount ? "Deleting…" : "Delete permanently"}</span>
+                    <span>{deletingAccount ? "Deleted…" : "Delete permanently"}</span>
                   </button>
                 </div>
               </form>

@@ -988,11 +988,8 @@ function RequestDetailContent() {
                       disabled={actionBusy !== null}
                       className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#D6360D] px-6 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform,opacity] duration-150 hover:bg-[#BD2E0A] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-55"
                     >
-                      {actionBusy === "claim" && (
-                        <UTurnSpinner size="xs" label="Claiming request" />
-                      )}
                       <span>
-                        {actionBusy === "claim" ? "Claiming…" : "Claim Request"}
+                        {actionBusy === "claim" ? "Claimed…" : "Claim Request"}
                       </span>
                     </button>
                   </div>
@@ -1038,11 +1035,8 @@ function RequestDetailContent() {
                         onClick={handleCancel}
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E6E2D9] bg-white px-4 py-2 text-[12.5px] font-semibold text-[#59534E] transition-colors hover:border-[#D6360D]/40 hover:text-[#B42A08] disabled:opacity-50 dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#B8B1A9] dark:hover:border-[#D6360D]/50 dark:hover:text-[#FFA085]"
                       >
-                        {actionBusy === "cancel" && (
-                          <UTurnSpinner size="xs" label="Cancelling request" />
-                        )}
                         <span>
-                          {actionBusy === "cancel" ? "Cancelling…" : "Cancel Request"}
+                          {actionBusy === "cancel" ? "Cancelled…" : "Cancel Request"}
                         </span>
                       </button>
                     </div>
@@ -1141,11 +1135,8 @@ function RequestDetailContent() {
                         onClick={handleRelease}
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/10 px-4 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-white/18 disabled:opacity-50"
                       >
-                        {actionBusy === "release" && (
-                          <UTurnSpinner size="xs" label="Releasing claim" />
-                        )}
                         <span>
-                          {actionBusy === "release" ? "Releasing…" : "Release Claim"}
+                          {actionBusy === "release" ? "Released…" : "Release Claim"}
                         </span>
                       </button>
                       <button
@@ -1154,11 +1145,8 @@ function RequestDetailContent() {
                         onClick={handleCancel}
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-semibold text-[#B8B1A9] transition-colors hover:text-white disabled:opacity-50"
                       >
-                        {actionBusy === "cancel" && (
-                          <UTurnSpinner size="xs" label="Cancelling request" />
-                        )}
                         <span>
-                          {actionBusy === "cancel" ? "Cancelling…" : "Cancel Request"}
+                          {actionBusy === "cancel" ? "Cancelled…" : "Cancel Request"}
                         </span>
                       </button>
                     </div>
@@ -1218,12 +1206,9 @@ function RequestDetailContent() {
                       disabled={actionBusy !== null || pinInput.length !== 4}
                       className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#D6360D] px-6 py-3 text-[13.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform,opacity] duration-150 hover:bg-[#BD2E0A] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
                     >
-                      {actionBusy === "verify" && (
-                        <UTurnSpinner size="xs" label="Verifying PIN" />
-                      )}
                       <span>
                         {actionBusy === "verify"
-                          ? "Verifying…"
+                          ? "Verified…"
                           : "Complete Handoff"}
                       </span>
                     </button>
@@ -1235,12 +1220,9 @@ function RequestDetailContent() {
                         onClick={handleRelease}
                         className="inline-flex cursor-pointer items-center gap-1.5 text-[12.5px] font-semibold text-[#635E59] transition-colors hover:text-[#0D0D0D] disabled:opacity-50 dark:text-[#A8A29C] dark:hover:text-[#F8F7F3]"
                       >
-                        {actionBusy === "release" && (
-                          <UTurnSpinner size="xs" label="Releasing claim" />
-                        )}
                         <span>
                           {actionBusy === "release"
-                            ? "Releasing…"
+                            ? "Released…"
                             : "Can't make it? Release Claim"}
                         </span>
                       </button>
@@ -1371,11 +1353,8 @@ function RequestDetailContent() {
                   disabled={actionBusy === "report"}
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#D6360D] px-5 py-2 text-[12.5px] font-semibold text-white shadow-[0_10px_22px_-12px_rgba(214,54,13,0.6)] transition-[background-color,opacity] hover:bg-[#BD2E0A] disabled:opacity-50"
                 >
-                  {actionBusy === "report" && (
-                    <UTurnSpinner size="xs" label="Submitting report" />
-                  )}
                   <span>
-                    {actionBusy === "report" ? "Submitting…" : "Submit Report"}
+                    {actionBusy === "report" ? "Submitted…" : "Submit Report"}
                   </span>
                 </button>
               </div>

@@ -24,6 +24,18 @@ export function LandingSessionRedirect() {
   useEffect(() => {
     let active = true;
 
+    const params = new URLSearchParams(window.location.search);
+    const errCode = (params.get("error") ?? "").toUpperCase();
+    const errDesc = (params.get("error_description") ?? "").toLowerCase();
+    if (
+      errCode === "TOKEN_EXPIRED" ||
+      errCode === "INVALID_TOKEN" ||
+      errDesc.includes("expired")
+    ) {
+      window.location.replace("/expired");
+      return;
+    }
+
     async function checkSession() {
       const marker = getSessionMarker();
       if (!hasLiveBackend()) {

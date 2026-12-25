@@ -268,6 +268,16 @@ function AuthCardContent() {
     const oauthError = searchParams.get("error");
     const oauthErrorDesc = searchParams.get("error_description");
     if (!oauthError && !oauthErrorDesc) return;
+    const errCode = (oauthError ?? "").toUpperCase();
+    const errDesc = (oauthErrorDesc ?? "").toLowerCase();
+    if (
+      errCode === "TOKEN_EXPIRED" ||
+      errCode === "INVALID_TOKEN" ||
+      errDesc.includes("expired")
+    ) {
+      window.location.replace("/expired");
+      return;
+    }
     toast.error(
       getFriendlyAuthError(oauthError ?? undefined, oauthErrorDesc ?? undefined)
     );
@@ -885,14 +895,10 @@ function AuthCardContent() {
                         : "border-[#111111] bg-white text-[#111111] hover:bg-[#F3F1EC] active:scale-[0.985] cursor-pointer disabled:opacity-65"
                     }`}
                   >
-                    {googleLoading ? (
-                      <UTurnSpinner size="sm" label="Connecting to Google" />
-                    ) : (
-                      <GoogleGlyph />
-                    )}
+                    {!googleLoading && <GoogleGlyph />}
                     <span>
                       {googleLoading
-                        ? "Connecting to Google..."
+                        ? "Connecting…"
                         : isSignUp
                           ? "Sign up with Google"
                           : "Continue with Google"}
@@ -1088,17 +1094,11 @@ function AuthCardContent() {
                           : "bg-[#D6360D] text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] hover:bg-[#BD2E0A] active:scale-[0.98] disabled:opacity-70 cursor-pointer"
                       }`}
                     >
-                      {submitting && (
-                        <UTurnSpinner
-                          size="sm"
-                          label={isSignUp ? "Creating account" : "Signing in"}
-                        />
-                      )}
                       <span>
                         {submitting
                           ? isSignUp
-                            ? "Creating account..."
-                            : "Signing in..."
+                            ? "Claimed…"
+                            : "Rolling in…"
                           : isSignUp
                             ? "Claim my spot"
                             : "Let's roll"}
@@ -1197,12 +1197,9 @@ function AuthCardContent() {
                     onClick={handleVerifyCheck}
                     className="mt-7 flex h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#D6360D] px-6 text-[15px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.98] disabled:opacity-70 cursor-pointer"
                   >
-                    {verifyAction === "check" && (
-                      <UTurnSpinner size="sm" label="Checking verification" />
-                    )}
                     <span>
                       {verifyAction === "check"
-                        ? "Checking..."
+                        ? "Checked…"
                         : "I've verified my email"}
                     </span>
                     {verifyAction !== "check" && <ArrowRight className="h-4 w-4" />}
@@ -1231,11 +1228,8 @@ function AuthCardContent() {
                         onClick={handleResendVerification}
                         className="inline-flex items-center gap-1.5 font-semibold text-[#111111] underline underline-offset-2 hover:text-[#D6360D] disabled:opacity-50 cursor-pointer"
                       >
-                        {verifyAction === "resend" && (
-                          <UTurnSpinner size="xs" label="Resending link" />
-                        )}
                         <span>
-                          {verifyAction === "resend" ? "Sending..." : "Resend link"}
+                          {verifyAction === "resend" ? "Sent…" : "Resend link"}
                         </span>
                       </button>
                     )}

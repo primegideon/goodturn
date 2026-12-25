@@ -129,7 +129,7 @@ function LegalHeaderInner({ docKey }: { docKey: LegalDocKey }) {
 
   return (
     <header className="sticky top-0 z-20 border-b border-[#E6D5BD]/90 bg-[#FFF4E4]/90 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-[780px] items-center justify-between gap-3 px-4 sm:gap-4 sm:px-8">
+      <div className="mx-auto flex h-14 max-w-[780px] items-center justify-between gap-2 px-4 sm:gap-4 sm:px-8">
         <Link
           href="/"
           aria-label="GoodTurn home"
@@ -138,22 +138,22 @@ function LegalHeaderInner({ docKey }: { docKey: LegalDocKey }) {
           <img
             src="/assets/brand/goodturn-wordmark.png"
             alt="GoodTurn"
-            className="h-[19px] w-auto object-contain sm:h-[20px]"
+            className="h-[18px] w-auto object-contain sm:h-[20px]"
           />
         </Link>
 
-        <div className="flex shrink-0 items-center gap-3 text-[12.5px] font-semibold sm:gap-4 sm:text-[13px]">
+        <div className="flex min-w-0 shrink-0 items-center gap-2.5 text-[12px] font-semibold sm:gap-4 sm:text-[13px]">
           <Link
             href={preservedOtherHref}
-            className="whitespace-nowrap text-[#59534E] transition-colors hover:text-[#0D0D0D]"
+            className="hidden whitespace-nowrap text-[#59534E] transition-colors hover:text-[#0D0D0D] sm:inline"
           >
             {otherDoc.title}
           </Link>
           <Link
             href={backHref}
-            className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[#D6360D] px-3 py-1 text-[11.5px] font-semibold text-white transition-colors hover:bg-[#BD2E0A] sm:px-3.5 sm:py-1.5 sm:text-[12.5px]"
+            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#D6360D] px-3 text-[12px] font-semibold text-white transition-colors hover:bg-[#BD2E0A] sm:h-9 sm:px-3.5 sm:text-[12.5px]"
           >
-            <ArrowLeft className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
             <span>{backLabel}</span>
           </Link>
         </div>

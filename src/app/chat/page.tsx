@@ -24,7 +24,6 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { EmptyChatsArtwork } from "@/components/EmptyStateArtwork";
 import { ChatSkeleton } from "@/components/Skeletons";
-import { UTurnSpinner } from "@/components/UTurnSpinner";
 import { getBackendClient } from "@/lib/backend";
 import { getFriendlyErrorMessage } from "@/lib/errors";
 import { getPeerProfileHref } from "@/lib/peer-profiles";
@@ -519,8 +518,17 @@ export default function ChatPage() {
     };
   }, []);
 
+  const prevScrollThreadRef = useRef<number | null>(null);
   useEffect(() => {
-    scrollEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const threadId = activeThread?.id ?? null;
+    if (!threadId || threadMessages.length === 0) return;
+    const isInitialForThread = prevScrollThreadRef.current !== threadId;
+    prevScrollThreadRef.current = threadId;
+    const behavior: ScrollBehavior = isInitialForThread ? "auto" : "smooth";
+    const raf = window.requestAnimationFrame(() => {
+      scrollEndRef.current?.scrollIntoView({ behavior, block: "end" });
+    });
+    return () => window.cancelAnimationFrame(raf);
   }, [threadMessages.length, activeThread?.id]);
 
   useEffect(() => {
@@ -914,19 +922,19 @@ export default function ChatPage() {
 
             {/* Closed detail back button */}
             {tab === "closed" && viewingClosedDetail && activeThread && (
-              <div className="flex w-full items-center justify-between pt-1">
+              <div className="flex w-full flex-col gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between">
                 <button
                   type="button"
                   onClick={() => {
                     setViewingClosedDetail(false);
                     setSelectedRequestId(null);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E6E2D9] bg-white px-3 py-1 text-[12.5px] font-semibold text-[#0D0D0D] transition-colors hover:bg-[#F5F2EB] dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#F8F7F3] dark:hover:bg-[#211D1A] cursor-pointer"
+                  className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#E6E2D9] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0D0D0D] transition-colors hover:bg-[#F5F2EB] dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#F8F7F3] dark:hover:bg-[#211D1A] cursor-pointer"
                 >
-                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
                   <span>Back to closed</span>
                 </button>
-                <div className="flex items-center gap-2 truncate max-w-[300px] text-[12.5px] font-medium text-[#7A736B] dark:text-[#A8A29C]">
+                <div className="flex min-w-0 items-center gap-1.5 text-[12px] font-medium text-[#7A736B] dark:text-[#A8A29C] sm:max-w-[320px]">
                   <Link
                     href={getPeerProfileHref(
                       partnerName,
@@ -934,11 +942,11 @@ export default function ChatPage() {
                         ? activeThread.helperId
                         : activeThread.requesterId
                     )}
-                    className="font-semibold text-[#0D0D0D] underline-offset-2 hover:underline dark:text-[#F8F7F3]"
+                    className="shrink-0 font-semibold text-[#0D0D0D] underline-offset-2 hover:underline dark:text-[#F8F7F3]"
                   >
                     {partnerName}
                   </Link>
-                  <span>·</span>
+                  <span aria-hidden="true">·</span>
                   <span className="truncate">{activeThread.title}</span>
                 </div>
               </div>
@@ -946,16 +954,16 @@ export default function ChatPage() {
 
             {/* Honest security notice & quick partner profile link for active thread */}
             {activeThread && (tab === "active" || viewingClosedDetail) && (
-              <div className="flex flex-wrap items-center justify-center gap-2 text-[11.5px] text-[#635E59] dark:text-[#A8A29C]">
-                <span className="inline-flex items-center gap-1">
-                  <Lock className="h-3.5 w-3.5 text-[#59534E] dark:text-[#A8A29C]" />
+              <div className="flex w-full flex-col items-center gap-1.5 rounded-2xl border border-[#EAE6DD] bg-[#FAF9F5] px-3.5 py-2 text-center text-[11.5px] leading-snug text-[#635E59] dark:border-[#241F1C] dark:bg-[#171412] dark:text-[#A8A29C] sm:w-auto sm:flex-row sm:rounded-full sm:py-1.5">
+                <span className="inline-flex items-center gap-1.5">
+                  <Lock className="h-3 w-3 shrink-0 text-[#59534E] dark:text-[#A8A29C]" />
                   <span>
                     {liveUserId
-                      ? "Encrypted in transit (TLS) · Participant-only access (not E2EE)"
-                      : "Stored locally on this device during preview · Sign in on live backend for sync"}
+                      ? "Encrypted in transit · Participant-only"
+                      : "Stored locally during preview"}
                   </span>
                 </span>
-                <span aria-hidden="true">·</span>
+                <span className="hidden sm:inline" aria-hidden="true">·</span>
                 <Link
                   href={getPeerProfileHref(
                     partnerName,
@@ -963,9 +971,9 @@ export default function ChatPage() {
                       ? activeThread.helperId
                       : activeThread.requesterId
                   )}
-                  className="font-semibold text-[#0D0D0D] underline-offset-2 hover:underline dark:text-[#F8F7F3]"
+                  className="font-semibold text-[#0D0D0D] underline underline-offset-2 hover:text-[#D6360D] dark:text-[#F8F7F3] dark:hover:text-[#D8F944]"
                 >
-                  View {partnerName.split(" ")[0]}’s profile
+                  View {partnerName.split(" ")[0]}&rsquo;s profile
                 </Link>
               </div>
             )}
@@ -1002,6 +1010,9 @@ export default function ChatPage() {
                         onClick={() => {
                           setSelectedRequestId(t.id);
                           setViewingClosedDetail(true);
+                          if (liveUserId) {
+                            void loadLiveMessages(liveUserId, t.id);
+                          }
                         }}
                         className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-[#FAF8F4] dark:hover:bg-[#1E1A17] cursor-pointer"
                       >
@@ -1253,12 +1264,10 @@ export default function ChatPage() {
                               aria-label="Send voice note"
                               className="flex h-8 items-center gap-1.5 rounded-full bg-[#D6360D] px-3.5 text-[12px] font-bold text-white transition-transform hover:bg-[#BD2E0A] active:scale-95 disabled:opacity-70 cursor-pointer"
                             >
-                              {sendingAudio ? (
-                                <UTurnSpinner size="xs" label="Sending voice note" />
-                              ) : (
+                              {!sendingAudio && (
                                 <Square className="h-3 w-3 fill-current" />
                               )}
-                              <span>{sendingAudio ? "Sending…" : "Send"}</span>
+                              <span>{sendingAudio ? "Sent…" : "Send"}</span>
                             </button>
                           </div>
                         </motion.div>
@@ -1320,7 +1329,7 @@ export default function ChatPage() {
                               }`}
                             >
                               {sending ? (
-                                <UTurnSpinner size="xs" label="Sending message" />
+                                <span className="text-[12px] font-bold">...</span>
                               ) : editingMessage ? (
                                 <>
                                   <Check className="h-3.5 w-3.5" strokeWidth={2.5} />

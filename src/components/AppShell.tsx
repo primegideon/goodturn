@@ -240,11 +240,7 @@ function MoreMenuContent({
           onClick={onSignOut}
           className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#DC2626] transition-colors hover:bg-[#DC2626]/10 disabled:opacity-60 dark:text-[#F87171] dark:hover:bg-[#F87171]/10 cursor-pointer"
         >
-          {signingOut ? (
-            <UTurnSpinner size="xs" label="Signing out" />
-          ) : (
-            <LogOut className="h-3.5 w-3.5" />
-          )}
+          {!signingOut && <LogOut className="h-3.5 w-3.5" />}
           <span>{signingOut ? "Signing out…" : "Sign out"}</span>
         </button>
       </div>
@@ -458,7 +454,108 @@ export function AppShell({
                 })
             );
           }
-          if (active) setNotifications([]);
+          const readKey = "goodturn_read_notifs_v1";
+          const loadReadIds = (): Set<string> => {
+            try {
+              const raw = window.localStorage.getItem(readKey);
+              const parsed = raw ? (JSON.parse(raw) as string[]) : [];
+              return new Set(Array.isArray(parsed) ? parsed : []);
+            } catch {
+              return new Set();
+            }
+          };
+
+          const buildLiveNotifications = async () => {
+            const readIds = loadReadIds();
+            const liveItems: PreviewNotification[] = [];
+
+            const { data: myReqs } = await backend
+              .from("requests")
+              .select("id, requester_id, helper_id, title, status, claimed_at, created_at")
+              .or(`requester_id.eq.${user.id},helper_id.eq.${user.id}`)
+              .neq("status", "cancelled")
+              .order("created_at", { ascending: false })
+              .limit(20);
+
+            const reqList = (myReqs as
+              | {
+                  id: number;
+                  requester_id: string;
+                  helper_id: string | null;
+                  title: string;
+                  status: string;
+                  claimed_at: string | null;
+                  created_at: string;
+                }[]
+              | null) ?? [];
+
+            const reqTitleById = new Map<number, string>();
+            for (const r of reqList) {
+              reqTitleById.set(r.id, r.title);
+              if (r.requester_id === user.id && r.status === "claimed") {
+                const nid = `claim-${r.id}`;
+                liveItems.push({
+                  id: nid,
+                  title: "Request claimed",
+                  body: `A classmate claimed "${r.title}". Share your Safety PIN when you meet.`,
+                  createdAt: r.claimed_at || r.created_at,
+                  read: readIds.has(nid),
+                  href: `/requests/${r.id}`,
+                });
+              }
+            }
+
+            const participantIds = reqList
+              .filter((r) => r.status === "claimed" || r.status === "completed")
+              .map((r) => r.id);
+
+            if (participantIds.length > 0) {
+              const { data: msgRows } = await backend
+                .from("messages")
+                .select("id, request_id, sender_id, body, created_at")
+                .in("request_id", participantIds)
+                .neq("sender_id", user.id)
+                .order("created_at", { ascending: false })
+                .limit(10);
+
+              for (const m of (msgRows as
+                | {
+                    id: string;
+                    request_id: number;
+                    sender_id: string | null;
+                    body: string;
+                    created_at: string;
+                  }[]
+                | null) ?? []) {
+                const nid = `msg-${m.id}`;
+                const title = reqTitleById.get(m.request_id) || "Campus handoff";
+                liveItems.push({
+                  id: nid,
+                  title: `New message · ${title}`,
+                  body: m.body.slice(0, 120),
+                  createdAt: m.created_at,
+                  read: readIds.has(nid),
+                  href: `/chat?request=${m.request_id}`,
+                });
+              }
+            }
+
+            liveItems.sort(
+              (a, b) =>
+                new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            );
+            if (active) {
+              setNotifications(liveItems.slice(0, 15));
+            }
+          };
+
+          await buildLiveNotifications();
+          const notifPoll = window.setInterval(() => {
+            if (active && document.visibilityState === "visible") {
+              void buildLiveNotifications();
+            }
+          }, 15_000);
+          unsubPreview = () => window.clearInterval(notifPoll);
           return;
         }
       } catch {
@@ -647,10 +744,23 @@ export function AppShell({
       .slice(0, 8);
   }, [requests, searchQuery, nowMs]);
 
+  function persistReadIds(ids: string[]) {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = window.localStorage.getItem("goodturn_read_notifs_v1");
+      const existing = raw ? (JSON.parse(raw) as string[]) : [];
+      const merged = Array.from(new Set([...(Array.isArray(existing) ? existing : []), ...ids])).slice(-100);
+      window.localStorage.setItem("goodturn_read_notifs_v1", JSON.stringify(merged));
+    } catch {
+      // Ignore storage quota issues
+    }
+  }
+
   function markAllRead() {
     const next = notifications.map((n) => ({ ...n, read: true }));
     setNotifications(next);
-    saveNotifications(next);
+    persistReadIds(next.map((n) => n.id));
+    if (!hasLiveBackend()) saveNotifications(next);
   }
 
   function handleNotifClick(notif: PreviewNotification) {
@@ -659,9 +769,14 @@ export function AppShell({
         n.id === notif.id ? { ...n, read: true } : n
       );
       setNotifications(next);
-      saveNotifications(next);
+      persistReadIds([notif.id]);
+      if (!hasLiveBackend()) saveNotifications(next);
     }
     setExpandedNotifId((prev) => (prev === notif.id ? null : notif.id));
+    if (notif.href && notif.href.startsWith("/")) {
+      setNotifsOpen(false);
+      router.push(notif.href);
+    }
   }
 
   async function handleSignOut() {

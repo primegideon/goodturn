@@ -28,7 +28,6 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { EmptyRequestsArtwork } from "@/components/EmptyStateArtwork";
 import { CreateTableSkeleton } from "@/components/Skeletons";
-import { UTurnSpinner } from "@/components/UTurnSpinner";
 import { getBackendClient } from "@/lib/backend";
 import { getFriendlyErrorMessage } from "@/lib/errors";
 import { HelpRequest } from "@/lib/types";
@@ -1021,13 +1020,11 @@ export default function CreateRequestPage() {
                             onClick={() => handleDelete(selectedRequest)}
                             className="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border-[1.5px] border-[#E6E2D9] bg-white text-[13px] font-semibold text-[#DC2626] transition-colors hover:border-[#DC2626] hover:bg-[#DC2626]/8 disabled:opacity-60 dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#F87171]"
                           >
-                            {deletingId === selectedRequest.id ? (
-                              <UTurnSpinner size="xs" label="Deleting request" />
-                            ) : (
+                            {deletingId !== selectedRequest.id && (
                               <Trash2 className="h-3.5 w-3.5" />
                             )}
                             <span>
-                              {deletingId === selectedRequest.id ? "Deleting…" : "Delete"}
+                              {deletingId === selectedRequest.id ? "Deleted…" : "Delete"}
                             </span>
                           </button>
                         </div>
@@ -1092,7 +1089,7 @@ export default function CreateRequestPage() {
                           if (formError) setFormError(null);
                         }}
                         placeholder="e.g. Borrow a USB-C charger for 1 hour"
-                        className="h-11 w-full rounded-xl border border-[#DDD8D0] bg-[#F8F7F3] pl-3.5 pr-14 text-[14px] text-[#0D0D0D] placeholder:text-[#78716A] transition-[border-color,background-color] outline-none focus:border-[#BFB8AC] focus:bg-white focus:outline-none focus-visible:outline-none dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#F8F7F3] dark:focus:border-[#4A413A]"
+                        className="h-11 w-full rounded-xl border border-[#DDD8D0] bg-[#F8F7F3] pl-3.5 pr-14 text-[14px] text-[#0D0D0D] placeholder:text-[#78716A] transition-[border-color,background-color] outline-none focus:border-[#BFB8AC] focus:bg-white focus:outline-none focus-visible:outline-none dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#F8F7F3] dark:placeholder:text-[#8E8881] dark:focus:border-[#4A413A] dark:focus:bg-[#26211D]"
                       />
                       <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-medium text-[#59534E] tabular-nums dark:text-[#B8B1A9]">
                         {title.length}/80
@@ -1284,7 +1281,7 @@ export default function CreateRequestPage() {
                       <Popover.Trigger asChild>
                         <button
                           type="button"
-                          className="mt-1.5 flex h-11 w-full cursor-pointer items-center justify-between rounded-xl border border-[#DDD8D0] bg-[#F8F7F3] px-3 text-[13.5px] font-semibold text-[#0D0D0D] transition-colors hover:bg-[#EFECE4] dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#F8F7F3]"
+                          className="mt-1.5 flex h-11 w-full cursor-pointer items-center justify-between rounded-xl border border-[#DDD8D0] bg-[#F8F7F3] px-3 text-[13.5px] font-semibold text-[#0D0D0D] transition-colors hover:bg-[#EFECE4] dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#F8F7F3] dark:hover:bg-[#2B2521]"
                         >
                           <span className="flex items-center gap-2.5">
                             <span
@@ -1373,17 +1370,11 @@ export default function CreateRequestPage() {
                       disabled={submitting}
                       className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#D6360D] px-6 text-[13.5px] font-semibold text-white shadow-[0_10px_22px_-10px_rgba(214,54,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.98] disabled:opacity-70"
                     >
-                      {submitting && (
-                        <UTurnSpinner
-                          size="xs"
-                          label={editingId !== null ? "Saving changes" : "Posting request"}
-                        />
-                      )}
                       <span>
                         {submitting
                           ? editingId !== null
-                            ? "Saving…"
-                            : "Posting…"
+                            ? "Saved…"
+                            : "Posted…"
                           : editingId !== null
                             ? "Save changes"
                             : "Post request"}
