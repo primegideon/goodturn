@@ -989,7 +989,7 @@ function RequestDetailContent() {
                       className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#D6360D] px-6 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform,opacity] duration-150 hover:bg-[#BD2E0A] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-55"
                     >
                       <span>
-                        {actionBusy === "claim" ? "Claimed…" : "Claim Request"}
+                        {actionBusy === "claim" ? "Claimed" : "Claim Request"}
                       </span>
                     </button>
                   </div>
@@ -1036,7 +1036,7 @@ function RequestDetailContent() {
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E6E2D9] bg-white px-4 py-2 text-[12.5px] font-semibold text-[#59534E] transition-colors hover:border-[#D6360D]/40 hover:text-[#B42A08] disabled:opacity-50 dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#B8B1A9] dark:hover:border-[#D6360D]/50 dark:hover:text-[#FFA085]"
                       >
                         <span>
-                          {actionBusy === "cancel" ? "Cancelled…" : "Cancel Request"}
+                          {actionBusy === "cancel" ? "Cancelled" : "Cancel Request"}
                         </span>
                       </button>
                     </div>
@@ -1136,7 +1136,7 @@ function RequestDetailContent() {
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/10 px-4 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-white/18 disabled:opacity-50"
                       >
                         <span>
-                          {actionBusy === "release" ? "Released…" : "Release Claim"}
+                          {actionBusy === "release" ? "Released" : "Release Claim"}
                         </span>
                       </button>
                       <button
@@ -1146,7 +1146,7 @@ function RequestDetailContent() {
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-semibold text-[#B8B1A9] transition-colors hover:text-white disabled:opacity-50"
                       >
                         <span>
-                          {actionBusy === "cancel" ? "Cancelled…" : "Cancel Request"}
+                          {actionBusy === "cancel" ? "Cancelled" : "Cancel Request"}
                         </span>
                       </button>
                     </div>
@@ -1208,7 +1208,7 @@ function RequestDetailContent() {
                     >
                       <span>
                         {actionBusy === "verify"
-                          ? "Verified…"
+                          ? "Verified"
                           : "Complete Handoff"}
                       </span>
                     </button>
@@ -1222,7 +1222,7 @@ function RequestDetailContent() {
                       >
                         <span>
                           {actionBusy === "release"
-                            ? "Released…"
+                            ? "Released"
                             : "Can't make it? Release Claim"}
                         </span>
                       </button>
@@ -1326,7 +1326,7 @@ function RequestDetailContent() {
                     if (reportError) setReportError(null);
                   }}
                   placeholder="Explain briefly why this request should be reviewed..."
-                  className="mt-1.5 w-full rounded-2xl border border-[#E6E2D9] bg-[#F8F7F3] px-3.5 py-2.5 text-[13.5px] text-[#0D0D0D] placeholder:text-[#8B857F] transition-colors focus:border-[#111111] focus:bg-white focus:outline-none dark:border-[#2A2420] dark:bg-[#0F0D0C] dark:text-[#F8F7F3] dark:placeholder:text-[#6E6761] dark:focus:border-[#D8F944]"
+                  className="mt-1.5 w-full rounded-2xl border border-[#E6E2D9] bg-[#F8F7F3] px-3.5 py-2.5 text-[13.5px] text-[#0D0D0D] placeholder:text-[#8B857F] transition-colors focus:border-[#111111] focus:bg-white focus:outline-none dark:border-[#2A2420] dark:bg-[#0F0D0C] dark:text-[#F8F7F3] dark:placeholder:text-[#6E6761] dark:focus:border-[#D8F944] dark:focus:bg-[#171412]"
                 />
                 <div className="mt-1.5 flex items-center justify-between text-[11.5px] text-[#7D7873] dark:text-[#9A938C]">
                   <span>{reportError ? "" : "3 to 500 characters"}</span>
@@ -1354,7 +1354,7 @@ function RequestDetailContent() {
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#D6360D] px-5 py-2 text-[12.5px] font-semibold text-white shadow-[0_10px_22px_-12px_rgba(214,54,13,0.6)] transition-[background-color,opacity] hover:bg-[#BD2E0A] disabled:opacity-50"
                 >
                   <span>
-                    {actionBusy === "report" ? "Submitted…" : "Submit Report"}
+                    {actionBusy === "report" ? "Submitted" : "Submit Report"}
                   </span>
                 </button>
               </div>

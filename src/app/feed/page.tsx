@@ -891,7 +891,7 @@ export default function FeedPage() {
                     }}
                     className="mt-3 cursor-pointer rounded-full border border-[#E6E2D9] bg-white px-5 py-2 text-[13px] font-semibold text-[#0D0D0D] transition-colors hover:bg-[#F3F0E9] disabled:opacity-60 dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#F8F7F3] dark:hover:bg-[#221D1A]"
                   >
-                    {loadingMore ? "Loading…" : "Load more requests"}
+                    {loadingMore ? "Loading" : "Load more requests"}
                   </button>
                 )}
               </motion.div>
@@ -1076,7 +1076,7 @@ export default function FeedPage() {
                                   >
                                     <span>
                                       {busyAction === `claim-${item.id}`
-                                        ? "Claimed…"
+                                        ? "Claimed"
                                         : "Claim"}
                                     </span>
                                   </button>
@@ -1107,7 +1107,7 @@ export default function FeedPage() {
                       }}
                       className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#E6E2D9] bg-white px-5 py-2 text-[13px] font-semibold text-[#0D0D0D] transition-colors hover:border-[#111111] disabled:opacity-50 dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#F8F7F3] dark:hover:border-[#D8F944]"
                     >
-                      <span>{loadingMore ? "Loading…" : "Load more requests"}</span>
+                      <span>{loadingMore ? "Loading" : "Load more requests"}</span>
                     </button>
                   </div>
                 )}
@@ -1343,7 +1343,7 @@ export default function FeedPage() {
                         >
                           <span>
                             {busyAction === `claim-${activeRequest.id}`
-                              ? "Claimed…"
+                              ? "Claimed"
                               : "Claim request"}
                           </span>
                         </button>
@@ -1461,7 +1461,7 @@ export default function FeedPage() {
                           className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#D6360D] text-[14.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.985] disabled:opacity-70"
                         >
                           <span>
-                            {busyAction === "verify" ? "Verified…" : "Verify PIN"}
+                            {busyAction === "verify" ? "Verified" : "Verify PIN"}
                           </span>
                         </button>
 
@@ -1481,7 +1481,7 @@ export default function FeedPage() {
                         >
                           <span className="inline-flex items-center gap-1.5">
                             <span>
-                              {busyAction === "release" ? "Released…" : "Release claim"}
+                              {busyAction === "release" ? "Released" : "Release claim"}
                             </span>
                           </span>
                           <span className="text-[11.5px] text-[#59534E] tabular-nums dark:text-[#B8B1A9]">

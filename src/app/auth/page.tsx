@@ -898,7 +898,7 @@ function AuthCardContent() {
                     {!googleLoading && <GoogleGlyph />}
                     <span>
                       {googleLoading
-                        ? "Connecting…"
+                        ? "Connecting"
                         : isSignUp
                           ? "Sign up with Google"
                           : "Continue with Google"}
@@ -1097,8 +1097,8 @@ function AuthCardContent() {
                       <span>
                         {submitting
                           ? isSignUp
-                            ? "Claimed…"
-                            : "Rolling in…"
+                            ? "Claimed"
+                            : "Rolling in"
                           : isSignUp
                             ? "Claim my spot"
                             : "Let's roll"}
@@ -1199,7 +1199,7 @@ function AuthCardContent() {
                   >
                     <span>
                       {verifyAction === "check"
-                        ? "Checked…"
+                        ? "Checked"
                         : "I've verified my email"}
                     </span>
                     {verifyAction !== "check" && <ArrowRight className="h-4 w-4" />}
@@ -1229,7 +1229,7 @@ function AuthCardContent() {
                         className="inline-flex items-center gap-1.5 font-semibold text-[#111111] underline underline-offset-2 hover:text-[#D6360D] disabled:opacity-50 cursor-pointer"
                       >
                         <span>
-                          {verifyAction === "resend" ? "Sent…" : "Resend link"}
+                          {verifyAction === "resend" ? "Sent" : "Resend link"}
                         </span>
                       </button>
                     )}

@@ -7,6 +7,27 @@ import {
 } from "@aws-amplifygen3/auth-js/server";
 
 export async function POST(request: Request) {
+  const origin = request.headers.get("origin");
+  if (origin) {
+    try {
+      const requestHost =
+        request.headers.get("x-forwarded-host") ??
+        request.headers.get("host") ??
+        new URL(request.url).host;
+      if (new URL(origin).host !== requestHost) {
+        return NextResponse.json(
+          { ok: false, error: "Forbidden cross-origin request." },
+          { status: 403 }
+        );
+      }
+    } catch {
+      return NextResponse.json(
+        { ok: false, error: "Forbidden cross-origin request." },
+        { status: 403 }
+      );
+    }
+  }
+
   const backendUrl = process.env.AMPLIFY_BACKEND_URL?.trim().replace(/\/+$/, "");
   const publishableKey = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY?.trim();
 

@@ -63,6 +63,80 @@ interface ChatDbMessageRow {
   reply_to_id: string | null;
   created_at: string;
   edited_at: string | null;
+  audio_data?: string | null;
+  audio_mime?: string | null;
+  audio_duration_sec?: number | null;
+}
+
+const MAX_VOICE_SECONDS = 60;
+const MAX_VOICE_BYTES = 330 * 1024;
+const ALLOWED_AUDIO_MIMES = [
+  "audio/webm",
+  "audio/ogg",
+  "audio/mp4",
+  "audio/mpeg",
+] as const;
+
+type AllowedAudioMime = (typeof ALLOWED_AUDIO_MIMES)[number];
+
+function normalizeAudioMime(raw?: string | null): AllowedAudioMime {
+  const base = (raw ?? "").split(";")[0].trim().toLowerCase();
+  if ((ALLOWED_AUDIO_MIMES as readonly string[]).includes(base)) {
+    return base as AllowedAudioMime;
+  }
+  return "audio/webm";
+}
+
+function pickSupportedRecorderMime(): {
+  recorderMime?: string;
+  canonicalMime: AllowedAudioMime;
+} {
+  if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) {
+    return { canonicalMime: "audio/webm" };
+  }
+  const candidates: { recorderMime: string; canonicalMime: AllowedAudioMime }[] = [
+    { recorderMime: "audio/webm;codecs=opus", canonicalMime: "audio/webm" },
+    { recorderMime: "audio/webm", canonicalMime: "audio/webm" },
+    { recorderMime: "audio/ogg;codecs=opus", canonicalMime: "audio/ogg" },
+    { recorderMime: "audio/mp4", canonicalMime: "audio/mp4" },
+  ];
+  for (const candidate of candidates) {
+    if (MediaRecorder.isTypeSupported(candidate.recorderMime)) {
+      return candidate;
+    }
+  }
+  return { canonicalMime: "audio/webm" };
+}
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read audio data."));
+    reader.onloadend = () => {
+      const result = typeof reader.result === "string" ? reader.result : "";
+      const commaIdx = result.indexOf(",");
+      if (commaIdx === -1) {
+        reject(new Error("Invalid audio encoding."));
+        return;
+      }
+      resolve(result.slice(commaIdx + 1));
+    };
+    reader.readAsDataURL(blob);
+  });
+}
+
+function base64ToAudioBlobUrl(base64: string, mime: string): string | undefined {
+  try {
+    const binary = window.atob(base64.replace(/\s+/g, ""));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    const blob = new Blob([bytes], { type: mime });
+    return URL.createObjectURL(blob);
+  } catch {
+    return undefined;
+  }
 }
 
 function readJoinedName(
@@ -223,8 +297,10 @@ export default function ChatPage() {
   const [loadingLive, setLoadingLive] = useState(false);
   const hydrating = loadingLive;
   const recorderRef = useRef<MediaRecorder | null>(null);
+  const recorderMimeRef = useRef<AllowedAudioMime>("audio/webm");
   const chunksRef = useRef<Blob[]>([]);
   const blobUrlsRef = useRef<Set<string>>(new Set());
+  const audioUrlCacheRef = useRef<Map<string, string>>(new Map());
   const scrollEndRef = useRef<HTMLDivElement>(null);
 
   // WhatsApp-style Reply and Edit states
@@ -304,7 +380,9 @@ export default function ChatPage() {
     const backend = getBackendClient();
     const { data, error } = await backend
       .from("messages")
-      .select("id, request_id, sender_id, body, reply_to_id, created_at, edited_at")
+      .select(
+        "id, request_id, sender_id, body, reply_to_id, created_at, edited_at, audio_data, audio_mime, audio_duration_sec"
+      )
       .eq("request_id", requestId)
       .order("created_at", { ascending: true });
 
@@ -321,12 +399,32 @@ export default function ChatPage() {
     const mapped: ChatMessage[] = rows.map((row) => {
       const sender: "me" | "them" = row.sender_id === userId ? "me" : "them";
       const replyRow = row.reply_to_id ? byId.get(row.reply_to_id) : undefined;
+      const isAudio = Boolean(row.audio_data && row.audio_duration_sec);
+      let audioUrl: string | undefined;
+      if (isAudio && row.audio_data) {
+        const cached = audioUrlCacheRef.current.get(row.id);
+        if (cached) {
+          audioUrl = cached;
+        } else {
+          const created = base64ToAudioBlobUrl(
+            row.audio_data,
+            normalizeAudioMime(row.audio_mime)
+          );
+          if (created) {
+            audioUrlCacheRef.current.set(row.id, created);
+            blobUrlsRef.current.add(created);
+            audioUrl = created;
+          }
+        }
+      }
       return {
         id: row.id,
         requestId: row.request_id,
         sender,
-        kind: "text",
-        text: row.body,
+        kind: isAudio ? "audio" : "text",
+        text: isAudio ? undefined : row.body,
+        audioUrl,
+        audioDurationSec: isAudio ? row.audio_duration_sec ?? 1 : undefined,
         sentAt: row.created_at,
         delivery: "delivered",
         editedAt: row.edited_at ?? undefined,
@@ -334,7 +432,9 @@ export default function ChatPage() {
           ? {
               id: replyRow.id,
               sender: replyRow.sender_id === userId ? "me" : "them",
-              text: replyRow.body.slice(0, 100),
+              text: replyRow.audio_data
+                ? `Voice note (0:${String(replyRow.audio_duration_sec ?? 0).padStart(2, "0")})`
+                : replyRow.body.slice(0, 100),
             }
           : undefined,
       };
@@ -512,9 +612,11 @@ export default function ChatPage() {
 
   useEffect(() => {
     const urls = blobUrlsRef.current;
+    const cache = audioUrlCacheRef.current;
     return () => {
       urls.forEach((url) => URL.revokeObjectURL(url));
       urls.clear();
+      cache.clear();
     };
   }, []);
 
@@ -533,9 +635,19 @@ export default function ChatPage() {
 
   useEffect(() => {
     if (!recording) return;
-    const id = window.setInterval(() => setRecordSeconds((s) => s + 1), 1000);
+    const id = window.setInterval(
+      () => setRecordSeconds((s) => Math.min(MAX_VOICE_SECONDS, s + 1)),
+      1000
+    );
     return () => window.clearInterval(id);
   }, [recording]);
+
+  useEffect(() => {
+    if (!recording || recordSeconds < MAX_VOICE_SECONDS || sendingAudio) return;
+    toast.info("60-second limit reached — sending voice note.");
+    stopAndSendRecording();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recording, recordSeconds, sendingAudio]);
 
   const isClosed = activeThread?.status === "completed";
   const partnerName = activeThread
@@ -723,7 +835,13 @@ export default function ChatPage() {
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream);
+      const { recorderMime, canonicalMime } = pickSupportedRecorderMime();
+      recorderMimeRef.current = canonicalMime;
+      const recorderOptions: MediaRecorderOptions = {
+        audioBitsPerSecond: 24_000,
+      };
+      if (recorderMime) recorderOptions.mimeType = recorderMime;
+      const recorder = new MediaRecorder(stream, recorderOptions);
       recorder.ondataavailable = (ev) => {
         if (ev.data.size > 0) chunksRef.current.push(ev.data);
       };
@@ -751,10 +869,20 @@ export default function ChatPage() {
   function stopAndSendRecording() {
     if (!activeThread || sendingAudio) return;
     setSendingAudio(true);
-    const duration = Math.max(1, recordSeconds);
+    const duration = Math.min(MAX_VOICE_SECONDS, Math.max(1, recordSeconds));
     const rec = recorderRef.current;
+    const threadId = activeThread.id;
+    const replyTargetId = replyingTo?.id ?? null;
+    const currentLiveUserId = liveUserId;
+    const mime = recorderMimeRef.current;
 
-    const finalize = (audioUrl?: string) => {
+    const resetRecorderUi = () => {
+      setRecording(false);
+      setRecordSeconds(0);
+      setSendingAudio(false);
+    };
+
+    const finalizeLocal = (audioUrl?: string) => {
       window.setTimeout(() => {
         const msgId = `m-${
           typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -763,46 +891,99 @@ export default function ChatPage() {
         }`;
         const newMsg: ChatMessage = {
           id: msgId,
-          requestId: activeThread.id,
+          requestId: threadId,
           sender: "me",
           kind: "audio",
           audioDurationSec: duration,
           audioUrl,
           sentAt: new Date().toISOString(),
           delivery: "delivered",
+          replyTo: replyingTo
+            ? {
+                id: replyingTo.id,
+                sender: replyingTo.sender,
+                text:
+                  replyingTo.kind === "audio"
+                    ? `Voice note (0:${String(replyingTo.audioDurationSec ?? 0).padStart(2, "0")})`
+                    : (replyingTo.text || "").slice(0, 100),
+              }
+            : undefined,
         };
         const next = [...loadChatMessages(), newMsg];
         saveChatMessages(next);
-        setRecording(false);
-        setRecordSeconds(0);
-        setSendingAudio(false);
+        setReplyingTo(null);
+        resetRecorderUi();
         toast.success("Voice note sent.");
-      }, 800);
+      }, 450);
     };
 
     if (rec) {
       rec.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
-        const url = blob.size > 0 ? URL.createObjectURL(blob) : undefined;
-        if (url) blobUrlsRef.current.add(url);
+        const blob = new Blob(chunksRef.current, { type: mime });
         rec.stream.getTracks().forEach((t) => t.stop());
         recorderRef.current = null;
-        finalize(url);
+
+        if (blob.size === 0) {
+          resetRecorderUi();
+          toast.error("No audio was captured.");
+          return;
+        }
+
+        if (currentLiveUserId) {
+          if (blob.size > MAX_VOICE_BYTES) {
+            resetRecorderUi();
+            toast.error("Voice note is too large. Keep clips under 60 seconds.");
+            return;
+          }
+          void (async () => {
+            try {
+              const base64 = await blobToBase64(blob);
+              const backend = getBackendClient();
+              const { data, error } = await backend.rpc("send_voice_message", {
+                p_request_id: threadId,
+                p_audio_data: base64,
+                p_audio_mime: normalizeAudioMime(blob.type || mime),
+                p_duration_sec: duration,
+                p_reply_to_id: replyTargetId,
+              });
+              const res = data as { ok?: boolean; error?: string } | null;
+              if (error || !res?.ok) {
+                toast.error(
+                  getFriendlyErrorMessage(
+                    error ?? res?.error,
+                    "Could not send voice note."
+                  )
+                );
+                return;
+              }
+              setReplyingTo(null);
+              await loadLiveMessages(currentLiveUserId, threadId);
+              toast.success("Voice note sent.");
+            } catch (err) {
+              toast.error(
+                getFriendlyErrorMessage(err, "Could not send voice note.")
+              );
+            } finally {
+              resetRecorderUi();
+            }
+          })();
+          return;
+        }
+
+        const url = URL.createObjectURL(blob);
+        blobUrlsRef.current.add(url);
+        finalizeLocal(url);
       };
       if (rec.state !== "inactive") {
         rec.stop();
       } else {
         rec.stream.getTracks().forEach((t) => t.stop());
         recorderRef.current = null;
-        setRecording(false);
-        setRecordSeconds(0);
-        setSendingAudio(false);
+        resetRecorderUi();
         toast.error("No audio was captured.");
       }
     } else {
-      setRecording(false);
-      setRecordSeconds(0);
-      setSendingAudio(false);
+      resetRecorderUi();
       toast.error("Microphone unavailable. Please try again.");
     }
   }
@@ -1243,8 +1424,9 @@ export default function ChatPage() {
                               className="h-2.5 w-2.5 rounded-full bg-[#DC2626] animate-pulse dark:bg-[#F87171]"
                             />
                             <span className="text-[13.5px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3] tabular-nums">
-                              Recording 0:
-                              {String(recordSeconds).padStart(2, "0")}
+                              Recording{" "}
+                              {Math.floor(recordSeconds / 60)}:
+                              {String(recordSeconds % 60).padStart(2, "0")}
                             </span>
                           </div>
                           <div className="flex items-center gap-1.5">
@@ -1267,7 +1449,7 @@ export default function ChatPage() {
                               {!sendingAudio && (
                                 <Square className="h-3 w-3 fill-current" />
                               )}
-                              <span>{sendingAudio ? "Sent…" : "Send"}</span>
+                              <span>{sendingAudio ? "Sent" : "Send"}</span>
                             </button>
                           </div>
                         </motion.div>
@@ -1300,12 +1482,12 @@ export default function ChatPage() {
                           />
 
                           <div className="flex items-center gap-1.5 pb-0.5">
-                            {!editingMessage && !liveUserId && (
+                            {!editingMessage && (
                               <button
                                 type="button"
                                 onClick={startRecording}
                                 aria-label="Record voice note"
-                                title="Voice note"
+                                title="Voice note (max 60s)"
                                 className="flex h-9 w-9 items-center justify-center rounded-full text-[#59534E] transition-colors hover:bg-[#EFECE4] hover:text-[#0D0D0D] dark:text-[#B8B1A9] dark:hover:bg-[#24201C] dark:hover:text-[#F8F7F3] cursor-pointer"
                               >
                                 <Mic className="h-[18px] w-[18px]" strokeWidth={1.9} />
@@ -1329,7 +1511,7 @@ export default function ChatPage() {
                               }`}
                             >
                               {sending ? (
-                                <span className="text-[12px] font-bold">...</span>
+                                <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
                               ) : editingMessage ? (
                                 <>
                                   <Check className="h-3.5 w-3.5" strokeWidth={2.5} />

@@ -22,6 +22,7 @@ import {
   ShieldCheck,
   Snowflake,
   Sun,
+  Trash2,
   User,
   X,
 } from "lucide-react";
@@ -156,6 +157,7 @@ function MoreMenuContent({
   signingOut,
   onOpenLegal,
   onStartTour,
+  onDeleteAccount,
   onSignOut,
 }: {
   fullName: string;
@@ -166,6 +168,7 @@ function MoreMenuContent({
   signingOut: boolean;
   onOpenLegal: (doc: LegalDocKey) => void;
   onStartTour: () => void;
+  onDeleteAccount: () => void;
   onSignOut: () => void;
 }) {
   return (
@@ -233,7 +236,15 @@ function MoreMenuContent({
         </button>
       </div>
 
-      <div className="pt-1">
+      <div className="space-y-0.5 pt-1">
+        <button
+          type="button"
+          onClick={onDeleteAccount}
+          className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#635E59] transition-colors hover:bg-[#DC2626]/10 hover:text-[#DC2626] dark:text-[#A8A29C] dark:hover:bg-[#F87171]/10 dark:hover:text-[#F87171]"
+        >
+          <Trash2 className="h-3.5 w-3.5 shrink-0" />
+          <span>Delete account</span>
+        </button>
         <button
           type="button"
           disabled={signingOut}
@@ -241,7 +252,7 @@ function MoreMenuContent({
           className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#DC2626] transition-colors hover:bg-[#DC2626]/10 disabled:opacity-60 dark:text-[#F87171] dark:hover:bg-[#F87171]/10 cursor-pointer"
         >
           {!signingOut && <LogOut className="h-3.5 w-3.5" />}
-          <span>{signingOut ? "Signing out…" : "Sign out"}</span>
+          <span>{signingOut ? "Signing out" : "Sign out"}</span>
         </button>
       </div>
     </>
@@ -954,6 +965,14 @@ export function AppShell({
                   setDesktopMenuOpen(false);
                   setTourOpen(true);
                 }}
+                onDeleteAccount={() => {
+                  setDesktopMenuOpen(false);
+                  if (pathname === "/profile") {
+                    window.dispatchEvent(new CustomEvent("goodturn-open-delete-account"));
+                  } else {
+                    router.push("/profile?action=delete");
+                  }
+                }}
                 onSignOut={handleSignOut}
               />
             </Popover.Content>
@@ -1249,6 +1268,14 @@ export function AppShell({
                 onStartTour={() => {
                   setMobileMenuOpen(false);
                   setTourOpen(true);
+                }}
+                onDeleteAccount={() => {
+                  setMobileMenuOpen(false);
+                  if (pathname === "/profile") {
+                    window.dispatchEvent(new CustomEvent("goodturn-open-delete-account"));
+                  } else {
+                    router.push("/profile?action=delete");
+                  }
                 }}
                 onSignOut={handleSignOut}
               />

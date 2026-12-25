@@ -1024,7 +1024,7 @@ export default function CreateRequestPage() {
                               <Trash2 className="h-3.5 w-3.5" />
                             )}
                             <span>
-                              {deletingId === selectedRequest.id ? "Deleted…" : "Delete"}
+                              {deletingId === selectedRequest.id ? "Deleted" : "Delete"}
                             </span>
                           </button>
                         </div>
@@ -1373,8 +1373,8 @@ export default function CreateRequestPage() {
                       <span>
                         {submitting
                           ? editingId !== null
-                            ? "Saved…"
-                            : "Posted…"
+                            ? "Saved"
+                            : "Posted"
                           : editingId !== null
                             ? "Save changes"
                             : "Post request"}

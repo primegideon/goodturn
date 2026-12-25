@@ -5,6 +5,27 @@ interface TurnstileVerifyBody {
 }
 
 export async function POST(request: Request) {
+  const origin = request.headers.get("origin");
+  if (origin) {
+    try {
+      const requestHost =
+        request.headers.get("x-forwarded-host") ??
+        request.headers.get("host") ??
+        new URL(request.url).host;
+      if (new URL(origin).host !== requestHost) {
+        return NextResponse.json(
+          { ok: false, error: "Forbidden cross-origin request." },
+          { status: 403 }
+        );
+      }
+    } catch {
+      return NextResponse.json(
+        { ok: false, error: "Forbidden cross-origin request." },
+        { status: 403 }
+      );
+    }
+  }
+
   const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
   const isProd = process.env.NODE_ENV === "production";
 
