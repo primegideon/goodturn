@@ -22,7 +22,7 @@
                 "port": 587,
                 "username": "${env:SMTP_USERNAME}",
                 "password": "${env:SMTP_PASSWORD}",
-                "from": "prime.gideonn@gmail.com"
+                "from": "noreply@goodturncampus.me"
               }
             }
           }
@@ -56,7 +56,7 @@
             "port": 587,
             "username": "${env:SMTP_USERNAME}",
             "password": "${env:SMTP_PASSWORD}",
-            "from": "prime.gideonn@gmail.com"
+            "from": "noreply@goodturncampus.me"
           }
         }
       },
