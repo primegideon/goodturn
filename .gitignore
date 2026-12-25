@@ -22,9 +22,11 @@ yarn-debug.log*
 Thumbs.db
 
 # Internal Planning & Review Docs
+docs/
 PRD.md
 PRODUCT.md
 PROJECT_SPEC.md
 ARCHITECTURE.md
+SECURITY_CHECKLIST.md
 SOFTWARE_DEVELOPMENT_PROCESS.md
 .impeccable/
