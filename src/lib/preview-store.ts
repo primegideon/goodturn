@@ -69,14 +69,51 @@ const PROFILE_KEY = "goodturn_preview_profile_v2";
 const CHAT_KEY = "goodturn_preview_chat_v2";
 const NOTIFS_KEY = "goodturn_preview_notifs_v2";
 const SESSION_MARKER_KEY = "goodturn_session_state_v1";
+const LAST_ACTIVITY_KEY = "goodturn_last_activity_v1";
+const READ_NOTIFS_KEY = "goodturn_read_notifs_v1";
 const CHANGE_EVENT = "goodturn-preview-updated";
 
+/** Automatically sign users out after 2 hours without activity. */
+export const INACTIVITY_TIMEOUT_MS = 2 * 60 * 60 * 1000;
+
 export type SessionMarker = "signed_in" | "signed_out";
+
+export function recordUserActivity(nowMs = Date.now()): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(LAST_ACTIVITY_KEY, String(nowMs));
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
+export function clearLastActivity(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(LAST_ACTIVITY_KEY);
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
+export function isSessionInactive(nowMs = Date.now()): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const raw = window.localStorage.getItem(LAST_ACTIVITY_KEY);
+    if (!raw) return false;
+    const lastMs = Number(raw);
+    if (!Number.isFinite(lastMs) || lastMs <= 0) return false;
+    return nowMs - lastMs > INACTIVITY_TIMEOUT_MS;
+  } catch {
+    return false;
+  }
+}
 
 export function markSignedIn(): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(SESSION_MARKER_KEY, "signed_in");
+    recordUserActivity();
   } catch {
     // Ignore storage quota issues
   }
@@ -86,6 +123,7 @@ export function markSignedOut(): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(SESSION_MARKER_KEY, "signed_out");
+    clearLastActivity();
   } catch {
     // Ignore storage quota issues
   }
@@ -456,7 +494,7 @@ export function clearLocalUserData(): void {
     window.localStorage.removeItem(PROFILE_KEY);
     window.localStorage.removeItem(CHAT_KEY);
     window.localStorage.removeItem(NOTIFS_KEY);
-    window.localStorage.removeItem("goodturn_streak_v1");
+    window.localStorage.removeItem(LAST_ACTIVITY_KEY);
     window.localStorage.removeItem("goodturn_onboarding_tour_pending_v1");
     emitChange();
   } catch {
@@ -466,6 +504,14 @@ export function clearLocalUserData(): void {
 
 export function deletePreviewAccount(): void {
   clearLocalUserData();
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.removeItem("goodturn_streak_v1");
+      window.localStorage.removeItem(READ_NOTIFS_KEY);
+    } catch {
+      // Ignore storage removal errors
+    }
+  }
   markSignedOut();
 }
 

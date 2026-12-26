@@ -5,7 +5,13 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { getBackendClient } from "@/lib/backend";
-import { getSessionMarker, hasLiveBackend } from "@/lib/preview-store";
+import {
+  clearLocalUserData,
+  getSessionMarker,
+  hasLiveBackend,
+  isSessionInactive,
+  markSignedOut,
+} from "@/lib/preview-store";
 import { LEGAL_DOCUMENTS, LegalDocKey } from "@/lib/legal-content";
 
 import { resolveRouteAccess } from "@/lib/navigation-guard";
@@ -22,6 +28,22 @@ function useLegalNavigationState(otherHref: string) {
 
     async function checkAuthAndRedirect() {
       const marker = getSessionMarker();
+      if (isSessionInactive()) {
+        markSignedOut();
+        clearLocalUserData();
+        if (hasLiveBackend()) {
+          try {
+            await getBackendClient().auth.signOut();
+          } catch {
+            // Stay signed out on legal page
+          }
+        }
+        if (active) {
+          setSignedIn(false);
+          setRedirecting(false);
+        }
+        return;
+      }
       if (!hasLiveBackend()) {
         const decision = resolveRouteAccess({
           routeKind: "legal",

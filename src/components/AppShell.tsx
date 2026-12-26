@@ -58,6 +58,7 @@ import {
   getSessionMarker,
   hasLiveBackend,
   isRequestExpired,
+  isSessionInactive,
   loadNotifications,
   loadPreviewProfile,
   loadPreviewRequests,
@@ -67,6 +68,7 @@ import {
   PreviewNotification,
   PreviewProfile,
   PreviewRequestItem,
+  recordUserActivity,
   saveNotifications,
   subscribePreviewRequests,
 } from "@/lib/preview-store";
@@ -341,6 +343,18 @@ export function AppShell({
         }
 
         if (active && user && user.emailVerified === true) {
+          if (isSessionInactive()) {
+            markSignedOut();
+            clearLocalUserData();
+            try {
+              await backend.auth.signOut();
+            } catch {
+              // Proceed to auth screen
+            }
+            if (active) setAuthState("redirecting");
+            window.location.replace("/auth?reason=inactive");
+            return;
+          }
           markSignedIn();
           setAuthState("allowed");
           const { created } = await ensureProfileExists(backend, user);
@@ -593,6 +607,14 @@ export function AppShell({
           window.location.replace(decision.redirectTo);
           return;
         }
+        if (isSessionInactive()) {
+          markSignedOut();
+          clearLocalUserData();
+          setAuthState("redirecting");
+          window.location.replace("/auth?reason=inactive");
+          return;
+        }
+        recordUserActivity();
         setAuthState("allowed");
       }
       setProfile(loadPreviewProfile());
@@ -662,6 +684,28 @@ export function AppShell({
     };
 
     void verifyAndHydrate();
+    let lastRecorded = Date.now();
+    const bumpActivity = () => {
+      const now = Date.now();
+      if (now - lastRecorded >= 30_000) {
+        lastRecorded = now;
+        recordUserActivity(now);
+      }
+    };
+    const checkInactivity = () => {
+      if (!active || !isSessionInactive()) return;
+      markSignedOut();
+      clearLocalUserData();
+      if (hasLiveBackend()) {
+        void getBackendClient().auth.signOut().catch(() => undefined);
+      }
+      setAuthState("redirecting");
+      window.location.replace("/auth?reason=inactive");
+    };
+    const idleInterval = window.setInterval(checkInactivity, 60_000);
+    window.addEventListener("pointerdown", bumpActivity, { passive: true });
+    window.addEventListener("keydown", bumpActivity, { passive: true });
+    window.addEventListener("scroll", bumpActivity, { passive: true });
     window.addEventListener("pageshow", onPageShow);
     window.addEventListener("popstate", onPopState);
     window.addEventListener("focus", onFocus);
@@ -669,6 +713,10 @@ export function AppShell({
     return () => {
       active = false;
       unsubPreview?.();
+      window.clearInterval(idleInterval);
+      window.removeEventListener("pointerdown", bumpActivity);
+      window.removeEventListener("keydown", bumpActivity);
+      window.removeEventListener("scroll", bumpActivity);
       window.removeEventListener("pageshow", onPageShow);
       window.removeEventListener("popstate", onPopState);
       window.removeEventListener("focus", onFocus);

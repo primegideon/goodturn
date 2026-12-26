@@ -19,6 +19,7 @@ import {
   Play,
   Reply,
   Square,
+  Trash2,
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -150,7 +151,98 @@ function readJoinedName(
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
-const WAVE_BARS = [35, 65, 90, 50, 80, 45, 100, 60, 75, 40, 85, 55, 70, 35, 60, 45];
+const DEFAULT_WAVE_BARS = [
+  18, 32, 58, 42, 76, 62, 92, 48, 34, 70, 88, 52, 28, 64, 96, 74,
+  40, 26, 60, 82, 54, 36, 72, 90, 46, 30, 56, 40,
+];
+const WAVE_BAR_COUNT = 28;
+const waveformCache = new Map<string, number[]>();
+const DELETE_WINDOW_MS = 15 * 60 * 1000;
+
+function canDeleteMessage(msg: ChatMessage): boolean {
+  if (msg.sender !== "me") return false;
+  const sentMs = new Date(msg.sentAt).getTime();
+  if (!Number.isFinite(sentMs)) return false;
+  return Date.now() - sentMs <= DELETE_WINDOW_MS;
+}
+
+async function decodeWaveformPeaks(url: string, barCount = WAVE_BAR_COUNT): Promise<number[]> {
+  const cached = waveformCache.get(url);
+  if (cached) return cached;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return DEFAULT_WAVE_BARS;
+    const res = await fetch(url);
+    const buf = await res.arrayBuffer();
+    const ctx = new AudioCtx();
+    try {
+      const audioBuffer = await ctx.decodeAudioData(buf);
+      const rawData = audioBuffer.getChannelData(0);
+      const blockSize = Math.max(1, Math.floor(rawData.length / barCount));
+      const peaks: number[] = [];
+      for (let i = 0; i < barCount; i++) {
+        const start = i * blockSize;
+        const end = Math.min(rawData.length, start + blockSize);
+        let max = 0;
+        for (let j = start; j < end; j++) {
+          const v = Math.abs(rawData[j] ?? 0);
+          if (v > max) max = v;
+        }
+        peaks.push(max);
+      }
+      const maxPeak = Math.max(0.01, ...peaks);
+      const normalized = peaks.map((p) =>
+        Math.round(Math.max(14, Math.min(100, (p / maxPeak) * 100)))
+      );
+      waveformCache.set(url, normalized);
+      return normalized;
+    } finally {
+      void ctx.close().catch(() => undefined);
+    }
+  } catch {
+    return DEFAULT_WAVE_BARS;
+  }
+}
+
+function WaveformBars({
+  bars,
+  progress,
+  variant,
+}: {
+  bars: number[];
+  progress: number;
+  variant: "mine" | "them" | "preview";
+}) {
+  return (
+    <div className="flex h-7 flex-1 items-center gap-[2.5px]">
+      {bars.map((level, idx) => {
+        const active = idx / bars.length <= progress;
+        const heightPx = Math.max(4, Math.min(26, Math.round((level / 100) * 26)));
+        const colorClass =
+          variant === "mine"
+            ? active
+              ? "bg-[#D8F944] dark:bg-[#111111]"
+              : "bg-white/32 dark:bg-[#111111]/25"
+            : variant === "preview"
+              ? active
+                ? "bg-[#D6360D]"
+                : "bg-[#D6D1C6] dark:bg-[#3A332E]"
+              : active
+                ? "bg-[#D6360D]"
+                : "bg-[#DDD8CE] dark:bg-[#3A332E]";
+        return (
+          <span
+            key={idx}
+            style={{ height: `${heightPx}px` }}
+            className={`w-[2.5px] shrink-0 rounded-full transition-colors duration-100 ${colorClass}`}
+          />
+        );
+      })}
+    </div>
+  );
+}
 
 function VoiceNoteBubble({
   message,
@@ -161,8 +253,22 @@ function VoiceNoteBubble({
 }) {
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [bars, setBars] = useState<number[]>(() =>
+    message.audioUrl ? waveformCache.get(message.audioUrl) ?? DEFAULT_WAVE_BARS : DEFAULT_WAVE_BARS
+  );
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const duration = message.audioDurationSec ?? 6;
+
+  useEffect(() => {
+    if (!message.audioUrl) return;
+    let active = true;
+    void decodeWaveformPeaks(message.audioUrl).then((peaks) => {
+      if (active) setBars(peaks);
+    });
+    return () => {
+      active = false;
+    };
+  }, [message.audioUrl]);
 
   useEffect(() => {
     if (!playing || message.audioUrl) return;
@@ -222,12 +328,12 @@ function VoiceNoteBubble({
   const ss = String(duration % 60).padStart(2, "0");
 
   return (
-    <div className="flex items-center gap-3 min-w-[200px]">
+    <div className="flex min-w-[210px] items-center gap-3">
       <button
         type="button"
         onClick={togglePlay}
         aria-label={playing ? "Pause voice note" : "Play voice note"}
-        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-transform active:scale-95 cursor-pointer ${
+        className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-transform active:scale-95 ${
           isMine
             ? "bg-[#D8F944] text-[#111111] dark:bg-[#111111] dark:text-[#D8F944]"
             : "bg-[#D6360D] text-white"
@@ -236,30 +342,11 @@ function VoiceNoteBubble({
         {playing ? (
           <Pause className="h-3.5 w-3.5 fill-current" />
         ) : (
-          <Play className="h-3.5 w-3.5 fill-current translate-x-[0.5px]" />
+          <Play className="h-3.5 w-3.5 translate-x-[0.5px] fill-current" />
         )}
       </button>
 
-      <div className="flex h-6 flex-1 items-center gap-[3px]">
-        {WAVE_BARS.map((height, idx) => {
-          const active = idx / WAVE_BARS.length <= progress;
-          return (
-            <span
-              key={idx}
-              style={{ height: `${Math.max(22, height * 0.22)}px` }}
-              className={`w-[3px] rounded-full transition-colors ${
-                isMine
-                  ? active
-                    ? "bg-[#D8F944] dark:bg-[#111111]"
-                    : "bg-white/30 dark:bg-[#111111]/25"
-                  : active
-                    ? "bg-[#D6360D]"
-                    : "bg-[#DDD8CE] dark:bg-[#3A332E]"
-              }`}
-            />
-          );
-        })}
-      </div>
+      <WaveformBars bars={bars} progress={progress} variant={isMine ? "mine" : "them"} />
 
       <span
         className={`shrink-0 text-[11px] font-medium tabular-nums ${
@@ -291,13 +378,28 @@ export default function ChatPage() {
   const [draft, setDraft] = useState("");
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
+  const [liveLevels, setLiveLevels] = useState<number[]>(() =>
+    Array.from({ length: 20 }, () => 18)
+  );
+  const [pendingVoice, setPendingVoice] = useState<{
+    blob: Blob;
+    url: string;
+    mime: AllowedAudioMime;
+    durationSec: number;
+    bars: number[];
+  } | null>(null);
+  const [previewPlaying, setPreviewPlaying] = useState(false);
+  const [previewProgress, setPreviewProgress] = useState(0);
+  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const [sending, setSending] = useState(false);
   const [sendingAudio, setSendingAudio] = useState(false);
+  const [deletingMsgId, setDeletingMsgId] = useState<string | null>(null);
   const [liveUserId, setLiveUserId] = useState<string | null>(null);
   const [loadingLive, setLoadingLive] = useState(false);
   const hydrating = loadingLive;
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recorderMimeRef = useRef<AllowedAudioMime>("audio/webm");
+  const meterStopRef = useRef<(() => void) | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const blobUrlsRef = useRef<Set<string>>(new Set());
   const audioUrlCacheRef = useRef<Map<string, string>>(new Map());
@@ -644,8 +746,8 @@ export default function ChatPage() {
 
   useEffect(() => {
     if (!recording || recordSeconds < MAX_VOICE_SECONDS || sendingAudio) return;
-    toast.info("60-second limit reached — sending voice note.");
-    stopAndSendRecording();
+    toast.info("60-second limit reached — preview your voice note before sending.");
+    stopAndPreviewRecording();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recording, recordSeconds, sendingAudio]);
 
@@ -827,9 +929,94 @@ export default function ChatPage() {
     }, 800);
   }
 
+  async function handleDeleteMessage(msg: ChatMessage) {
+    if (!activeThread || deletingMsgId) return;
+    if (!canDeleteMessage(msg)) {
+      toast.error("Messages can only be deleted within 15 minutes of sending.");
+      setContextMenu(null);
+      return;
+    }
+    setContextMenu(null);
+    setDeletingMsgId(msg.id);
+    try {
+      if (liveUserId) {
+        const backend = getBackendClient();
+        const { data, error } = await backend.rpc("delete_message", {
+          p_message_id: msg.id,
+        });
+        const res = data as { ok?: boolean; error?: string } | null;
+        if (error || !res?.ok) {
+          toast.error(
+            getFriendlyErrorMessage(
+              error ?? res?.error,
+              "Could not delete this message."
+            )
+          );
+          return;
+        }
+        await loadLiveMessages(liveUserId, activeThread.id);
+        toast.success("Message deleted");
+        return;
+      }
+
+      const next = loadChatMessages().filter((m) => m.id !== msg.id);
+      setMessages(next);
+      saveChatMessages(next);
+      toast.success("Message deleted");
+    } catch (err) {
+      toast.error(getFriendlyErrorMessage(err, "Could not delete this message."));
+    } finally {
+      setDeletingMsgId(null);
+    }
+  }
+
+  function stopPreviewPlayback() {
+    if (previewAudioRef.current) {
+      previewAudioRef.current.pause();
+      previewAudioRef.current.src = "";
+      previewAudioRef.current = null;
+    }
+    setPreviewPlaying(false);
+    setPreviewProgress(0);
+  }
+
+  function discardPendingVoice() {
+    stopPreviewPlayback();
+    if (pendingVoice?.url) {
+      URL.revokeObjectURL(pendingVoice.url);
+      blobUrlsRef.current.delete(pendingVoice.url);
+    }
+    setPendingVoice(null);
+    setRecordSeconds(0);
+  }
+
+  function togglePreviewPlayback() {
+    if (!pendingVoice) return;
+    if (!previewAudioRef.current) {
+      const audio = new Audio(pendingVoice.url);
+      audio.onended = () => {
+        setPreviewPlaying(false);
+        setPreviewProgress(0);
+      };
+      audio.ontimeupdate = () => {
+        if (audio.duration) setPreviewProgress(audio.currentTime / audio.duration);
+      };
+      previewAudioRef.current = audio;
+    }
+    if (previewPlaying) {
+      previewAudioRef.current.pause();
+      setPreviewPlaying(false);
+    } else {
+      previewAudioRef.current.play().catch(() => setPreviewPlaying(false));
+      setPreviewPlaying(true);
+    }
+  }
+
   async function startRecording() {
     if (!activeThread || isClosed) return;
+    discardPendingVoice();
     setRecordSeconds(0);
+    setLiveLevels(Array.from({ length: 20 }, () => 18));
     chunksRef.current = [];
     setRecording(true);
 
@@ -847,6 +1034,38 @@ export default function ChatPage() {
       };
       recorder.start();
       recorderRef.current = recorder;
+
+      // Real-time microphone level metering for live waveform bars
+      try {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext })
+            .webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          const source = ctx.createMediaStreamSource(stream);
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 128;
+          source.connect(analyser);
+          const dataArray = new Uint8Array(analyser.frequencyBinCount);
+          const timer = window.setInterval(() => {
+            analyser.getByteFrequencyData(dataArray);
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) sum += dataArray[i] ?? 0;
+            const avg = sum / Math.max(1, dataArray.length);
+            const normalized = Math.round(
+              Math.max(14, Math.min(100, (avg / 110) * 100))
+            );
+            setLiveLevels((prev) => [...prev.slice(1), normalized]);
+          }, 95);
+          meterStopRef.current = () => {
+            window.clearInterval(timer);
+            void ctx.close().catch(() => undefined);
+          };
+        }
+      } catch {
+        // Metering is decorative; recording still works cleanly
+      }
     } catch {
       recorderRef.current = null;
       setRecording(false);
@@ -856,6 +1075,8 @@ export default function ChatPage() {
   }
 
   function cancelRecording() {
+    meterStopRef.current?.();
+    meterStopRef.current = null;
     const rec = recorderRef.current;
     if (rec) {
       rec.stream.getTracks().forEach((t) => t.stop());
@@ -866,125 +1087,141 @@ export default function ChatPage() {
     setRecordSeconds(0);
   }
 
-  function stopAndSendRecording() {
+  function stopAndPreviewRecording() {
     if (!activeThread || sendingAudio) return;
-    setSendingAudio(true);
+    meterStopRef.current?.();
+    meterStopRef.current = null;
     const duration = Math.min(MAX_VOICE_SECONDS, Math.max(1, recordSeconds));
     const rec = recorderRef.current;
+    const mime = recorderMimeRef.current;
+
+    if (!rec) {
+      setRecording(false);
+      setRecordSeconds(0);
+      toast.error("Microphone unavailable. Please try again.");
+      return;
+    }
+
+    rec.onstop = () => {
+      const blob = new Blob(chunksRef.current, { type: mime });
+      rec.stream.getTracks().forEach((t) => t.stop());
+      recorderRef.current = null;
+      setRecording(false);
+
+      if (blob.size === 0) {
+        setRecordSeconds(0);
+        toast.error("No audio was captured.");
+        return;
+      }
+
+      if (liveUserId && blob.size > MAX_VOICE_BYTES) {
+        setRecordSeconds(0);
+        toast.error("Voice note is too large. Keep clips under 60 seconds.");
+        return;
+      }
+
+      const url = URL.createObjectURL(blob);
+      blobUrlsRef.current.add(url);
+      setPendingVoice({
+        blob,
+        url,
+        mime: normalizeAudioMime(blob.type || mime),
+        durationSec: duration,
+        bars: DEFAULT_WAVE_BARS,
+      });
+      void decodeWaveformPeaks(url).then((peaks) => {
+        setPendingVoice((prev) =>
+          prev && prev.url === url ? { ...prev, bars: peaks } : prev
+        );
+      });
+    };
+
+    if (rec.state !== "inactive") {
+      rec.stop();
+    } else {
+      rec.stream.getTracks().forEach((t) => t.stop());
+      recorderRef.current = null;
+      setRecording(false);
+      setRecordSeconds(0);
+      toast.error("No audio was captured.");
+    }
+  }
+
+  async function sendPendingVoice() {
+    if (!activeThread || !pendingVoice || sendingAudio) return;
+    stopPreviewPlayback();
+    setSendingAudio(true);
     const threadId = activeThread.id;
     const replyTargetId = replyingTo?.id ?? null;
     const currentLiveUserId = liveUserId;
-    const mime = recorderMimeRef.current;
+    const { blob, url, mime, durationSec } = pendingVoice;
 
-    const resetRecorderUi = () => {
-      setRecording(false);
-      setRecordSeconds(0);
-      setSendingAudio(false);
-    };
-
-    const finalizeLocal = (audioUrl?: string) => {
-      window.setTimeout(() => {
-        const msgId = `m-${
-          typeof crypto !== "undefined" && "randomUUID" in crypto
-            ? crypto.randomUUID()
-            : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-        }`;
-        const newMsg: ChatMessage = {
-          id: msgId,
-          requestId: threadId,
-          sender: "me",
-          kind: "audio",
-          audioDurationSec: duration,
-          audioUrl,
-          sentAt: new Date().toISOString(),
-          delivery: "delivered",
-          replyTo: replyingTo
-            ? {
-                id: replyingTo.id,
-                sender: replyingTo.sender,
-                text:
-                  replyingTo.kind === "audio"
-                    ? `Voice note (0:${String(replyingTo.audioDurationSec ?? 0).padStart(2, "0")})`
-                    : (replyingTo.text || "").slice(0, 100),
-              }
-            : undefined,
-        };
-        const next = [...loadChatMessages(), newMsg];
-        saveChatMessages(next);
+    try {
+      if (currentLiveUserId) {
+        const base64 = await blobToBase64(blob);
+        const backend = getBackendClient();
+        const { data, error } = await backend.rpc("send_voice_message", {
+          p_request_id: threadId,
+          p_audio_data: base64,
+          p_audio_mime: mime,
+          p_duration_sec: durationSec,
+          p_reply_to_id: replyTargetId,
+        });
+        const res = data as { ok?: boolean; error?: string } | null;
+        if (error || !res?.ok) {
+          toast.error(
+            getFriendlyErrorMessage(
+              error ?? res?.error,
+              "Could not send voice note."
+            )
+          );
+          return;
+        }
+        URL.revokeObjectURL(url);
+        blobUrlsRef.current.delete(url);
+        setPendingVoice(null);
+        setRecordSeconds(0);
         setReplyingTo(null);
-        resetRecorderUi();
+        await loadLiveMessages(currentLiveUserId, threadId);
         toast.success("Voice note sent.");
-      }, 450);
-    };
-
-    if (rec) {
-      rec.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: mime });
-        rec.stream.getTracks().forEach((t) => t.stop());
-        recorderRef.current = null;
-
-        if (blob.size === 0) {
-          resetRecorderUi();
-          toast.error("No audio was captured.");
-          return;
-        }
-
-        if (currentLiveUserId) {
-          if (blob.size > MAX_VOICE_BYTES) {
-            resetRecorderUi();
-            toast.error("Voice note is too large. Keep clips under 60 seconds.");
-            return;
-          }
-          void (async () => {
-            try {
-              const base64 = await blobToBase64(blob);
-              const backend = getBackendClient();
-              const { data, error } = await backend.rpc("send_voice_message", {
-                p_request_id: threadId,
-                p_audio_data: base64,
-                p_audio_mime: normalizeAudioMime(blob.type || mime),
-                p_duration_sec: duration,
-                p_reply_to_id: replyTargetId,
-              });
-              const res = data as { ok?: boolean; error?: string } | null;
-              if (error || !res?.ok) {
-                toast.error(
-                  getFriendlyErrorMessage(
-                    error ?? res?.error,
-                    "Could not send voice note."
-                  )
-                );
-                return;
-              }
-              setReplyingTo(null);
-              await loadLiveMessages(currentLiveUserId, threadId);
-              toast.success("Voice note sent.");
-            } catch (err) {
-              toast.error(
-                getFriendlyErrorMessage(err, "Could not send voice note.")
-              );
-            } finally {
-              resetRecorderUi();
-            }
-          })();
-          return;
-        }
-
-        const url = URL.createObjectURL(blob);
-        blobUrlsRef.current.add(url);
-        finalizeLocal(url);
-      };
-      if (rec.state !== "inactive") {
-        rec.stop();
-      } else {
-        rec.stream.getTracks().forEach((t) => t.stop());
-        recorderRef.current = null;
-        resetRecorderUi();
-        toast.error("No audio was captured.");
+        return;
       }
-    } else {
-      resetRecorderUi();
-      toast.error("Microphone unavailable. Please try again.");
+
+      const msgId = `m-${
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+      }`;
+      const newMsg: ChatMessage = {
+        id: msgId,
+        requestId: threadId,
+        sender: "me",
+        kind: "audio",
+        audioDurationSec: durationSec,
+        audioUrl: url,
+        sentAt: new Date().toISOString(),
+        delivery: "delivered",
+        replyTo: replyingTo
+          ? {
+              id: replyingTo.id,
+              sender: replyingTo.sender,
+              text:
+                replyingTo.kind === "audio"
+                  ? `Voice note (0:${String(replyingTo.audioDurationSec ?? 0).padStart(2, "0")})`
+                  : (replyingTo.text || "").slice(0, 100),
+            }
+          : undefined,
+      };
+      const next = [...loadChatMessages(), newMsg];
+      saveChatMessages(next);
+      setPendingVoice(null);
+      setRecordSeconds(0);
+      setReplyingTo(null);
+      toast.success("Voice note sent.");
+    } catch (err) {
+      toast.error(getFriendlyErrorMessage(err, "Could not send voice note."));
+    } finally {
+      setSendingAudio(false);
     }
   }
 
@@ -1416,42 +1653,108 @@ export default function ChatPage() {
                           initial={{ opacity: 0 }}
                           animate={{ opacity: 1 }}
                           exit={{ opacity: 0 }}
-                          className="flex h-11 items-center justify-between gap-3 px-2"
+                          className="flex h-11 items-center justify-between gap-2.5 px-1.5"
                         >
-                          <div className="flex items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={cancelRecording}
+                            aria-label="Discard recording"
+                            title="Discard"
+                            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#DC2626] transition-colors hover:bg-[#DC2626]/10 dark:text-[#F87171]"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+
+                          <div className="flex min-w-0 flex-1 items-center gap-2.5">
                             <span
                               aria-hidden="true"
-                              className="h-2.5 w-2.5 rounded-full bg-[#DC2626] animate-pulse dark:bg-[#F87171]"
+                              className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-[#DC2626] dark:bg-[#F87171]"
                             />
-                            <span className="text-[13.5px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3] tabular-nums">
-                              Recording{" "}
+                            <span className="shrink-0 text-[13px] font-bold tabular-nums text-[#0D0D0D] dark:text-[#F8F7F3]">
                               {Math.floor(recordSeconds / 60)}:
                               {String(recordSeconds % 60).padStart(2, "0")}
                             </span>
+                            <div className="flex h-6 flex-1 items-center justify-end gap-[2.5px] overflow-hidden">
+                              {liveLevels.map((lvl, idx) => (
+                                <span
+                                  key={idx}
+                                  style={{
+                                    height: `${Math.max(4, Math.min(22, Math.round((lvl / 100) * 22)))}px`,
+                                  }}
+                                  className="w-[2.5px] shrink-0 rounded-full bg-[#D6360D] transition-[height] duration-75"
+                                />
+                              ))}
+                            </div>
                           </div>
-                          <div className="flex items-center gap-1.5">
+
+                          <button
+                            type="button"
+                            onClick={stopAndPreviewRecording}
+                            aria-label="Stop recording to preview"
+                            title="Stop and listen"
+                            className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#111111] px-3 text-[12px] font-bold text-white transition-transform hover:bg-[#262320] active:scale-95 dark:bg-[#F8F7F3] dark:text-[#111111]"
+                          >
+                            <Square className="h-2.5 w-2.5 fill-current" />
+                            <span>Stop</span>
+                          </button>
+                        </motion.div>
+                      ) : pendingVoice ? (
+                        <motion.div
+                          key="voice-preview"
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          className="flex h-11 items-center justify-between gap-2.5 px-1.5"
+                        >
+                          <button
+                            type="button"
+                            disabled={sendingAudio}
+                            onClick={discardPendingVoice}
+                            aria-label="Delete voice note"
+                            title="Delete"
+                            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#DC2626] transition-colors hover:bg-[#DC2626]/10 disabled:opacity-50 dark:text-[#F87171]"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+
+                          <div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full bg-[#F5F2EB] px-2.5 py-1.5 dark:bg-[#24201C]">
                             <button
                               type="button"
-                              disabled={sendingAudio}
-                              onClick={cancelRecording}
-                              aria-label="Cancel voice note"
-                              className="flex h-8 w-8 items-center justify-center rounded-full text-[#59534E] hover:bg-[#EFECE4] hover:text-[#0D0D0D] disabled:opacity-50 dark:text-[#B8B1A9] dark:hover:bg-[#24201C] dark:hover:text-[#F8F7F3] cursor-pointer"
+                              onClick={togglePreviewPlayback}
+                              aria-label={previewPlaying ? "Pause preview" : "Listen to voice note"}
+                              className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#D6360D] text-white transition-transform active:scale-95"
                             >
-                              <X className="h-4 w-4" />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={sendingAudio}
-                              onClick={stopAndSendRecording}
-                              aria-label="Send voice note"
-                              className="flex h-8 items-center gap-1.5 rounded-full bg-[#D6360D] px-3.5 text-[12px] font-bold text-white transition-transform hover:bg-[#BD2E0A] active:scale-95 disabled:opacity-70 cursor-pointer"
-                            >
-                              {!sendingAudio && (
-                                <Square className="h-3 w-3 fill-current" />
+                              {previewPlaying ? (
+                                <Pause className="h-3 w-3 fill-current" />
+                              ) : (
+                                <Play className="h-3 w-3 translate-x-[0.5px] fill-current" />
                               )}
-                              <span>{sendingAudio ? "Sent" : "Send"}</span>
                             </button>
+                            <WaveformBars
+                              bars={pendingVoice.bars}
+                              progress={previewProgress}
+                              variant="preview"
+                            />
+                            <span className="shrink-0 text-[11px] font-semibold tabular-nums text-[#635E59] dark:text-[#A8A29C]">
+                              {Math.floor(pendingVoice.durationSec / 60)}:
+                              {String(pendingVoice.durationSec % 60).padStart(2, "0")}
+                            </span>
                           </div>
+
+                          <button
+                            type="button"
+                            disabled={sendingAudio}
+                            onClick={() => void sendPendingVoice()}
+                            aria-label="Send voice note"
+                            title="Send"
+                            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#D6360D] text-white transition-[background-color,transform] hover:bg-[#BD2E0A] active:scale-95 disabled:opacity-60"
+                          >
+                            {sendingAudio ? (
+                              <Check className="h-4 w-4" strokeWidth={2.5} />
+                            ) : (
+                              <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.3} />
+                            )}
+                          </button>
                         </motion.div>
                       ) : (
                         <motion.div
@@ -1581,6 +1884,18 @@ export default function ChatPage() {
               >
                 <Copy className="h-3.5 w-3.5 text-[#7A736B]" />
                 <span>Copy text</span>
+              </button>
+            )}
+
+            {canDeleteMessage(contextMenu.message) && (
+              <button
+                type="button"
+                disabled={deletingMsgId === contextMenu.message.id}
+                onClick={() => void handleDeleteMessage(contextMenu.message)}
+                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-bold text-[#DC2626] hover:bg-[#DC2626]/10 disabled:opacity-50 dark:text-[#F87171] dark:hover:bg-[#F87171]/10"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Delete</span>
               </button>
             )}
           </div>

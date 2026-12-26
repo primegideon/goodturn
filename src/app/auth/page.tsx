@@ -265,6 +265,15 @@ function AuthCardContent() {
   }
 
   useEffect(() => {
+    if (searchParams.get("reason") === "inactive") {
+      toast.info("Signed out after inactivity. Please sign in again.");
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.delete("reason");
+      window.history.replaceState({}, "", nextUrl.pathname + nextUrl.search);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
     const oauthError = searchParams.get("error");
     const oauthErrorDesc = searchParams.get("error_description");
     if (!oauthError && !oauthErrorDesc) return;
@@ -1158,13 +1167,33 @@ function AuthCardContent() {
                     Check your inbox.
                   </h1>
                   <p className="mt-3 text-[14.5px] leading-[1.5] text-[#5C5855]">
-                    We just sent a magic verification link to{" "}
+                    If{" "}
                     <span className="font-semibold text-[#111111]">
                       {email || "you@domain.com"}
-                    </span>
-                    .
+                    </span>{" "}
+                    is new, we just sent a verification link to your inbox.
                     <br />
                     Tap it to unlock your loop.
+                  </p>
+                  <p className="mt-2.5 text-[13px] leading-[1.45] text-[#5C5855]">
+                    Already have an account? No need to sign up again —{" "}
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => {
+                        setStep("form");
+                        setMode("signin");
+                        setPassword("");
+                        setShowPassword(false);
+                        router.replace(buildAuthModeUrl("signin", urlNextParam), {
+                          scroll: false,
+                        });
+                      }}
+                      className="cursor-pointer font-semibold text-[#111111] underline underline-offset-2 hover:text-[#D6360D] disabled:opacity-50"
+                    >
+                      sign in instead
+                    </button>
+                    .
                   </p>
                   <p className="mt-3 text-[13.5px] font-medium text-[#5C5855]">
                     {(() => {

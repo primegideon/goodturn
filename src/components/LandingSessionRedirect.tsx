@@ -5,8 +5,10 @@ import { getBackendClient } from "@/lib/backend";
 import { ensureProfileExists } from "@/lib/ensure-profile";
 import { resolveRouteAccess } from "@/lib/navigation-guard";
 import {
+  clearLocalUserData,
   getSessionMarker,
   hasLiveBackend,
+  isSessionInactive,
   markSignedIn,
   markSignedOut,
 } from "@/lib/preview-store";
@@ -17,6 +19,11 @@ export function LandingSessionRedirect() {
 
   useLayoutEffect(() => {
     if (!hasLiveBackend() && getSessionMarker() === "signed_in") {
+      if (isSessionInactive()) {
+        markSignedOut();
+        clearLocalUserData();
+        return;
+      }
       window.location.replace("/feed");
     }
   }, []);
@@ -38,6 +45,18 @@ export function LandingSessionRedirect() {
 
     async function checkSession() {
       const marker = getSessionMarker();
+      if (isSessionInactive()) {
+        markSignedOut();
+        clearLocalUserData();
+        if (hasLiveBackend()) {
+          try {
+            await getBackendClient().auth.signOut();
+          } catch {
+            // Stay signed out on landing page
+          }
+        }
+        return;
+      }
       if (!hasLiveBackend()) {
         const decision = resolveRouteAccess({
           routeKind: "landing",
