@@ -1,4 +1,5 @@
 import { resolveLocalCampusFromEmail } from "@/lib/campus-lookup";
+import { clearSwrCache } from "@/lib/swr-cache";
 
 export type Urgency = "urgent" | "today" | "flexible";
 export type RequestStatus = "open" | "claimed" | "completed";
@@ -496,6 +497,7 @@ export function clearLocalUserData(): void {
     window.localStorage.removeItem(NOTIFS_KEY);
     window.localStorage.removeItem(LAST_ACTIVITY_KEY);
     window.localStorage.removeItem("goodturn_onboarding_tour_pending_v1");
+    clearSwrCache();
     emitChange();
   } catch {
     // Ignore storage removal errors

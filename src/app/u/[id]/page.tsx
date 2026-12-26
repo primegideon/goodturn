@@ -31,6 +31,7 @@ interface LivePublicProfileRpcResult {
     is_sandbox: boolean;
     joined_at: string;
     helps_completed: number;
+    urgent_helps_completed?: number;
     handoffs_completed: number;
   };
 }
@@ -116,7 +117,7 @@ function PeerProfileContent() {
           bio: "",
           helpsCompleted: res.profile.helps_completed,
           handoffsCompleted: res.profile.handoffs_completed,
-          urgentHelpsCompleted: 0,
+          urgentHelpsCompleted: res.profile.urgent_helps_completed ?? 0,
           streakDays: 0,
           avatarTone: "bg-[#111111] text-[#D8F944]",
         });

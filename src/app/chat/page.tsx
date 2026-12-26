@@ -751,6 +751,74 @@ export default function ChatPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recording, recordSeconds, sendingAudio]);
 
+  // Flush queued offline chat messages when connection returns
+  useEffect(() => {
+    if (!liveUserId) return;
+    const queueKey = "goodturn_offline_msg_queue_v1";
+
+    const flushOfflineQueue = async () => {
+      if (typeof navigator !== "undefined" && !navigator.onLine) return;
+      let queued: {
+        tempId: string;
+        requestId: number;
+        body: string;
+        replyToId: string | null;
+      }[] = [];
+      try {
+        const raw = window.localStorage.getItem(queueKey);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) queued = parsed;
+      } catch {
+        return;
+      }
+      if (queued.length === 0) return;
+
+      const backend = getBackendClient();
+      const remaining: typeof queued = [];
+      const touchedThreads = new Set<number>();
+
+      for (const item of queued) {
+        try {
+          const { data, error } = await backend.rpc("send_message", {
+            p_request_id: item.requestId,
+            p_body: item.body,
+            p_reply_to_id: item.replyToId,
+          });
+          const res = data as { ok?: boolean } | null;
+          if (!error && res?.ok) {
+            touchedThreads.add(item.requestId);
+          } else if (typeof navigator !== "undefined" && !navigator.onLine) {
+            remaining.push(item);
+          }
+        } catch {
+          remaining.push(item);
+        }
+      }
+
+      try {
+        if (remaining.length === 0) {
+          window.localStorage.removeItem(queueKey);
+        } else {
+          window.localStorage.setItem(queueKey, JSON.stringify(remaining));
+        }
+      } catch {
+        // Ignore storage errors
+      }
+
+      for (const reqId of touchedThreads) {
+        await loadLiveMessages(liveUserId, reqId);
+      }
+      if (touchedThreads.size > 0) {
+        toast.success("Back online — queued messages sent.");
+      }
+    };
+
+    void flushOfflineQueue();
+    window.addEventListener("online", flushOfflineQueue);
+    return () => window.removeEventListener("online", flushOfflineQueue);
+  }, [liveUserId, loadLiveMessages]);
+
   const isClosed = activeThread?.status === "completed";
   const partnerName = activeThread
     ? activeThread.isOwn
@@ -846,13 +914,71 @@ export default function ChatPage() {
           return;
         }
 
+        // Optimistic update: render the message immediately before server responds
+        const tempId = `opt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const prevReply = replyingTo;
+        const optimisticMsg: ChatMessage = {
+          id: tempId,
+          requestId: activeThread.id,
+          sender: "me",
+          kind: "text",
+          text,
+          sentAt: new Date().toISOString(),
+          delivery: "sent",
+          replyTo: prevReply
+            ? {
+                id: prevReply.id,
+                sender: prevReply.sender,
+                text:
+                  prevReply.kind === "audio"
+                    ? `Voice note (0:${String(prevReply.audioDurationSec ?? 0).padStart(2, "0")})`
+                    : (prevReply.text || "").slice(0, 100),
+              }
+            : undefined,
+        };
+        setMessages((prev) => [...prev, optimisticMsg]);
+        setDraft("");
+        setReplyingTo(null);
+
+        const queueKey = "goodturn_offline_msg_queue_v1";
+        const enqueueOffline = () => {
+          try {
+            const raw = window.localStorage.getItem(queueKey);
+            const list = raw ? (JSON.parse(raw) as unknown[]) : [];
+            list.push({
+              tempId,
+              requestId: activeThread.id,
+              body: text,
+              replyToId: prevReply?.id ?? null,
+              createdAt: optimisticMsg.sentAt,
+            });
+            window.localStorage.setItem(queueKey, JSON.stringify(list));
+          } catch {
+            // Ignore storage quota issues
+          }
+          toast.info("No signal — message queued and will send when online.");
+        };
+
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          enqueueOffline();
+          return;
+        }
+
         const { data, error } = await backend.rpc("send_message", {
           p_request_id: activeThread.id,
           p_body: text,
-          p_reply_to_id: replyingTo?.id ?? null,
+          p_reply_to_id: prevReply?.id ?? null,
         });
         const res = data as { ok?: boolean; error?: string } | null;
         if (error || !res?.ok) {
+          if (typeof navigator !== "undefined" && !navigator.onLine) {
+            enqueueOffline();
+            return;
+          }
+          // Roll back optimistic bubble & restore draft on server rejection
+          setMessages((prev) => prev.filter((m) => m.id !== tempId));
+          setDraft(text);
+          setReplyingTo(prevReply);
           toast.error(
             getFriendlyErrorMessage(
               error ?? res?.error,
@@ -861,10 +987,12 @@ export default function ChatPage() {
           );
           return;
         }
-        setDraft("");
-        setReplyingTo(null);
         await loadLiveMessages(liveUserId, activeThread.id);
       } catch (err) {
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          toast.info("No signal — message queued and will send when online.");
+          return;
+        }
         toast.error(
           getFriendlyErrorMessage(err, "Could not send your message.")
         );

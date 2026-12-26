@@ -26,6 +26,7 @@ import { getBackendClient } from "@/lib/backend";
 import { ensureProfileExists } from "@/lib/ensure-profile";
 import { getFriendlyErrorMessage } from "@/lib/errors";
 import { getPeerProfileHref } from "@/lib/peer-profiles";
+import { readSwrCache, writeSwrCache } from "@/lib/swr-cache";
 import { HelpRequest } from "@/lib/types";
 import {
   DEFAULT_PREVIEW_REQUESTS,
@@ -262,6 +263,7 @@ export default function FeedPage() {
       });
 
     setItems(mapped);
+    writeSwrCache(`goodturn_swr_feed_${userId}`, mapped);
     },
     []
   );
@@ -287,7 +289,14 @@ export default function FeedPage() {
         if (active && user && user.emailVerified !== false) {
           activeUserId = user.id;
           setLiveUserId(user.id);
-          setLoadingLive(true);
+          const cached = readSwrCache<PreviewRequestItem[]>(
+            `goodturn_swr_feed_${user.id}`
+          );
+          if (cached && cached.length > 0) {
+            setItems(cached);
+          } else {
+            setLoadingLive(true);
+          }
           try {
             await ensureProfileExists(backend, user);
             if (!active) return;
