@@ -46,9 +46,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, skipped: true });
   }
 
-  let claimedByThisRequest = false;
-  let userClient: ReturnType<typeof createClient> | undefined;
-
   try {
     const serverAuth = createServerAuth({
       baseUrl: `${backendUrl}/auth`,
@@ -81,8 +78,16 @@ export async function POST(request: Request) {
       );
     }
 
+    const templatePath = path.join(
+      process.cwd(),
+      "src",
+      "emails",
+      "welcome.html"
+    );
+    const rawHtml = await readFile(templatePath, "utf8");
+
     // Server-side once-only claim so a verified account can never consume shared SES quota repeatedly
-    userClient = createClient(backendUrl, publishableKey, {
+    const userClient = createClient(backendUrl, publishableKey, {
       webTokenProvider: async () => accessToken,
     });
     const { data: claimData, error: claimErr } = await userClient.rpc(
@@ -98,15 +103,7 @@ export async function POST(request: Request) {
     if (!claimRes.claimed) {
       return NextResponse.json({ ok: true, alreadySent: true });
     }
-    claimedByThisRequest = true;
 
-    const templatePath = path.join(
-      process.cwd(),
-      "src",
-      "emails",
-      "welcome.html"
-    );
-    const rawHtml = await readFile(templatePath, "utf8");
     const appOrigin =
       process.env.NODE_ENV === "production"
         ? "https://goodturncampus.me"
@@ -143,13 +140,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true, sent: true });
   } catch {
-    if (claimedByThisRequest && userClient) {
-      try {
-        await userClient.rpc("release_welcome_email_claim");
-      } catch {
-        // Best-effort release so transient failures can retry
-      }
-    }
     return NextResponse.json(
       { ok: false, error: "Could not send welcome email." },
       { status: 500 }

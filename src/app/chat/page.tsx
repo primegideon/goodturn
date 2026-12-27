@@ -410,6 +410,10 @@ export default function ChatPage() {
   // WhatsApp-style Reply and Edit states
   const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
   const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(null);
+  const editingMessageRef = useRef<ChatMessage | null>(null);
+  useEffect(() => {
+    editingMessageRef.current = editingMessage;
+  }, [editingMessage]);
   const [contextMenu, setContextMenu] = useState<{
     message: ChatMessage;
     x: number;
@@ -832,20 +836,32 @@ export default function ChatPage() {
               // Still offline: keep in queue for retry
               break;
             } else {
-              // Server rejected while online: remove from queue & preserve text in draft so nothing is ever lost
+              // Server rejected while online: never overwrite an active edit; offer Copy if editing
               confirmedIds.add(item.tempId);
               setPendingMessages((prev) =>
                 prev.filter((m) => m.id !== item.tempId)
               );
-              setDraft((current) =>
-                current.trim() ? `${current}\n${item.body}` : item.body
+              const errMsg = getFriendlyErrorMessage(
+                error ?? res?.error,
+                "A queued message could not be sent."
               );
-              toast.error(
-                getFriendlyErrorMessage(
-                  error ?? res?.error,
-                  "A queued message could not be sent and was restored to your draft."
-                )
-              );
+              if (editingMessageRef.current) {
+                toast.error(errMsg, {
+                  duration: 10_000,
+                  action: {
+                    label: "Copy text",
+                    onClick: () => {
+                      void navigator.clipboard?.writeText(item.body);
+                      toast.success("Copied to clipboard");
+                    },
+                  },
+                });
+              } else {
+                setDraft((current) =>
+                  current.trim() ? `${current}\n${item.body}` : item.body
+                );
+                toast.error(`${errMsg} Restored to your draft.`);
+              }
             }
           } catch {
             // Transient network failure: leave in queue for next retry
