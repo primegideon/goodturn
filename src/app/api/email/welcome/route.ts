@@ -6,7 +6,7 @@ import { createClient } from "@aws-amplifygen3/backend-client-js";
 import { createServerAuth } from "@aws-amplifygen3/auth-js/server";
 import { sendSmtpMail } from "@/lib/smtp";
 
-const WELCOME_SUBJECT = "You're officially in the loop — welcome to GoodTurn";
+const WELCOME_SUBJECT = "You're in — welcome to GoodTurn";
 const FROM_ADDRESS = "noreply@goodturncampus.me";
 const SMTP_HOST = "email-smtp.us-east-1.amazonaws.com";
 const SMTP_PORT = 587;
@@ -39,8 +39,12 @@ export async function POST(request: Request) {
 
   const backendUrl = process.env.AMPLIFY_BACKEND_URL?.trim().replace(/\/+$/, "");
   const publishableKey = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY?.trim();
-  const smtpUser = process.env.SMTP_USERNAME?.trim();
-  const smtpPass = process.env.SMTP_PASSWORD?.trim();
+  const smtpUser = (
+    process.env.WEB_SMTP_USERNAME ?? process.env.SMTP_USERNAME
+  )?.trim();
+  const smtpPass = (
+    process.env.WEB_SMTP_PASSWORD ?? process.env.SMTP_PASSWORD
+  )?.trim();
 
   if (!backendUrl || !publishableKey) {
     return NextResponse.json({ ok: true, skipped: true });

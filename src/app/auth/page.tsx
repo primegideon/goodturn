@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
+import { OTPInput, SlotProps } from "input-otp";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -80,6 +81,27 @@ function GoogleGlyph() {
         d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
       />
     </svg>
+  );
+}
+
+function OtpDigitSlot({ char, isActive, hasFakeCaret }: SlotProps) {
+  return (
+    <div
+      className={`relative flex h-[54px] w-[44px] sm:h-[58px] sm:w-[48px] items-center justify-center rounded-2xl border-[1.5px] bg-white font-mono text-[22px] font-bold tabular-nums text-[#0D0D0D] transition-[border-color,box-shadow,transform] duration-150 ${
+        isActive
+          ? "border-[#111111] ring-4 ring-[#D8F944]/60 scale-[1.03]"
+          : char
+            ? "border-[#111111]/40"
+            : "border-[#DDD8D0]"
+      }`}
+    >
+      {char ?? ""}
+      {hasFakeCaret && (
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <span className="h-5 w-[2px] rounded-full bg-[#111111] animate-pulse" />
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -217,6 +239,7 @@ function AuthCardContent() {
   const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [activeLegalDoc, setActiveLegalDoc] = useState<LegalDocKey | null>(null);
   const [verifyAction, setVerifyAction] = useState<"check" | "resend" | null>(null);
+  const [otpCode, setOtpCode] = useState("");
   const [redirectingAway, setRedirectingAway] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
@@ -688,9 +711,14 @@ function AuthCardContent() {
         setEmail(normalizedEmail);
         setPassword("");
         setShowPassword(false);
+        setOtpCode("");
+        // Send a 6-digit OTP code so the user verifies and signs in right in this same tab.
+        await backend.auth.emailOtp
+          .sendVerificationOtp({ email: normalizedEmail })
+          .catch(() => undefined);
         setStep("verify");
         setResendCooldown(60);
-        toast.success("Verification link sent. Check your inbox.");
+        toast.success("6-digit code sent. Check your inbox.");
         return;
       }
 
@@ -706,6 +734,10 @@ function AuthCardContent() {
           setEmail(normalizedEmail);
           setPassword("");
           setShowPassword(false);
+          setOtpCode("");
+          await backend.auth.emailOtp
+            .sendVerificationOtp({ email: normalizedEmail })
+            .catch(() => undefined);
           setStep("verify");
           setResendCooldown(60);
         }
@@ -748,12 +780,8 @@ function AuthCardContent() {
 
     try {
       const backend = getBackendClient();
-      const isHttps = window.location.protocol === "https:";
-      const { error } = await backend.auth.resendVerificationEmail({
+      const { error } = await backend.auth.emailOtp.sendVerificationOtp({
         email: email.trim().toLowerCase(),
-        ...(isHttps
-          ? { callbackURL: `${window.location.origin}${safeNextPath}` }
-          : {}),
       });
 
       if (error) {
@@ -766,7 +794,7 @@ function AuthCardContent() {
         return;
       }
 
-      toast.success("Verification link sent again.");
+      toast.success("Fresh 6-digit code sent.");
       setResendCooldown(60);
     } finally {
       setSubmitting(false);
@@ -774,54 +802,63 @@ function AuthCardContent() {
     }
   }
 
-  async function handleVerifyCheck() {
-    if (submitting) return;
+  async function handleVerifyOtp(codeOverride?: string) {
+    const code = (codeOverride ?? otpCode).replace(/\D/g, "").slice(0, 6);
+    if (submitting || code.length !== 6) return;
+
     if (!hasLiveBackend()) {
       setSubmitting(true);
       setVerifyAction("check");
-      await previewDelay(900);
+      await previewDelay(700);
       markSignedIn();
       markOnboardingTourPending();
       setSubmitting(false);
       setVerifyAction(null);
       setRedirectingAway(true);
-      toast.success("Email verified (local preview mode)");
+      toast.success("Verified (local preview mode)");
       window.location.replace(safeNextPath);
       return;
     }
+
     setSubmitting(true);
     setVerifyAction("check");
     try {
       const backend = getBackendClient();
-      const { data } = await backend.auth.getSession();
-      const user = data?.session?.user;
-      if (user && user.emailVerified === true) {
-        markOnboardingTourPending();
-        await routeAfterSignIn(
-          user.id,
-          user.name || user.email?.split("@")[0],
-          user.email
+      const normalizedEmail = email.trim().toLowerCase();
+      const { data, error } = await backend.auth.signIn.emailOtp({
+        email: normalizedEmail,
+        otp: code,
+      });
+
+      if (error) {
+        setOtpCode("");
+        toast.error(
+          getFriendlyAuthError(
+            (error as { code?: string }).code,
+            error.message || "That code didn't match or expired."
+          )
         );
         return;
       }
-      // If the user clicked the magic link on another tab/device, this tab won't have the verified session cookie.
-      // Route them cleanly to sign in with their email pre-filled instead of looping them on this screen.
-      setStep("form");
-      setMode("signin");
-      setPassword("");
-      setShowPassword(false);
-      router.replace(buildAuthModeUrl("signin", urlNextParam), {
-        scroll: false,
-      });
-      toast.info(
-        "Already tapped the link? Sign in with your password to continue."
+
+      const userId =
+        data?.user?.id ??
+        (await backend.auth.getSession()).data?.session?.user?.id;
+
+      if (!userId) {
+        toast.error("Verified, but could not start your session. Please sign in.");
+        return;
+      }
+
+      markOnboardingTourPending();
+      await routeAfterSignIn(
+        userId,
+        data?.user?.name || normalizedEmail.split("@")[0],
+        data?.user?.email || normalizedEmail
       );
     } catch {
-      setStep("form");
-      setMode("signin");
-      setPassword("");
-      setShowPassword(false);
-      toast.info("Already verified? Sign in with your password to continue.");
+      setOtpCode("");
+      toast.error("Could not verify that code. Try again.");
     } finally {
       setSubmitting(false);
       setVerifyAction(null);
@@ -1172,80 +1209,54 @@ function AuthCardContent() {
                   {/* Acid lime pill badge */}
                   <div className="mt-4 flex justify-center">
                     <span className="inline-flex items-center rounded-full bg-[#D8F944] px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#111111]">
-                      One last step
+                      One-time code
                     </span>
                   </div>
 
-                  <h1 className="mt-4 text-[36px] font-extrabold leading-[1.05] tracking-[-0.035em] text-[#0D0D0D] sm:text-[42px]">
+                  <h1 className="mt-4 text-[34px] font-extrabold leading-[1.05] tracking-[-0.035em] text-[#0D0D0D] sm:text-[40px]">
                     Check your inbox.
                   </h1>
-                  <p className="mt-3 text-[14.5px] leading-[1.5] text-[#5C5855]">
-                    If{" "}
+                  <p className="mt-2.5 text-[14.5px] leading-[1.5] text-[#5C5855]">
+                    6 digits sent to{" "}
                     <span className="font-semibold text-[#111111]">
                       {email || "you@domain.com"}
-                    </span>{" "}
-                    is new, we just sent a verification link to your inbox.
-                    <br />
-                    Tap it to unlock your loop.
-                  </p>
-                  <p className="mt-2 text-[12px] leading-[1.45] text-[#7D7873]">
-                    University inboxes can take 1–2 minutes to deliver. Check spam or junk if you don&apos;t see it right away.
-                  </p>
-                  <p className="mt-2.5 text-[13px] leading-[1.45] text-[#5C5855]">
-                    Already have an account? No need to sign up again —{" "}
-                    <button
-                      type="button"
-                      disabled={submitting}
-                      onClick={() => {
-                        setStep("form");
-                        setMode("signin");
-                        setPassword("");
-                        setShowPassword(false);
-                        router.replace(buildAuthModeUrl("signin", urlNextParam), {
-                          scroll: false,
-                        });
-                      }}
-                      className="cursor-pointer font-semibold text-[#111111] underline underline-offset-2 hover:text-[#D6360D] disabled:opacity-50"
-                    >
-                      sign in instead
-                    </button>
+                    </span>
                     .
                   </p>
-                  <p className="mt-3 text-[13.5px] font-medium text-[#5C5855]">
-                    {(() => {
-                      const resolved = schoolPreview
-                        ? {
-                            matched: schoolPreview.matched,
-                            schoolName: schoolPreview.school_name,
-                            isExactName:
-                              !(
-                                schoolPreview.school_name.includes(".") &&
-                                !schoolPreview.school_name.includes(" ")
-                              ),
-                          }
-                        : inferPreviewCampusFromEmail(email || "");
 
-                      if (!resolved.matched) {
-                        return "Joining Demo Campus (Sandbox).";
-                      }
-                      if (!resolved.isExactName) {
-                        return `Joining verified campus (${resolved.schoolName}).`;
-                      }
-                      return `Joining ${resolved.schoolName} · Verified campus.`;
-                    })()}
-                  </p>
+                  {/* 6-digit OTP input */}
+                  <div className="mt-7 flex justify-center">
+                    <OTPInput
+                      maxLength={6}
+                      value={otpCode}
+                      disabled={submitting}
+                      autoFocus
+                      onChange={(val) => {
+                        const digits = val.replace(/\D/g, "").slice(0, 6);
+                        setOtpCode(digits);
+                        if (digits.length === 6) {
+                          void handleVerifyOtp(digits);
+                        }
+                      }}
+                      render={({ slots }) => (
+                        <div className="flex items-center gap-2 sm:gap-2.5">
+                          {slots.map((slot, idx) => (
+                            <OtpDigitSlot key={idx} {...slot} />
+                          ))}
+                        </div>
+                      )}
+                    />
+                  </div>
 
                   {/* Primary Verify CTA */}
                   <button
                     type="button"
-                    disabled={submitting}
-                    onClick={handleVerifyCheck}
-                    className="mt-7 flex h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#D6360D] px-6 text-[15px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.98] disabled:opacity-70 cursor-pointer"
+                    disabled={submitting || otpCode.length !== 6}
+                    onClick={() => void handleVerifyOtp()}
+                    className="mt-7 flex h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#D6360D] px-6 text-[15px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.98] disabled:opacity-55 cursor-pointer"
                   >
                     <span>
-                      {verifyAction === "check"
-                        ? "Checked"
-                        : "I've verified my email"}
+                      {verifyAction === "check" ? "Verified" : "Verify and jump in"}
                     </span>
                     {verifyAction !== "check" && <ArrowRight className="h-4 w-4" />}
                   </button>
@@ -1255,15 +1266,14 @@ function AuthCardContent() {
                     href={mailHref}
                     target={isExternalMail ? "_blank" : undefined}
                     rel={isExternalMail ? "noopener noreferrer" : undefined}
-                    className="mt-3 flex h-[48px] w-full items-center justify-center gap-2 rounded-full border-[1.5px] border-[#111111] bg-white px-5 text-[14.5px] font-semibold text-[#111111] transition-[background-color,transform] duration-150 hover:bg-[#F3F1EC] active:scale-[0.985]"
+                    className="mt-3 flex h-[46px] w-full items-center justify-center gap-2 rounded-full border-[1.5px] border-[#111111] bg-white px-5 text-[14px] font-semibold text-[#111111] transition-[background-color,transform] duration-150 hover:bg-[#F3F1EC] active:scale-[0.985]"
                   >
-                    <span>Open Gmail / Mail app</span>
+                    <span>Open mail app</span>
                     <ArrowUpRight className="h-4 w-4" />
                   </a>
 
-                  {/* Resend countdown */}
-                  <p className="mt-6 flex items-center justify-center gap-1.5 text-[13px] text-[#59534E] tabular-nums">
-                    <span>Didn&apos;t get it?</span>
+                  {/* Quiet single footer row */}
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[13px] text-[#59534E] tabular-nums">
                     {resendCooldown > 0 ? (
                       <span>Resend in {formatCountdown(resendCooldown)}</span>
                     ) : (
@@ -1271,17 +1281,30 @@ function AuthCardContent() {
                         type="button"
                         disabled={submitting || !email.trim()}
                         onClick={handleResendVerification}
-                        className="inline-flex items-center gap-1.5 font-semibold text-[#111111] underline underline-offset-2 hover:text-[#D6360D] disabled:opacity-50 cursor-pointer"
+                        className="font-semibold text-[#111111] underline underline-offset-2 hover:text-[#D6360D] disabled:opacity-50 cursor-pointer"
                       >
-                        <span>
-                          {verifyAction === "resend" ? "Sent" : "Resend link"}
-                        </span>
+                        {verifyAction === "resend" ? "Sent" : "Resend code"}
                       </button>
                     )}
-                  </p>
-
-                  {/* Back to different email */}
-                  <div className="mt-2.5 flex justify-center">
+                    <span aria-hidden="true" className="text-[#CBC4B9]">·</span>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => {
+                        setStep("form");
+                        setMode("signin");
+                        setOtpCode("");
+                        setPassword("");
+                        setShowPassword(false);
+                        router.replace(buildAuthModeUrl("signin", urlNextParam), {
+                          scroll: false,
+                        });
+                      }}
+                      className="font-medium hover:text-[#111111] disabled:opacity-50 cursor-pointer"
+                    >
+                      Sign in
+                    </button>
+                    <span aria-hidden="true" className="text-[#CBC4B9]">·</span>
                     <button
                       type="button"
                       disabled={submitting}
@@ -1295,16 +1318,16 @@ function AuthCardContent() {
                         }
                         markSignedOut();
                         setStep("form");
+                        setOtpCode("");
                         setPassword("");
                         setShowPassword(false);
                         router.replace(buildAuthModeUrl("signup", urlNextParam), {
                           scroll: false,
                         });
                       }}
-                      className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#59534E] underline underline-offset-2 transition-colors hover:text-[#111111] disabled:opacity-50 cursor-pointer"
+                      className="font-medium hover:text-[#111111] disabled:opacity-50 cursor-pointer"
                     >
-                      <ArrowLeft className="h-3.5 w-3.5" />
-                      <span>Use a different email</span>
+                      Change email
                     </button>
                   </div>
                 </motion.div>
