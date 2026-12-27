@@ -15,7 +15,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { OTPInput, SlotProps } from "input-otp";
 import { toast } from "sonner";
 import {
-  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   BadgeCheck,
@@ -838,7 +837,6 @@ function AuthCardContent() {
         return;
       }
 
-      markOnboardingTourPending();
       await routeAfterSignIn(
         userId,
         data?.user?.name || normalizedEmail.split("@")[0],

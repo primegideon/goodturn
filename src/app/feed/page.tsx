@@ -567,6 +567,13 @@ export default function FeedPage() {
             return;
           }
           await loadLiveFeed(liveUserId);
+          void fetch("/api/email/handoff", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ requestId: item.id, event: "claimed" }),
+            keepalive: true,
+          }).catch(() => undefined);
           toast.success(`Claimed "${item.title}"`);
         } finally {
           setBusyAction(null);
@@ -685,6 +692,13 @@ export default function FeedPage() {
           return;
         }
         await loadLiveFeed(liveUserId);
+        void fetch("/api/email/handoff", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ requestId: activeRequest.id, event: "completed" }),
+          keepalive: true,
+        }).catch(() => undefined);
         toast.success("Handoff verified and completed.");
         handleClosePanel();
       } finally {

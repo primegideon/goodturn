@@ -517,6 +517,13 @@ function RequestDetailContent() {
       }
 
       toast.success("Request claimed. Meetup details are now unlocked.");
+      void fetch("/api/email/handoff", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestId: request.id, event: "claimed" }),
+        keepalive: true,
+      }).catch(() => undefined);
       await loadRequestState(profile.user_id, { silent: true });
     } catch (err) {
       toast.error(
@@ -690,6 +697,13 @@ function RequestDetailContent() {
       }
 
       toast.success("Handoff confirmed.");
+      void fetch("/api/email/handoff", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestId: request.id, event: "completed" }),
+        keepalive: true,
+      }).catch(() => undefined);
       setPinInput("");
       await loadRequestState(profile.user_id, { silent: true });
     } catch (err) {
