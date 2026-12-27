@@ -804,11 +804,24 @@ function AuthCardContent() {
         );
         return;
       }
+      // If the user clicked the magic link on another tab/device, this tab won't have the verified session cookie.
+      // Route them cleanly to sign in with their email pre-filled instead of looping them on this screen.
+      setStep("form");
+      setMode("signin");
+      setPassword("");
+      setShowPassword(false);
+      router.replace(buildAuthModeUrl("signin", urlNextParam), {
+        scroll: false,
+      });
       toast.info(
-        "Tap the magic link in your inbox first, then come back and hit check again."
+        "Already tapped the link? Sign in with your password to continue."
       );
     } catch {
-      toast.info("Tap the magic link in your inbox to finish verifying your account.");
+      setStep("form");
+      setMode("signin");
+      setPassword("");
+      setShowPassword(false);
+      toast.info("Already verified? Sign in with your password to continue.");
     } finally {
       setSubmitting(false);
       setVerifyAction(null);
@@ -1174,6 +1187,9 @@ function AuthCardContent() {
                     is new, we just sent a verification link to your inbox.
                     <br />
                     Tap it to unlock your loop.
+                  </p>
+                  <p className="mt-2 text-[12px] leading-[1.45] text-[#7D7873]">
+                    University inboxes can take 1–2 minutes to deliver. Check spam or junk if you don&apos;t see it right away.
                   </p>
                   <p className="mt-2.5 text-[13px] leading-[1.45] text-[#5C5855]">
                     Already have an account? No need to sign up again —{" "}
