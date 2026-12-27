@@ -684,18 +684,10 @@ function AuthCardContent() {
       const backend = getBackendClient();
 
       if (mode === "signup") {
-        // CloudFront WAF blocks http://localhost URLs inside JSON bodies during local dev.
-        const isHttps = window.location.protocol === "https:";
-        const cleanedHandle = displayName.trim().replace(/^@+/, "");
-        const defaultName =
-          cleanedHandle || normalizedEmail.split("@")[0] || "Student";
-        const { error } = await backend.auth.signUp.email({
+        // Send ONLY the 6-digit OTP email (avoids Amplify sending a second verification link email
+        // and avoids signIn.emailOtp wiping a password set via signUp.email).
+        const { error } = await backend.auth.emailOtp.sendVerificationOtp({
           email: normalizedEmail,
-          password,
-          name: defaultName,
-          ...(isHttps
-            ? { callbackURL: `${window.location.origin}${safeNextPath}` }
-            : {}),
         });
 
         if (error) {
@@ -712,10 +704,6 @@ function AuthCardContent() {
         setPassword("");
         setShowPassword(false);
         setOtpCode("");
-        // Send a 6-digit OTP code so the user verifies and signs in right in this same tab.
-        await backend.auth.emailOtp
-          .sendVerificationOtp({ email: normalizedEmail })
-          .catch(() => undefined);
         setStep("verify");
         setResendCooldown(60);
         toast.success("6-digit code sent. Check your inbox.");
@@ -1222,6 +1210,9 @@ function AuthCardContent() {
                       {email || "you@domain.com"}
                     </span>
                     .
+                  </p>
+                  <p className="mt-1 text-[12px] text-[#7D7873]">
+                    Expires in 5 min · Check spam if it takes a minute.
                   </p>
 
                   {/* 6-digit OTP input */}
