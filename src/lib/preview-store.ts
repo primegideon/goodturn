@@ -1,4 +1,5 @@
 import { resolveLocalCampusFromEmail } from "@/lib/campus-lookup";
+import { clearSwrCache } from "@/lib/swr-cache";
 
 export type Urgency = "urgent" | "today" | "flexible";
 export type RequestStatus = "open" | "claimed" | "completed";
@@ -496,6 +497,14 @@ export function clearLocalUserData(): void {
     window.localStorage.removeItem(NOTIFS_KEY);
     window.localStorage.removeItem(LAST_ACTIVITY_KEY);
     window.localStorage.removeItem("goodturn_onboarding_tour_pending_v1");
+    window.localStorage.removeItem("goodturn_offline_msg_queue_v1");
+    for (let i = window.localStorage.length - 1; i >= 0; i--) {
+      const k = window.localStorage.key(i);
+      if (k && k.startsWith("goodturn_offline_msg_queue_")) {
+        window.localStorage.removeItem(k);
+      }
+    }
+    clearSwrCache();
     emitChange();
   } catch {
     // Ignore storage removal errors
