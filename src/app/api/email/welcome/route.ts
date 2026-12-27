@@ -46,6 +46,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, skipped: true });
   }
 
+  let claimedByThisRequest = false;
+  let userClient: ReturnType<typeof createClient> | undefined;
+
   try {
     const serverAuth = createServerAuth({
       baseUrl: `${backendUrl}/auth`,
@@ -79,7 +82,7 @@ export async function POST(request: Request) {
     }
 
     // Server-side once-only claim so a verified account can never consume shared SES quota repeatedly
-    const userClient = createClient(backendUrl, publishableKey, {
+    userClient = createClient(backendUrl, publishableKey, {
       webTokenProvider: async () => accessToken,
     });
     const { data: claimData, error: claimErr } = await userClient.rpc(
@@ -95,6 +98,7 @@ export async function POST(request: Request) {
     if (!claimRes.claimed) {
       return NextResponse.json({ ok: true, alreadySent: true });
     }
+    claimedByThisRequest = true;
 
     const templatePath = path.join(
       process.cwd(),
@@ -139,6 +143,13 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true, sent: true });
   } catch {
+    if (claimedByThisRequest && userClient) {
+      try {
+        await userClient.rpc("release_welcome_email_claim");
+      } catch {
+        // Best-effort release so transient failures can retry
+      }
+    }
     return NextResponse.json(
       { ok: false, error: "Could not send welcome email." },
       { status: 500 }

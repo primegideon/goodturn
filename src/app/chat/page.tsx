@@ -832,12 +832,14 @@ export default function ChatPage() {
               // Still offline: keep in queue for retry
               break;
             } else {
-              // Server rejected while online: remove from queue & restore visibly so user never loses text
+              // Server rejected while online: remove from queue & preserve text in draft so nothing is ever lost
               confirmedIds.add(item.tempId);
               setPendingMessages((prev) =>
                 prev.filter((m) => m.id !== item.tempId)
               );
-              setDraft((current) => (current.trim() ? current : item.body));
+              setDraft((current) =>
+                current.trim() ? `${current}\n${item.body}` : item.body
+              );
               toast.error(
                 getFriendlyErrorMessage(
                   error ?? res?.error,
