@@ -85,39 +85,39 @@ async function sendCommand(
  */
 export async function sendSmtpMail(msg: SmtpMessage): Promise<void> {
   const plainSocket = net.createConnection({ host: msg.host, port: msg.port });
+  let tlsSocket: tls.TLSSocket | undefined;
   plainSocket.setTimeout(10_000, () => {
     plainSocket.destroy(new Error("SMTP connection timed out."));
   });
 
-  await new Promise<void>((resolve, reject) => {
-    plainSocket.once("connect", () => resolve());
-    plainSocket.once("error", reject);
-  });
-
-  const greeting = await readSmtpResponse(plainSocket);
-  if (greeting.code !== 220) {
-    plainSocket.destroy();
-    throw new Error(`SMTP greeting error ${greeting.code}`);
-  }
-
-  await sendCommand(plainSocket, "EHLO goodturncampus.me", [250]);
-  await sendCommand(plainSocket, "STARTTLS", [220]);
-
-  const tlsSocket = tls.connect({
-    socket: plainSocket,
-    servername: msg.host,
-    minVersion: "TLSv1.2",
-  });
-  tlsSocket.setTimeout(10_000, () => {
-    tlsSocket.destroy(new Error("SMTP TLS timed out."));
-  });
-
-  await new Promise<void>((resolve, reject) => {
-    tlsSocket.once("secureConnect", () => resolve());
-    tlsSocket.once("error", reject);
-  });
-
   try {
+    await new Promise<void>((resolve, reject) => {
+      plainSocket.once("connect", () => resolve());
+      plainSocket.once("error", reject);
+    });
+
+    const greeting = await readSmtpResponse(plainSocket);
+    if (greeting.code !== 220) {
+      throw new Error(`SMTP greeting error ${greeting.code}`);
+    }
+
+    await sendCommand(plainSocket, "EHLO goodturncampus.me", [250]);
+    await sendCommand(plainSocket, "STARTTLS", [220]);
+
+    tlsSocket = tls.connect({
+      socket: plainSocket,
+      servername: msg.host,
+      minVersion: "TLSv1.2",
+    });
+    tlsSocket.setTimeout(10_000, () => {
+      tlsSocket?.destroy(new Error("SMTP TLS timed out."));
+    });
+
+    await new Promise<void>((resolve, reject) => {
+      tlsSocket!.once("secureConnect", () => resolve());
+      tlsSocket!.once("error", reject);
+    });
+
     await sendCommand(tlsSocket, "EHLO goodturncampus.me", [250]);
     await sendCommand(tlsSocket, "AUTH LOGIN", [334]);
     await sendCommand(
@@ -166,6 +166,7 @@ export async function sendSmtpMail(msg: SmtpMessage): Promise<void> {
     await sendCommand(tlsSocket, mimeLines, [250]);
     await sendCommand(tlsSocket, "QUIT", [221]).catch(() => undefined);
   } finally {
-    tlsSocket.destroy();
+    tlsSocket?.destroy();
+    plainSocket.destroy();
   }
 }

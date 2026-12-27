@@ -53,6 +53,7 @@ export async function ensureProfileExists(
       void fetch("/api/email/welcome", {
         method: "POST",
         credentials: "same-origin",
+        keepalive: true,
       }).catch(() => undefined);
     }
     return { created };

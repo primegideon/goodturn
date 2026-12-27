@@ -364,6 +364,8 @@ function VoiceNoteBubble({
 export default function ChatPage() {
   const [requests, setRequests] = useState<PreviewRequestItem[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [pendingMessages, setPendingMessages] = useState<ChatMessage[]>([]);
+  const flushingQueueRef = useRef(false);
   const [tab, setTab] = useState<"active" | "closed">("active");
   const [selectedRequestId, setSelectedRequestId] = useState<number | null>(
     null
@@ -652,8 +654,14 @@ export default function ChatPage() {
 
   const threadMessages = useMemo(() => {
     if (!activeThread) return [];
-    return messages.filter((m) => m.requestId === activeThread.id);
-  }, [activeThread, messages]);
+    const serverMsgs = messages.filter((m) => m.requestId === activeThread.id);
+    const pendingForThread = pendingMessages.filter(
+      (m) => m.requestId === activeThread.id
+    );
+    return pendingForThread.length > 0
+      ? [...serverMsgs, ...pendingForThread]
+      : serverMsgs;
+  }, [activeThread, messages, pendingMessages]);
 
   // Fetch & gently poll active thread messages and thread status when connected to live backend
   useEffect(() => {
@@ -751,70 +759,126 @@ export default function ChatPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recording, recordSeconds, sendingAudio]);
 
-  // Flush queued offline chat messages when connection returns
+  // Flush queued offline chat messages when connection returns (user-scoped & race-safe)
   useEffect(() => {
     if (!liveUserId) return;
-    const queueKey = "goodturn_offline_msg_queue_v1";
+    const queueKey = `goodturn_offline_msg_queue_v2_${liveUserId}`;
 
-    const flushOfflineQueue = async () => {
-      if (typeof navigator !== "undefined" && !navigator.onLine) return;
-      let queued: {
-        tempId: string;
-        requestId: number;
-        body: string;
-        replyToId: string | null;
-      }[] = [];
+    type QueuedItem = {
+      tempId: string;
+      ownerId: string;
+      requestId: number;
+      body: string;
+      replyToId: string | null;
+      createdAt: string;
+    };
+
+    const readQueue = (): QueuedItem[] => {
       try {
         const raw = window.localStorage.getItem(queueKey);
-        if (!raw) return;
+        if (!raw) return [];
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) queued = parsed;
+        return Array.isArray(parsed)
+          ? (parsed as QueuedItem[]).filter(
+              (item) => item && item.ownerId === liveUserId
+            )
+          : [];
       } catch {
-        return;
+        return [];
       }
-      if (queued.length === 0) return;
+    };
 
-      const backend = getBackendClient();
-      const remaining: typeof queued = [];
-      const touchedThreads = new Set<number>();
-
-      for (const item of queued) {
-        try {
-          const { data, error } = await backend.rpc("send_message", {
-            p_request_id: item.requestId,
-            p_body: item.body,
-            p_reply_to_id: item.replyToId,
-          });
-          const res = data as { ok?: boolean } | null;
-          if (!error && res?.ok) {
-            touchedThreads.add(item.requestId);
-          } else if (typeof navigator !== "undefined" && !navigator.onLine) {
-            remaining.push(item);
-          }
-        } catch {
-          remaining.push(item);
-        }
-      }
-
+    const removeConfirmedIds = (idsToRemove: Set<string>) => {
+      if (idsToRemove.size === 0) return;
       try {
-        if (remaining.length === 0) {
+        const latest = readQueue().filter((i) => !idsToRemove.has(i.tempId));
+        if (latest.length === 0) {
           window.localStorage.removeItem(queueKey);
         } else {
-          window.localStorage.setItem(queueKey, JSON.stringify(remaining));
+          window.localStorage.setItem(queueKey, JSON.stringify(latest));
         }
       } catch {
         // Ignore storage errors
       }
+    };
 
-      for (const reqId of touchedThreads) {
-        await loadLiveMessages(liveUserId, reqId);
-      }
-      if (touchedThreads.size > 0) {
-        toast.success("Back online — queued messages sent.");
+    const runFlush = async () => {
+      if (flushingQueueRef.current) return;
+      if (typeof navigator !== "undefined" && !navigator.onLine) return;
+      const queued = readQueue();
+      if (queued.length === 0) return;
+
+      flushingQueueRef.current = true;
+      try {
+        const backend = getBackendClient();
+        const confirmedIds = new Set<string>();
+        const touchedThreads = new Set<number>();
+
+        for (const item of queued) {
+          try {
+            const { data, error } = await backend.rpc("send_message", {
+              p_request_id: item.requestId,
+              p_body: item.body,
+              p_reply_to_id: item.replyToId,
+            });
+            const res = data as { ok?: boolean; error?: string } | null;
+            if (!error && res?.ok) {
+              confirmedIds.add(item.tempId);
+              touchedThreads.add(item.requestId);
+              setPendingMessages((prev) =>
+                prev.filter((m) => m.id !== item.tempId)
+              );
+            } else if (typeof navigator !== "undefined" && !navigator.onLine) {
+              // Still offline: keep in queue for retry
+              break;
+            } else {
+              // Server rejected while online: remove from queue & restore visibly so user never loses text
+              confirmedIds.add(item.tempId);
+              setPendingMessages((prev) =>
+                prev.filter((m) => m.id !== item.tempId)
+              );
+              setDraft((current) => (current.trim() ? current : item.body));
+              toast.error(
+                getFriendlyErrorMessage(
+                  error ?? res?.error,
+                  "A queued message could not be sent and was restored to your draft."
+                )
+              );
+            }
+          } catch {
+            // Transient network failure: leave in queue for next retry
+            break;
+          }
+        }
+
+        removeConfirmedIds(confirmedIds);
+        for (const reqId of touchedThreads) {
+          await loadLiveMessages(liveUserId, reqId);
+        }
+        if (touchedThreads.size > 0) {
+          toast.success("Back online — queued messages sent.");
+        }
+      } finally {
+        flushingQueueRef.current = false;
       }
     };
 
-    void flushOfflineQueue();
+    const flushOfflineQueue = () => {
+      if (typeof navigator !== "undefined" && "locks" in navigator && navigator.locks?.request) {
+        void navigator.locks.request(
+          `goodturn-chat-queue-${liveUserId}`,
+          { ifAvailable: true },
+          async (lock) => {
+            if (!lock) return;
+            await runFlush();
+          }
+        );
+      } else {
+        void runFlush();
+      }
+    };
+
+    flushOfflineQueue();
     window.addEventListener("online", flushOfflineQueue);
     return () => window.removeEventListener("online", flushOfflineQueue);
   }, [liveUserId, loadLiveMessages]);
@@ -827,7 +891,7 @@ export default function ChatPage() {
     : "";
 
   function handleContextMenu(e: React.MouseEvent, msg: ChatMessage) {
-    if (isClosed) return;
+    if (isClosed || msg.id.startsWith("opt-")) return;
     e.preventDefault();
     setContextMenu({
       message: msg,
@@ -837,7 +901,7 @@ export default function ChatPage() {
   }
 
   function handleTouchStart(e: React.TouchEvent, msg: ChatMessage) {
-    if (isClosed) return;
+    if (isClosed || msg.id.startsWith("opt-")) return;
     const touch = e.touches[0];
     touchStartPos.current = { x: touch.clientX, y: touch.clientY };
     if (touchTimerRef.current) clearTimeout(touchTimerRef.current);
@@ -914,9 +978,10 @@ export default function ChatPage() {
           return;
         }
 
-        // Optimistic update: render the message immediately before server responds
+        // Optimistic update: keep pending bubble separate so polls never overwrite it
         const tempId = `opt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-        const prevReply = replyingTo;
+        const prevReply =
+          replyingTo && !replyingTo.id.startsWith("opt-") ? replyingTo : null;
         const optimisticMsg: ChatMessage = {
           id: tempId,
           requestId: activeThread.id,
@@ -936,27 +1001,34 @@ export default function ChatPage() {
               }
             : undefined,
         };
-        setMessages((prev) => [...prev, optimisticMsg]);
+        setPendingMessages((prev) => [...prev, optimisticMsg]);
         setDraft("");
         setReplyingTo(null);
 
-        const queueKey = "goodturn_offline_msg_queue_v1";
-        const enqueueOffline = () => {
+        const queueKey = `goodturn_offline_msg_queue_v2_${liveUserId}`;
+        const enqueueOffline = (): boolean => {
           try {
             const raw = window.localStorage.getItem(queueKey);
             const list = raw ? (JSON.parse(raw) as unknown[]) : [];
             list.push({
               tempId,
+              ownerId: liveUserId,
               requestId: activeThread.id,
               body: text,
               replyToId: prevReply?.id ?? null,
               createdAt: optimisticMsg.sentAt,
             });
             window.localStorage.setItem(queueKey, JSON.stringify(list));
+            toast.info("No signal — message queued and will send when online.");
+            return true;
           } catch {
-            // Ignore storage quota issues
+            // Storage unavailable/full: restore draft instead of pretending it was saved
+            setPendingMessages((prev) => prev.filter((m) => m.id !== tempId));
+            setDraft(text);
+            setReplyingTo(prevReply);
+            toast.error("No signal and message could not be queued locally. Please retry when online.");
+            return false;
           }
-          toast.info("No signal — message queued and will send when online.");
         };
 
         if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -976,7 +1048,7 @@ export default function ChatPage() {
             return;
           }
           // Roll back optimistic bubble & restore draft on server rejection
-          setMessages((prev) => prev.filter((m) => m.id !== tempId));
+          setPendingMessages((prev) => prev.filter((m) => m.id !== tempId));
           setDraft(text);
           setReplyingTo(prevReply);
           toast.error(
@@ -988,6 +1060,7 @@ export default function ChatPage() {
           return;
         }
         await loadLiveMessages(liveUserId, activeThread.id);
+        setPendingMessages((prev) => prev.filter((m) => m.id !== tempId));
       } catch (err) {
         if (typeof navigator !== "undefined" && !navigator.onLine) {
           toast.info("No signal — message queued and will send when online.");

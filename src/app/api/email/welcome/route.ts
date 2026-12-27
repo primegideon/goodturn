@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { createClient } from "@aws-amplifygen3/backend-client-js";
 import { createServerAuth } from "@aws-amplifygen3/auth-js/server";
 import { sendSmtpMail } from "@/lib/smtp";
 
@@ -11,7 +12,7 @@ const SMTP_HOST = "email-smtp.us-east-1.amazonaws.com";
 const SMTP_PORT = 587;
 
 function stripSubjectDirective(html: string): string {
-  return html.replace(/^\s*\{\{!subject:[^}]*\}\}\s*/i, "");
+  return html.replace(/^\s*\{\{!subject:[^\r\n]*\}\}\s*/i, "");
 }
 
 export async function POST(request: Request) {
@@ -66,9 +67,39 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, skipped: true });
     }
 
+    const accessToken = (
+      sessionData?.session as { access_token?: string } | undefined
+    )?.access_token;
+
+    if (!accessToken) {
+      return NextResponse.json(
+        { ok: false, error: "Session token unavailable." },
+        { status: 401 }
+      );
+    }
+
+    // Server-side once-only claim so a verified account can never consume shared SES quota repeatedly
+    const userClient = createClient(backendUrl, publishableKey, {
+      webTokenProvider: async () => accessToken,
+    });
+    const { data: claimData, error: claimErr } = await userClient.rpc(
+      "claim_welcome_email_send"
+    );
+    const claimRes = claimData as { ok?: boolean; claimed?: boolean } | null;
+    if (claimErr || !claimRes?.ok) {
+      return NextResponse.json(
+        { ok: false, error: "Could not verify welcome email eligibility." },
+        { status: 500 }
+      );
+    }
+    if (!claimRes.claimed) {
+      return NextResponse.json({ ok: true, alreadySent: true });
+    }
+
     const templatePath = path.join(
       process.cwd(),
-      "email-templates",
+      "src",
+      "emails",
       "welcome.html"
     );
     const rawHtml = await readFile(templatePath, "utf8");
