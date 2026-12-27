@@ -47,7 +47,15 @@ export async function ensureProfileExists(
     });
     if (error) return { created: false };
     const result = data as { ok?: boolean } | null;
-    return { created: result?.ok === true };
+    const created = result?.ok === true;
+    if (created && typeof window !== "undefined") {
+      // Trigger welcome email once for every newly onboarded verified user (including Demo Campus)
+      void fetch("/api/email/welcome", {
+        method: "POST",
+        credentials: "same-origin",
+      }).catch(() => undefined);
+    }
+    return { created };
   } catch {
     // Non-blocking: subsequent visits retry cleanly if backend onboarding is unavailable
     return { created: false };

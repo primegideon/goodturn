@@ -29,9 +29,8 @@
           border-color: #2e2925 !important;
         }
         .email-wordmark-wrap {
-          background-color: #f8f7f3 !important;
-          padding: 8px 18px !important;
-          border-radius: 999px !important;
+          background-color: transparent !important;
+          padding: 0 !important;
         }
         .email-title {
           color: #f8f7f3 !important;
@@ -69,9 +68,8 @@
         border-color: #2e2925 !important;
       }
       [data-ogsb] .email-wordmark-wrap {
-        background-color: #f8f7f3 !important;
-        padding: 8px 18px !important;
-        border-radius: 999px !important;
+        background-color: transparent !important;
+        padding: 0 !important;
       }
       [data-ogsc] .email-title {
         color: #f8f7f3 !important;
@@ -128,17 +126,14 @@
             cellspacing="0"
             style="max-width: 540px"
           >
-            <!-- Centered styled GoodTurn wordmark (pill keeps it crisp in dark mode across every client) -->
+            <!-- Centered styled GoodTurn wordmark (swaps to white wordmark in dark mode) -->
             <tr>
               <td align="center" style="padding: 0 0 28px 0">
                 <a
                   href="https://goodturncampus.me"
                   style="text-decoration: none; display: inline-block"
                 >
-                  <span
-                    class="email-wordmark-wrap"
-                    style="display: inline-block"
-                  >
+                  <div class="light-only">
                     <img
                       src="https://goodturncampus.me/assets/brand/goodturn-wordmark.png"
                       alt="{{appName}}"
@@ -148,9 +143,35 @@
                         height: 24px;
                         width: auto;
                         border: 0;
+                        margin: 0 auto;
                       "
                     />
-                  </span>
+                  </div>
+                  <!--[if !mso]><!-->
+                  <div
+                    class="dark-only"
+                    style="
+                      display: none;
+                      max-height: 0;
+                      overflow: hidden;
+                      line-height: 0;
+                      font-size: 0;
+                    "
+                  >
+                    <img
+                      src="https://goodturncampus.me/assets/brand/goodturn-wordmark-dark.png"
+                      alt="{{appName}}"
+                      height="24"
+                      style="
+                        display: block;
+                        height: 24px;
+                        width: auto;
+                        border: 0;
+                        margin: 0 auto;
+                      "
+                    />
+                  </div>
+                  <!--<![endif]-->
                 </a>
               </td>
             </tr>
