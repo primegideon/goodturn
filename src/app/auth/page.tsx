@@ -674,7 +674,7 @@ function AuthCardContent() {
       toast.error("Enter a valid email address.");
       return;
     }
-    if (password.length < 8) {
+    if (mode === "signin" && password.length < 8) {
       toast.error("Password must be at least 8 characters.");
       return;
     }
@@ -1028,62 +1028,87 @@ function AuthCardContent() {
                       )}
                     </div>
 
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <label
-                          htmlFor="auth-password"
-                          className="block text-[13px] font-semibold text-[#1C1A19]"
-                        >
-                          {isSignUp ? "Create password" : "Password"}
-                        </label>
-                        {!isSignUp && (
+                    {!isSignUp && (
+                      <div>
+                        <div className="flex items-center justify-between">
+                          <label
+                            htmlFor="auth-password"
+                            className="block text-[13px] font-semibold text-[#1C1A19]"
+                          >
+                            Password
+                          </label>
                           <button
                             type="button"
-                            onClick={() =>
-                              toast.info(
-                                "Reach out to support@goodturn.app to reset your password."
-                              )
-                            }
-                            className="text-[12px] font-medium text-[#59534E] hover:text-[#111111] transition-colors cursor-pointer"
+                            disabled={submitting || !email.trim()}
+                            onClick={async () => {
+                              const normalized = email.trim().toLowerCase();
+                              if (!isValidEmailAddress(normalized)) {
+                                toast.error("Enter your email first to receive a code.");
+                                return;
+                              }
+                              setSubmitting(true);
+                              try {
+                                if (hasLiveBackend()) {
+                                  const { error } = await getBackendClient().auth.emailOtp.sendVerificationOtp({
+                                    email: normalized,
+                                  });
+                                  if (error) {
+                                    toast.error(
+                                      getFriendlyAuthError(
+                                        (error as { code?: string }).code,
+                                        error.message
+                                      )
+                                    );
+                                    return;
+                                  }
+                                }
+                                setEmail(normalized);
+                                setPassword("");
+                                setShowPassword(false);
+                                setOtpCode("");
+                                setStep("verify");
+                                setResendCooldown(60);
+                                toast.success("6-digit code sent. Check your inbox.");
+                              } finally {
+                                setSubmitting(false);
+                              }
+                            }}
+                            className="text-[12px] font-medium text-[#59534E] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-50"
                           >
-                            Forgot?
+                            Send 6-digit code
                           </button>
-                        )}
+                        </div>
+                        <div className="relative mt-1.5">
+                          <input
+                            id="auth-password"
+                            type={showPassword ? "text" : "password"}
+                            autoComplete="current-password"
+                            disabled={submitting}
+                            required
+                            minLength={8}
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            placeholder="••••••••"
+                            className="h-[46px] w-full rounded-xl border border-[#DDD8D0] bg-white px-3.5 pr-11 text-[14px] text-[#111111] placeholder:text-[#78716A] transition-[border-color,box-shadow] duration-150 focus:border-[#0D0D0D] focus:outline-none focus:ring-2 focus:ring-[#0D0D0D]/10 disabled:opacity-60"
+                          />
+                          <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={() => setShowPassword((prev) => !prev)}
+                            aria-label={
+                              showPassword ? "Hide password" : "Show password"
+                            }
+                            className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-[#59534E] transition-colors hover:bg-[#F3F1EC] hover:text-[#111111] disabled:pointer-events-none cursor-pointer"
+                          >
+                            {showPassword ? (
+                              <EyeOff className="h-4 w-4" />
+                            ) : (
+                              <Eye className="h-4 w-4" />
+                            )}
+                          </button>
+                        </div>
                       </div>
-                      <div className="relative mt-1.5">
-                        <input
-                          id="auth-password"
-                          type={showPassword ? "text" : "password"}
-                          autoComplete={
-                            isSignUp ? "new-password" : "current-password"
-                          }
-                          disabled={submitting}
-                          required
-                          minLength={8}
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          placeholder={
-                            isSignUp ? "At least 8 characters" : "••••••••"
-                          }
-                          className="h-[46px] w-full rounded-xl border border-[#DDD8D0] bg-white px-3.5 pr-11 text-[14px] text-[#111111] placeholder:text-[#78716A] transition-[border-color,box-shadow] duration-150 focus:border-[#0D0D0D] focus:outline-none focus:ring-2 focus:ring-[#0D0D0D]/10 disabled:opacity-60"
-                        />
-                        <button
-                          type="button"
-                          disabled={submitting}
-                          onClick={() => setShowPassword((prev) => !prev)}
-                          aria-label={
-                            showPassword ? "Hide password" : "Show password"
-                          }
-                          className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-[#59534E] transition-colors hover:bg-[#F3F1EC] hover:text-[#111111] disabled:pointer-events-none cursor-pointer"
-                        >
-                          {showPassword ? (
-                            <EyeOff className="h-4 w-4" />
-                          ) : (
-                            <Eye className="h-4 w-4" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
+                    )}
 
                     {isSignUp && (
                       <div className="flex items-start gap-2.5 pt-1">
