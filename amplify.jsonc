@@ -9,10 +9,8 @@
             "enabled": true,
             "requireEmailVerification": true
           },
-          "plugins": {
-            "emailOtp": {
-              "enabled": true
-            }
+          "emailVerification": {
+            "sendOnSignIn": false
           },
           "socialProviders": {
             "google": {
@@ -48,10 +46,8 @@
         "enabled": true,
         "requireEmailVerification": true
       },
-      "plugins": {
-        "emailOtp": {
-          "enabled": true
-        }
+      "emailVerification": {
+        "sendOnSignIn": false
       },
       "socialProviders": {
         "google": {

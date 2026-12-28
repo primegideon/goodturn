@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowRight, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { getBackendClient } from "@/lib/backend";
 import { getSessionMarker, hasLiveBackend } from "@/lib/preview-store";
 import { LegalModal } from "@/components/LegalModal";
@@ -334,10 +334,9 @@ export function AboutPageView() {
             >
               <Link
                 href={isSignedIn ? "/feed" : "/auth?mode=signup"}
-                className="inline-flex h-[52px] items-center justify-center gap-2 rounded-full bg-[#FF9D2E] px-9 text-[16px] font-medium whitespace-nowrap shrink-0 text-[#111111] shadow-[0_10px_24px_-12px_rgba(245,144,30,0.65)] transition-[background-color,transform] duration-150 hover:bg-[#F5901E] active:scale-[0.97] sm:h-[54px] sm:px-10 sm:text-[16.5px]"
+                className="inline-flex h-[52px] items-center justify-center rounded-full bg-[#FF9D2E] px-9 text-[16px] font-medium whitespace-nowrap shrink-0 text-[#111111] shadow-[0_10px_24px_-12px_rgba(245,144,30,0.65)] transition-[background-color,transform] duration-150 hover:bg-[#F5901E] active:scale-[0.97] sm:h-[54px] sm:px-10 sm:text-[16.5px]"
               >
                 <span>{isSignedIn ? "Open Campus Feed" : "Get Started"}</span>
-                <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
               </Link>
 
               <div className="flex flex-nowrap items-center justify-center gap-2 text-[12px] min-[360px]:text-[13px] sm:gap-3 sm:text-[14px] font-medium text-[#1D181B]/70 whitespace-nowrap">

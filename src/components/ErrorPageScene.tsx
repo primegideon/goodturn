@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, RotateCw } from "lucide-react";
+import { RotateCw } from "lucide-react";
 
 export type ErrorVariant = "404" | "500" | "410";
 
@@ -12,7 +12,7 @@ interface ErrorPageSceneProps {
   primaryLabel: string;
   primaryHref?: string;
   onPrimaryAction?: () => void;
-  primaryIcon?: "arrow" | "retry";
+  primaryIcon?: "retry";
   footerPrompt?: string;
   footerLinkLabel?: string;
   footerLinkHref?: string;
@@ -47,7 +47,7 @@ export function ErrorPageScene({
   primaryLabel,
   primaryHref,
   onPrimaryAction,
-  primaryIcon = "arrow",
+  primaryIcon,
   footerPrompt = "Need help?",
   footerLinkLabel,
   footerLinkHref,
@@ -122,19 +122,15 @@ export function ErrorPageScene({
                 className={buttonClasses}
               >
                 <span>{primaryLabel}</span>
-                {primaryIcon === "retry" ? (
+                {primaryIcon === "retry" && (
                   <RotateCw className="h-4 w-4" />
-                ) : (
-                  <ArrowRight className="h-4 w-4" />
                 )}
               </button>
             ) : (
               <Link href={primaryHref || "/feed"} className={buttonClasses}>
                 <span>{primaryLabel}</span>
-                {primaryIcon === "retry" ? (
+                {primaryIcon === "retry" && (
                   <RotateCw className="h-4 w-4" />
-                ) : (
-                  <ArrowRight className="h-4 w-4" />
                 )}
               </Link>
             )}

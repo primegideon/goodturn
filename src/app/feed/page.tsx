@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import {
   Check,
   CheckCircle2,
-  ChevronRight,
   Clock,
   Copy,
   Flame,
@@ -864,9 +863,8 @@ export default function FeedPage() {
                     </p>
                   </div>
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#F4F1EA] px-3 py-1.5 text-[12px] font-semibold text-[#0D0D0D] dark:bg-[#24201C] dark:text-[#F8F7F3]">
+                <span className="inline-flex shrink-0 items-center rounded-full bg-[#F4F1EA] px-3 py-1.5 text-[12px] font-semibold text-[#0D0D0D] dark:bg-[#24201C] dark:text-[#F8F7F3]">
                   <span>View all</span>
-                  <ChevronRight className="h-3.5 w-3.5" />
                 </span>
               </motion.button>
             )}

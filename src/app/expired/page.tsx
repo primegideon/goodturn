@@ -8,7 +8,6 @@ export default function ExpiredLinkPage() {
       subtitle="Good turns move fast—grab a fresh link to get in."
       primaryLabel="Resend email link"
       primaryHref="/auth?verify=pending"
-      primaryIcon="arrow"
       footerPrompt="Need help?"
       footerLinkLabel="Back to sign in"
       footerLinkHref="/auth"

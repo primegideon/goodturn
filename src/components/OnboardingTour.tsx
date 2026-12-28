@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, ArrowRight, X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import {
   computeTourPopoverLayout,
   RectBox,
@@ -210,10 +210,9 @@ export function OnboardingTour({
                     setStepIndex((i) => i + 1);
                   }
                 }}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#D6360D] px-4 text-[12.5px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.97]"
+                className="inline-flex h-9 cursor-pointer items-center rounded-full bg-[#D6360D] px-4 text-[12.5px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.97]"
               >
                 <span>{isLast ? "Done" : "Next"}</span>
-                {!isLast && <ArrowRight className="h-3.5 w-3.5" />}
               </button>
             </div>
           </div>

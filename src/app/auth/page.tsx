@@ -11,12 +11,10 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
-import { OTPInput, SlotProps } from "input-otp";
 import { toast } from "sonner";
 import {
-  ArrowRight,
-  ArrowUpRight,
   BadgeCheck,
   Eye,
   EyeOff,
@@ -80,27 +78,6 @@ function GoogleGlyph() {
         d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
       />
     </svg>
-  );
-}
-
-function OtpDigitSlot({ char, isActive, hasFakeCaret }: SlotProps) {
-  return (
-    <div
-      className={`relative flex h-[54px] w-[44px] sm:h-[58px] sm:w-[48px] items-center justify-center rounded-2xl border-[1.5px] bg-white font-mono text-[22px] font-bold tabular-nums text-[#0D0D0D] transition-[border-color,box-shadow,transform] duration-150 ${
-        isActive
-          ? "border-[#111111] ring-4 ring-[#D8F944]/60 scale-[1.03]"
-          : char
-            ? "border-[#111111]/40"
-            : "border-[#DDD8D0]"
-      }`}
-    >
-      {char ?? ""}
-      {hasFakeCaret && (
-        <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <span className="h-5 w-[2px] rounded-full bg-[#111111] animate-pulse" />
-        </span>
-      )}
-    </div>
   );
 }
 
@@ -237,8 +214,7 @@ function AuthCardContent() {
   } | null>(null);
   const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [activeLegalDoc, setActiveLegalDoc] = useState<LegalDocKey | null>(null);
-  const [verifyAction, setVerifyAction] = useState<"check" | "resend" | null>(null);
-  const [otpCode, setOtpCode] = useState("");
+  const [verifyAction, setVerifyAction] = useState<"resend" | null>(null);
   const [redirectingAway, setRedirectingAway] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
@@ -247,6 +223,7 @@ function AuthCardContent() {
 
   const urlModeParam = searchParams.get("mode");
   const urlVerifyParam = searchParams.get("verify");
+  const urlVerifiedParam = searchParams.get("verified");
   const urlNextParam = searchParams.get("next");
   const safeNextPath = sanitizeNextPath(urlNextParam);
 
@@ -285,6 +262,20 @@ function AuthCardContent() {
     setShowPassword(false);
     setAcceptedLegal(false);
   }
+
+  const verifiedNoticeHandled = useRef(false);
+  useEffect(() => {
+    if (urlVerifiedParam !== "1" || verifiedNoticeHandled.current) return;
+    verifiedNoticeHandled.current = true;
+    setMode("signin");
+    setStep("form");
+    setPassword("");
+    setShowPassword(false);
+    toast.success("Email verified. Sign in with your password.");
+    router.replace(buildAuthModeUrl("signin", urlNextParam), {
+      scroll: false,
+    });
+  }, [router, urlNextParam, urlVerifiedParam]);
 
   useEffect(() => {
     if (searchParams.get("reason") === "inactive") {
@@ -524,6 +515,15 @@ function AuthCardContent() {
     window.location.replace(safeNextPath);
   }
 
+  function buildVerificationCallbackUrl(): string {
+    const callbackUrl = new URL("/auth", window.location.origin);
+    callbackUrl.searchParams.set("verified", "1");
+    if (safeNextPath !== "/feed") {
+      callbackUrl.searchParams.set("next", safeNextPath);
+    }
+    return callbackUrl.toString();
+  }
+
   async function handleGoogleSignIn() {
     if (submitting || googleLoading) return;
     if (mode === "signup" && !acceptedLegal) {
@@ -595,6 +595,10 @@ function AuthCardContent() {
       toast.error(
         "Please agree to the Terms of Service and Privacy Policy first."
       );
+      return;
+    }
+    if (password.length < 8) {
+      toast.error("Password must be at least 8 characters.");
       return;
     }
 
@@ -673,20 +677,16 @@ function AuthCardContent() {
       toast.error("Enter a valid email address.");
       return;
     }
-    if (mode === "signin" && password.length < 8) {
-      toast.error("Password must be at least 8 characters.");
-      return;
-    }
-
     setSubmitting(true);
     try {
       const backend = getBackendClient();
 
       if (mode === "signup") {
-        // Send ONLY the 6-digit OTP email (avoids Amplify sending a second verification link email
-        // and avoids signIn.emailOtp wiping a password set via signUp.email).
-        const { error } = await backend.auth.emailOtp.sendVerificationOtp({
+        const { error } = await backend.auth.signUp.email({
           email: normalizedEmail,
+          password,
+          name: displayName.trim() || undefined,
+          callbackURL: buildVerificationCallbackUrl(),
         });
 
         if (error) {
@@ -702,10 +702,9 @@ function AuthCardContent() {
         setEmail(normalizedEmail);
         setPassword("");
         setShowPassword(false);
-        setOtpCode("");
         setStep("verify");
         setResendCooldown(60);
-        toast.success("6-digit code sent. Check your inbox.");
+        toast.success("Verification link sent. Check your inbox.");
         return;
       }
 
@@ -716,18 +715,30 @@ function AuthCardContent() {
 
       if (error) {
         const errCode = (error as { code?: string }).code;
-        toast.error(getFriendlyAuthError(errCode, error.message));
         if (errCode === "EMAIL_NOT_VERIFIED") {
           setEmail(normalizedEmail);
           setPassword("");
           setShowPassword(false);
-          setOtpCode("");
-          await backend.auth.emailOtp
-            .sendVerificationOtp({ email: normalizedEmail })
-            .catch(() => undefined);
+          const { error: verificationError } =
+            await backend.auth.resendVerificationEmail({
+              email: normalizedEmail,
+              callbackURL: buildVerificationCallbackUrl(),
+            });
+          if (verificationError) {
+            toast.error(
+              getFriendlyAuthError(
+                (verificationError as { code?: string }).code,
+                verificationError.message
+              )
+            );
+            return;
+          }
           setStep("verify");
           setResendCooldown(60);
+          toast.info("Verify your email from the link we sent, then sign in.");
+          return;
         }
+        toast.error(getFriendlyAuthError(errCode, error.message));
         return;
       }
 
@@ -767,8 +778,9 @@ function AuthCardContent() {
 
     try {
       const backend = getBackendClient();
-      const { error } = await backend.auth.emailOtp.sendVerificationOtp({
+      const { error } = await backend.auth.resendVerificationEmail({
         email: email.trim().toLowerCase(),
+        callbackURL: buildVerificationCallbackUrl(),
       });
 
       if (error) {
@@ -781,70 +793,8 @@ function AuthCardContent() {
         return;
       }
 
-      toast.success("Fresh 6-digit code sent.");
+      toast.success("Verification link sent.");
       setResendCooldown(60);
-    } finally {
-      setSubmitting(false);
-      setVerifyAction(null);
-    }
-  }
-
-  async function handleVerifyOtp(codeOverride?: string) {
-    const code = (codeOverride ?? otpCode).replace(/\D/g, "").slice(0, 6);
-    if (submitting || code.length !== 6) return;
-
-    if (!hasLiveBackend()) {
-      setSubmitting(true);
-      setVerifyAction("check");
-      await previewDelay(700);
-      markSignedIn();
-      markOnboardingTourPending();
-      setSubmitting(false);
-      setVerifyAction(null);
-      setRedirectingAway(true);
-      toast.success("Verified (local preview mode)");
-      window.location.replace(safeNextPath);
-      return;
-    }
-
-    setSubmitting(true);
-    setVerifyAction("check");
-    try {
-      const backend = getBackendClient();
-      const normalizedEmail = email.trim().toLowerCase();
-      const { data, error } = await backend.auth.signIn.emailOtp({
-        email: normalizedEmail,
-        otp: code,
-      });
-
-      if (error) {
-        setOtpCode("");
-        toast.error(
-          getFriendlyAuthError(
-            (error as { code?: string }).code,
-            error.message || "That code didn't match or expired."
-          )
-        );
-        return;
-      }
-
-      const userId =
-        data?.user?.id ??
-        (await backend.auth.getSession()).data?.session?.user?.id;
-
-      if (!userId) {
-        toast.error("Verified, but could not start your session. Please sign in.");
-        return;
-      }
-
-      await routeAfterSignIn(
-        userId,
-        data?.user?.name || normalizedEmail.split("@")[0],
-        data?.user?.email || normalizedEmail
-      );
-    } catch {
-      setOtpCode("");
-      toast.error("Could not verify that code. Try again.");
     } finally {
       setSubmitting(false);
       setVerifyAction(null);
@@ -878,8 +828,10 @@ function AuthCardContent() {
             aria-label="GoodTurn home"
             className="inline-flex items-center transition-opacity hover:opacity-80"
           >
-            <img
+            <Image
               src="/assets/brand/goodturn-wordmark.png"
+              width={797}
+              height={148}
               alt="GoodTurn"
               className="h-[22px] w-auto object-contain sm:h-[24px]"
             />
@@ -964,7 +916,7 @@ function AuthCardContent() {
                     key={formInstanceKey}
                     ref={formRef}
                     onSubmit={handleSubmit}
-                    autoComplete="off"
+                    autoComplete="on"
                     noValidate
                     className="space-y-3.5"
                   >
@@ -979,7 +931,7 @@ function AuthCardContent() {
                         <input
                           id="auth-handle"
                           type="text"
-                          autoComplete="off"
+                          autoComplete="name"
                           disabled={submitting}
                           maxLength={80}
                           value={displayName}
@@ -1000,7 +952,7 @@ function AuthCardContent() {
                       <input
                         id="auth-email"
                         type="email"
-                        autoComplete="off"
+                        autoComplete="email"
                         disabled={submitting}
                         required
                         value={email}
@@ -1026,85 +978,61 @@ function AuthCardContent() {
                       )}
                     </div>
 
-                    {!isSignUp && (
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <label
+                          htmlFor="auth-password"
+                          className="block text-[13px] font-semibold text-[#1C1A19]"
+                        >
+                          {isSignUp ? "Create password" : "Password"}
+                        </label>
+                        {!isSignUp && (
+                          <Link
+                            href="/auth/reset"
+                            className="text-[12px] font-medium text-[#59534E] transition-colors hover:text-[#111111]"
+                          >
+                            Forgot password?
+                          </Link>
+                        )}
+                      </div>
+                      <div className="relative mt-1.5">
+                        <input
+                          id="auth-password"
+                          type={showPassword ? "text" : "password"}
+                          autoComplete={
+                            isSignUp ? "new-password" : "current-password"
+                          }
+                          disabled={submitting}
+                          required
+                          minLength={8}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="••••••••"
+                          className="h-[46px] w-full rounded-xl border border-[#DDD8D0] bg-white px-3.5 pr-11 text-[14px] text-[#111111] placeholder:text-[#78716A] transition-[border-color,box-shadow] duration-150 focus:border-[#0D0D0D] focus:outline-none focus:ring-2 focus:ring-[#0D0D0D]/10 disabled:opacity-60"
+                        />
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          aria-label={
+                            showPassword ? "Hide password" : "Show password"
+                          }
+                          className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-[#59534E] transition-colors hover:bg-[#F3F1EC] hover:text-[#111111] disabled:pointer-events-none cursor-pointer"
+                        >
+                          {showPassword ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <Eye className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {isSignUp && (
                       <div>
-                        <div className="flex items-center justify-between">
-                          <label
-                            htmlFor="auth-password"
-                            className="block text-[13px] font-semibold text-[#1C1A19]"
-                          >
-                            Password
-                          </label>
-                          <button
-                            type="button"
-                            disabled={submitting || !email.trim()}
-                            onClick={async () => {
-                              const normalized = email.trim().toLowerCase();
-                              if (!isValidEmailAddress(normalized)) {
-                                toast.error("Enter your email first to receive a code.");
-                                return;
-                              }
-                              setSubmitting(true);
-                              try {
-                                if (hasLiveBackend()) {
-                                  const { error } = await getBackendClient().auth.emailOtp.sendVerificationOtp({
-                                    email: normalized,
-                                  });
-                                  if (error) {
-                                    toast.error(
-                                      getFriendlyAuthError(
-                                        (error as { code?: string }).code,
-                                        error.message
-                                      )
-                                    );
-                                    return;
-                                  }
-                                }
-                                setEmail(normalized);
-                                setPassword("");
-                                setShowPassword(false);
-                                setOtpCode("");
-                                setStep("verify");
-                                setResendCooldown(60);
-                                toast.success("6-digit code sent. Check your inbox.");
-                              } finally {
-                                setSubmitting(false);
-                              }
-                            }}
-                            className="text-[12px] font-medium text-[#59534E] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-50"
-                          >
-                            Send 6-digit code
-                          </button>
-                        </div>
-                        <div className="relative mt-1.5">
-                          <input
-                            id="auth-password"
-                            type={showPassword ? "text" : "password"}
-                            autoComplete="current-password"
-                            disabled={submitting}
-                            required
-                            minLength={8}
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            placeholder="••••••••"
-                            className="h-[46px] w-full rounded-xl border border-[#DDD8D0] bg-white px-3.5 pr-11 text-[14px] text-[#111111] placeholder:text-[#78716A] transition-[border-color,box-shadow] duration-150 focus:border-[#0D0D0D] focus:outline-none focus:ring-2 focus:ring-[#0D0D0D]/10 disabled:opacity-60"
-                          />
-                          <button
-                            type="button"
-                            disabled={submitting}
-                            onClick={() => setShowPassword((prev) => !prev)}
-                            aria-label={
-                              showPassword ? "Hide password" : "Show password"
-                            }
-                            className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-[#59534E] transition-colors hover:bg-[#F3F1EC] hover:text-[#111111] disabled:pointer-events-none cursor-pointer"
-                          >
-                            {showPassword ? (
-                              <EyeOff className="h-4 w-4" />
-                            ) : (
-                              <Eye className="h-4 w-4" />
-                            )}
-                          </button>
-                        </div>
+                        <p className="text-[12px] leading-relaxed text-[#59534E]">
+                          You’ll verify your email with a link before signing in.
+                        </p>
                       </div>
                     )}
 
@@ -1158,7 +1086,7 @@ function AuthCardContent() {
                       type="submit"
                       disabled={submitting || googleLoading || consentBlocked}
                       aria-disabled={submitting || googleLoading || consentBlocked}
-                      className={`mt-2 flex h-[48px] w-full items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ${
+                      className={`mt-2 flex h-[48px] w-full items-center justify-center rounded-full px-6 text-[15px] font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ${
                         consentBlocked
                           ? "bg-[#E2DFD9] text-[#8E8780] shadow-none cursor-not-allowed"
                           : "bg-[#D6360D] text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] hover:bg-[#BD2E0A] active:scale-[0.98] disabled:opacity-70 cursor-pointer"
@@ -1173,7 +1101,6 @@ function AuthCardContent() {
                             ? "Claim my spot"
                             : "Let's roll"}
                       </span>
-                      {!submitting && <ArrowRight className="h-4 w-4" />}
                     </button>
                   </form>
 
@@ -1220,7 +1147,7 @@ function AuthCardContent() {
                   {/* Acid lime pill badge */}
                   <div className="mt-4 flex justify-center">
                     <span className="inline-flex items-center rounded-full bg-[#D8F944] px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#111111]">
-                      One-time code
+                      Email verification
                     </span>
                   </div>
 
@@ -1228,62 +1155,25 @@ function AuthCardContent() {
                     Check your inbox.
                   </h1>
                   <p className="mt-2.5 text-[14.5px] leading-[1.5] text-[#5C5855]">
-                    6 digits sent to{" "}
+                    Verification link sent to{" "}
                     <span className="font-semibold text-[#111111]">
                       {email || "you@domain.com"}
                     </span>
                     .
                   </p>
                   <p className="mt-1 text-[12px] text-[#7D7873]">
-                    Expires in 5 min · Check spam if it takes a minute.
+                    Open the link to verify, then sign in with your password.
+                    Links expire in 1 hour.
                   </p>
-
-                  {/* 6-digit OTP input */}
-                  <div className="mt-7 flex justify-center">
-                    <OTPInput
-                      maxLength={6}
-                      value={otpCode}
-                      disabled={submitting}
-                      autoFocus
-                      onChange={(val) => {
-                        const digits = val.replace(/\D/g, "").slice(0, 6);
-                        setOtpCode(digits);
-                        if (digits.length === 6) {
-                          void handleVerifyOtp(digits);
-                        }
-                      }}
-                      render={({ slots }) => (
-                        <div className="flex items-center gap-2 sm:gap-2.5">
-                          {slots.map((slot, idx) => (
-                            <OtpDigitSlot key={idx} {...slot} />
-                          ))}
-                        </div>
-                      )}
-                    />
-                  </div>
-
-                  {/* Primary Verify CTA */}
-                  <button
-                    type="button"
-                    disabled={submitting || otpCode.length !== 6}
-                    onClick={() => void handleVerifyOtp()}
-                    className="mt-7 flex h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#D6360D] px-6 text-[15px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.98] disabled:opacity-55 cursor-pointer"
-                  >
-                    <span>
-                      {verifyAction === "check" ? "Verified" : "Verify and jump in"}
-                    </span>
-                    {verifyAction !== "check" && <ArrowRight className="h-4 w-4" />}
-                  </button>
 
                   {/* Secondary Mail App CTA */}
                   <a
                     href={mailHref}
                     target={isExternalMail ? "_blank" : undefined}
                     rel={isExternalMail ? "noopener noreferrer" : undefined}
-                    className="mt-3 flex h-[46px] w-full items-center justify-center gap-2 rounded-full border-[1.5px] border-[#111111] bg-white px-5 text-[14px] font-semibold text-[#111111] transition-[background-color,transform] duration-150 hover:bg-[#F3F1EC] active:scale-[0.985]"
+                    className="mt-3 flex h-[46px] w-full items-center justify-center rounded-full border-[1.5px] border-[#111111] bg-white px-5 text-[14px] font-semibold text-[#111111] transition-[background-color,transform] duration-150 hover:bg-[#F3F1EC] active:scale-[0.985]"
                   >
                     <span>Open mail app</span>
-                    <ArrowUpRight className="h-4 w-4" />
                   </a>
 
                   {/* Quiet single footer row */}
@@ -1297,7 +1187,9 @@ function AuthCardContent() {
                         onClick={handleResendVerification}
                         className="font-semibold text-[#111111] underline underline-offset-2 hover:text-[#D6360D] disabled:opacity-50 cursor-pointer"
                       >
-                        {verifyAction === "resend" ? "Sent" : "Resend code"}
+                        {verifyAction === "resend"
+                          ? "Sent"
+                          : "Resend verification email"}
                       </button>
                     )}
                     <span aria-hidden="true" className="text-[#CBC4B9]">·</span>
@@ -1307,7 +1199,6 @@ function AuthCardContent() {
                       onClick={() => {
                         setStep("form");
                         setMode("signin");
-                        setOtpCode("");
                         setPassword("");
                         setShowPassword(false);
                         router.replace(buildAuthModeUrl("signin", urlNextParam), {
@@ -1332,7 +1223,6 @@ function AuthCardContent() {
                         }
                         markSignedOut();
                         setStep("form");
-                        setOtpCode("");
                         setPassword("");
                         setShowPassword(false);
                         router.replace(buildAuthModeUrl("signup", urlNextParam), {
@@ -1358,16 +1248,20 @@ function AuthCardContent() {
             {/* Top-left floating sticker badge */}
             {isVerify ? (
               <div className="pointer-events-none absolute -left-7 top-6 z-20 flex h-[126px] w-[126px] items-center justify-center overflow-hidden rounded-full bg-white shadow-[0_20px_42px_-12px_rgba(0,0,0,0.45)] xl:-left-9 xl:h-[142px] xl:w-[142px]">
-                <img
+                <Image
                   src="/assets/brand/good-karma-sun-sticker.jpg"
+                  width={640}
+                  height={640}
                   alt="Good Karma smiling sun sticker"
                   className="h-[92%] w-[92%] -rotate-6 rounded-full object-contain mix-blend-multiply brightness-[1.03] contrast-[1.06] select-none"
                 />
               </div>
             ) : (
               <div className="pointer-events-none absolute -left-8 top-10 z-20 flex h-[112px] w-[112px] items-center justify-center overflow-hidden rounded-full bg-white shadow-[0_20px_42px_-12px_rgba(0,0,0,0.45)] xl:-left-10 xl:h-[126px] xl:w-[126px]">
-                <img
+                <Image
                   src="/assets/brand/uturn-spark-sticker.jpg"
+                  width={640}
+                  height={640}
                   alt="GoodTurn spark"
                   className="animate-uturn-fire h-[86%] w-[86%] rounded-full object-contain mix-blend-multiply brightness-[1.04] contrast-[1.03] select-none"
                 />
@@ -1377,14 +1271,18 @@ function AuthCardContent() {
             {/* Main squircle photo */}
             <div className="relative h-full w-full overflow-hidden rounded-[54px] bg-[#1E1A18] shadow-[0_28px_70px_-24px_rgba(0,0,0,0.55)] xl:rounded-[66px]">
               {isVerify ? (
-                <img
+                <Image
                   src="/assets/campus/student-inbox-notes.jpg"
+                  fill
+                  sizes="(min-width: 1280px) 520px, (min-width: 1024px) calc(50vw - 2.5rem), 100vw"
                   alt="Smiling student checking her phone over study notes"
                   className="h-full w-full object-cover object-[50%_22%]"
                 />
               ) : (
-                <img
+                <Image
                   src="/assets/campus/friends-fixing-bicycle.jpg"
+                  fill
+                  sizes="(min-width: 1280px) 520px, (min-width: 1024px) calc(50vw - 2.5rem), 100vw"
                   alt="Friends helping each other fix a bicycle outdoors"
                   className="h-full w-full object-cover object-[52%_38%]"
                 />
