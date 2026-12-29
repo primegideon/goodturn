@@ -61,6 +61,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   productionBrowserSourceMaps: false,
+  images: {
+    qualities: [75, 90],
+  },
   allowedDevOrigins: [
     "ais-dev-7plcemaz2uoormd27ay6g6-815549287384.europe-west2.run.app",
     "ais-pre-7plcemaz2uoormd27ay6g6-815549287384.europe-west2.run.app",

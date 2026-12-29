@@ -105,7 +105,7 @@ export default function HomePage() {
                 <img
                   src="/assets/campus/friends-campus-outdoors.jpg"
                   alt="Friends laughing and sharing food outdoors"
-                  className="h-full w-full object-cover object-[56%_36%] brightness-[1.09] contrast-[1.03] saturate-[1.08]"
+                  className="h-full w-full object-cover object-[56%_36%]"
                 />
               </div>
 

@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
+import { ResetBackdropArt } from "@/components/ResetBackdropArt";
 import { UTurnSpinner } from "@/components/UTurnSpinner";
 import { getBackendClient } from "@/lib/backend";
 import { getFriendlyErrorMessage } from "@/lib/errors";
@@ -85,7 +86,12 @@ function PasswordResetForm() {
   }
 
   async function handleResend() {
-    if (submitLockRef.current || submitting || resendCooldown > 0 || !sentEmail)
+    if (
+      submitLockRef.current ||
+      submitting ||
+      resendCooldown > 0 ||
+      !sentEmail
+    )
       return;
     submitLockRef.current = true;
     setSubmitting(true);
@@ -141,254 +147,257 @@ function PasswordResetForm() {
   }
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-clip bg-[#F8F7F3] text-[#111111] font-[family-name:var(--font-body)] flex flex-col">
-      {/* Header */}
-      <header className="relative z-20 flex items-center px-6 py-6 sm:px-10 sm:py-8 lg:px-14">
-        <Link
-          href="/"
-          aria-label="GoodTurn home"
-          className="inline-flex items-center transition-opacity hover:opacity-80"
-        >
-          <Image
-            src="/assets/brand/goodturn-wordmark.png"
-            width={797}
-            height={148}
-            alt="GoodTurn"
-            className="h-[22px] w-auto object-contain sm:h-[24px]"
-          />
-        </Link>
-      </header>
+    <div className="relative min-h-dvh w-full overflow-x-clip bg-[#F8F7F3] text-[#111111] font-[family-name:var(--font-body)]">
+      {/* Crisp edge-to-edge unplugged cord & geometric line art backdrop */}
+      <ResetBackdropArt />
 
-      {/* Main Content */}
-      <main className="relative z-10 flex flex-1 items-center justify-center px-6 pb-16 pt-2 sm:px-10">
+      {/* Centered wordmark + bordered modal card floating above the grid */}
+      <main className="pointer-events-none relative z-10 flex min-h-dvh flex-col items-center justify-center px-5 py-10 sm:px-8">
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, ease: EASE_OUT }}
-          className="w-full max-w-[390px]"
+          className="flex w-full max-w-[420px] flex-col items-center"
         >
-          <AnimatePresence mode="wait">
-            {token ? (
-              <motion.div
-                key="set-password"
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.2, ease: EASE_OUT }}
-              >
-                <div className="flex justify-center">
-                  <span className="inline-flex items-center rounded-full bg-[#D8F944] px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#111111]">
-                    Almost back in
-                  </span>
-                </div>
-                <h1 className="mt-4 text-center text-balance text-[34px] font-extrabold leading-[1.06] tracking-[-0.035em] text-[#0D0D0D] sm:text-[38px]">
-                  Pick a new password.
-                </h1>
-                <p className="mt-2.5 text-center text-[14.5px] leading-[1.5] text-[#59534E]">
-                  Use at least 8 characters—something easier to remember this time.
-                </p>
+          <Link
+            href="/"
+            aria-label="GoodTurn home"
+            className="pointer-events-auto mb-6 inline-flex items-center transition-opacity hover:opacity-80 sm:mb-7"
+          >
+            <Image
+              src="/assets/brand/goodturn-wordmark.png"
+              width={797}
+              height={148}
+              priority
+              alt="GoodTurn"
+              className="h-[24px] w-auto object-contain sm:h-[27px]"
+            />
+          </Link>
 
-                <form
-                  onSubmit={handleSetPassword}
-                  autoComplete="on"
-                  className="mt-6 space-y-4"
+          <div className="pointer-events-auto w-full rounded-[28px] border border-[#E6E2D9] bg-white/95 p-7 shadow-[0_24px_60px_-24px_rgba(17,17,17,0.14)] backdrop-blur-md sm:p-8">
+            <AnimatePresence mode="wait">
+              {token ? (
+                <motion.div
+                  key="set-password"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.2, ease: EASE_OUT }}
                 >
-                  <div>
-                    <label
-                      htmlFor="new-password"
-                      className="block text-[13px] font-semibold text-[#1C1A19]"
-                    >
-                      New password
-                    </label>
-                    <div className="relative mt-1.5">
-                      <input
-                        id="new-password"
-                        type={showPassword ? "text" : "password"}
-                        autoComplete="new-password"
-                        minLength={8}
-                        required
-                        disabled={submitting}
-                        value={password}
-                        onChange={(event) => setPassword(event.target.value)}
-                        placeholder="••••••••"
-                        className="h-[46px] w-full rounded-xl border border-[#D7D2C8] bg-white px-3.5 pr-11 text-[14px] text-[#111111] placeholder:text-[#78716A] transition-[border-color,box-shadow] duration-150 focus:border-[#0D0D0D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D0D0D]/10 disabled:opacity-60"
-                      />
-                      <button
-                        type="button"
-                        disabled={submitting}
-                        onClick={() => setShowPassword((previous) => !previous)}
-                        aria-label={showPassword ? "Hide password" : "Show password"}
-                        className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-[#59534E] transition-colors hover:bg-[#F3F1EC] hover:text-[#111111] disabled:pointer-events-none"
-                      >
-                        {showPassword ? (
-                          <EyeOff className="h-4 w-4" />
-                        ) : (
-                          <Eye className="h-4 w-4" />
-                        )}
-                      </button>
-                    </div>
+                  <div className="flex justify-center">
+                    <span className="inline-flex items-center rounded-full bg-[#D8F944] px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#111111]">
+                      Almost back in
+                    </span>
                   </div>
-                  <div className="pt-1 text-center">
+                  <h1 className="mt-4 text-center text-balance text-[32px] font-extrabold leading-[1.06] tracking-[-0.035em] text-[#0D0D0D] sm:text-[36px]">
+                    Pick a new password.
+                  </h1>
+                  <p className="mt-2.5 text-center text-[14.5px] leading-[1.5] text-[#59534E]">
+                    Use at least 8 characters—something easier to remember this time.
+                  </p>
+
+                  <form
+                    onSubmit={handleSetPassword}
+                    autoComplete="on"
+                    className="mt-6 space-y-4"
+                  >
+                    <div>
+                      <label
+                        htmlFor="new-password"
+                        className="block text-[13px] font-semibold text-[#1C1A19]"
+                      >
+                        New password
+                      </label>
+                      <div className="relative mt-1.5">
+                        <input
+                          id="new-password"
+                          type={showPassword ? "text" : "password"}
+                          autoComplete="new-password"
+                          minLength={8}
+                          required
+                          disabled={submitting}
+                          value={password}
+                          onChange={(event) => setPassword(event.target.value)}
+                          placeholder="••••••••"
+                          className="h-[46px] w-full rounded-xl border border-[#D7D2C8] bg-white px-3.5 pr-11 text-[14px] text-[#111111] placeholder:text-[#78716A] transition-[border-color,box-shadow] duration-150 focus:border-[#0D0D0D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D0D0D]/10 disabled:opacity-60"
+                        />
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() =>
+                            setShowPassword((previous) => !previous)
+                          }
+                          aria-label={
+                            showPassword ? "Hide password" : "Show password"
+                          }
+                          className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-[#59534E] transition-colors hover:bg-[#F3F1EC] hover:text-[#111111] disabled:pointer-events-none"
+                        >
+                          {showPassword ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <Eye className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
                     <button
                       type="submit"
                       disabled={submitting}
                       aria-disabled={submitting}
-                      className="inline-flex h-[42px] min-w-[196px] cursor-pointer items-center justify-center rounded-full bg-[#D6360D] px-8 text-[14px] font-semibold text-white shadow-[0_10px_22px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
+                      className="mt-1 flex h-[46px] w-full cursor-pointer items-center justify-center rounded-full bg-[#D6360D] px-6 text-[14.5px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
                     >
                       <span>{submitting ? "Saved" : "Set new password"}</span>
                     </button>
-                  </div>
-                </form>
-              </motion.div>
-            ) : linkSent ? (
-              <motion.div
-                key="link-sent"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.24, ease: EASE_OUT }}
-                className="text-center"
-              >
-                <motion.div
-                  initial={{ opacity: 0, x: -16, y: 12, scale: 0.96 }}
-                  animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-                  transition={{ duration: 0.45, ease: EASE_OUT }}
-                  className="mx-auto -mt-4 mb-2 w-full max-w-[300px] bg-[#F8F7F3] sm:max-w-[330px]"
-                >
-                  <Image
-                    src="/assets/auth/reset-inbox-plane.jpg"
-                    width={1104}
-                    height={738}
-                    priority
-                    unoptimized
-                    alt="Paper airplane launched with a tiny orange paperclip and a lime check sticker"
-                    className="mx-auto block h-auto w-full select-none object-contain mix-blend-multiply"
-                    draggable={false}
-                  />
+                  </form>
                 </motion.div>
-                <h1 className="text-[30px] font-extrabold leading-[1.08] tracking-[-0.035em] text-[#0D0D0D] sm:text-[34px]">
-                  Check your inbox.
-                </h1>
-                <p
-                  role="status"
-                  className="mx-auto mt-2.5 max-w-[360px] text-[14.5px] leading-[1.55] text-[#59534E]"
+              ) : linkSent ? (
+                <motion.div
+                  key="link-sent"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.24, ease: EASE_OUT }}
+                  className="text-center"
                 >
-                  If an account matches{" "}
-                  <span className="font-semibold text-[#111111]">
-                    {sentEmail}
-                  </span>
-                  , a fresh reset link is on its way. Peek in spam just in case.
-                </p>
-
-                <div className="mt-6 flex flex-col items-center gap-2.5">
-                  <button
-                    type="button"
-                    disabled={submitting || resendCooldown > 0}
-                    aria-disabled={submitting || resendCooldown > 0}
-                    onClick={handleResend}
-                    className="inline-flex h-[42px] min-w-[210px] cursor-pointer items-center justify-center rounded-full bg-[#111111] px-7 text-[13.5px] font-semibold text-[#D8F944] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55 tabular-nums"
+                  <motion.div
+                    initial={{ opacity: 0, x: -16, y: 12, scale: 0.96 }}
+                    animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+                    transition={{ duration: 0.45, ease: EASE_OUT }}
+                    className="mx-auto -mt-2 mb-1 w-full max-w-[270px] bg-white sm:max-w-[295px]"
                   >
-                    <span>
-                      {submitting
-                        ? "Sent"
-                        : resendCooldown > 0
-                          ? `Resend link in ${resendCooldown}s`
-                          : "Resend link"}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    aria-disabled={submitting}
-                    onClick={() => {
-                      setLinkSent(false);
-                      setResendCooldown(0);
-                    }}
-                    className="inline-flex h-[40px] min-w-[210px] cursor-pointer items-center justify-center rounded-full border border-[#DDD8D0] bg-white px-7 text-[13.5px] font-semibold text-[#59534E] transition-colors hover:border-[#111111] hover:text-[#111111] disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    Use a different email
-                  </button>
-                </div>
-              </motion.div>
-            ) : (
-              <motion.div
-                key="request-reset"
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.2, ease: EASE_OUT }}
-              >
-                <div className="flex justify-center">
-                  <span className="inline-flex items-center rounded-full bg-[#D8F944] px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#111111]">
-                    Locked out?
-                  </span>
-                </div>
-                <h1 className="mt-4 text-center text-balance text-[34px] font-extrabold leading-[1.06] tracking-[-0.035em] text-[#0D0D0D] sm:text-[38px]">
-                  Happens to the best of us.
-                </h1>
-                <p className="mt-2.5 text-center text-[14.5px] leading-[1.5] text-[#59534E]">
-                  Drop your email and we’ll send a fresh link to get you back on campus.
-                </p>
-
-                <form
-                  onSubmit={handleRequestReset}
-                  autoComplete="on"
-                  className="mt-6 space-y-4"
-                >
-                  <div>
-                    <label
-                      htmlFor="reset-email"
-                      className="block text-[13px] font-semibold text-[#1C1A19]"
-                    >
-                      Email address
-                    </label>
-                    <input
-                      id="reset-email"
-                      type="email"
-                      autoComplete="email"
-                      required
-                      disabled={submitting}
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      placeholder="you@domain.com"
-                      className="mt-1.5 h-[46px] w-full rounded-xl border border-[#D7D2C8] bg-white px-3.5 text-[14px] text-[#111111] placeholder:text-[#9C968F] transition-[border-color,box-shadow] duration-150 focus:border-[#0D0D0D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D0D0D]/10 disabled:opacity-60"
+                    <Image
+                      src="/assets/auth/reset-inbox-plane.jpg"
+                      width={1104}
+                      height={738}
+                      priority
+                      unoptimized
+                      alt="Paper airplane launched with a tiny orange paperclip and a lime check sticker"
+                      className="mx-auto block h-auto w-full select-none object-contain mix-blend-multiply"
+                      draggable={false}
                     />
+                  </motion.div>
+                  <h1 className="text-[30px] font-extrabold leading-[1.08] tracking-[-0.035em] text-[#0D0D0D] sm:text-[34px]">
+                    Check your inbox.
+                  </h1>
+                  <p
+                    role="status"
+                    className="mx-auto mt-2.5 max-w-[330px] text-[14.5px] leading-[1.55] text-[#59534E]"
+                  >
+                    If an account matches{" "}
+                    <span className="font-semibold text-[#111111]">
+                      {sentEmail}
+                    </span>
+                    , a fresh reset link is on its way. Peek in spam just in case.
+                  </p>
+
+                  <div className="mt-6 flex flex-col gap-2.5">
+                    <button
+                      type="button"
+                      disabled={submitting || resendCooldown > 0}
+                      aria-disabled={submitting || resendCooldown > 0}
+                      onClick={handleResend}
+                      className="flex h-[46px] w-full cursor-pointer items-center justify-center rounded-full bg-[#111111] px-6 text-[14px] font-semibold text-[#D8F944] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55 tabular-nums"
+                    >
+                      <span>
+                        {submitting
+                          ? "Sent"
+                          : resendCooldown > 0
+                            ? `Resend link in ${resendCooldown}s`
+                            : "Resend link"}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      aria-disabled={submitting}
+                      onClick={() => {
+                        setLinkSent(false);
+                        setResendCooldown(0);
+                      }}
+                      className="flex h-[44px] w-full cursor-pointer items-center justify-center rounded-full border border-[#DDD8D0] bg-white px-6 text-[14px] font-semibold text-[#59534E] transition-colors hover:border-[#111111] hover:text-[#111111] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      Use a different email
+                    </button>
                   </div>
-                  <div className="pt-1 text-center">
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="request-reset"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.2, ease: EASE_OUT }}
+                >
+                  <div className="flex justify-center">
+                    <span className="inline-flex items-center rounded-full bg-[#D8F944] px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#111111]">
+                      Locked out?
+                    </span>
+                  </div>
+                  <h1 className="mt-4 text-center text-balance text-[32px] font-extrabold leading-[1.06] tracking-[-0.035em] text-[#0D0D0D] sm:text-[36px]">
+                    Happens to the best of us.
+                  </h1>
+                  <p className="mt-2.5 text-center text-[14.5px] leading-[1.5] text-[#59534E]">
+                    Drop your email and we’ll send a fresh link to get you back on campus.
+                  </p>
+
+                  <form
+                    onSubmit={handleRequestReset}
+                    autoComplete="on"
+                    className="mt-6 space-y-4"
+                  >
+                    <div>
+                      <label
+                        htmlFor="reset-email"
+                        className="block text-[13px] font-semibold text-[#1C1A19]"
+                      >
+                        Email address
+                      </label>
+                      <input
+                        id="reset-email"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        disabled={submitting}
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        placeholder="you@domain.com"
+                        className="mt-1.5 h-[46px] w-full rounded-xl border border-[#D7D2C8] bg-white px-3.5 text-[14px] text-[#111111] placeholder:text-[#9C968F] transition-[border-color,box-shadow] duration-150 focus:border-[#0D0D0D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D0D0D]/10 disabled:opacity-60"
+                      />
+                    </div>
                     <button
                       type="submit"
                       disabled={submitting}
                       aria-disabled={submitting}
-                      className="inline-flex h-[42px] min-w-[184px] cursor-pointer items-center justify-center rounded-full bg-[#D6360D] px-8 text-[14px] font-semibold text-white shadow-[0_10px_22px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
+                      className="mt-1 flex h-[46px] w-full cursor-pointer items-center justify-center rounded-full bg-[#D6360D] px-6 text-[14.5px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
                     >
                       <span>{submitting ? "Sent" : "Send my link"}</span>
                     </button>
-                  </div>
-                </form>
+                  </form>
 
-                <p className="mt-4 text-center text-[12px] leading-[1.5] text-[#7A746D]">
-                  Signed up with Google?{" "}
-                  <Link
-                    href="/auth"
-                    className="whitespace-nowrap font-semibold text-[#111111] underline underline-offset-2 hover:text-[#D6360D]"
-                  >
-                    Continue with Google
-                  </Link>
-                  .
-                </p>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                  <p className="mt-4 text-center text-[12px] leading-[1.5] text-[#7A746D]">
+                    Signed up with Google?{" "}
+                    <Link
+                      href="/auth"
+                      className="whitespace-nowrap font-semibold text-[#111111] underline underline-offset-2 hover:text-[#D6360D]"
+                    >
+                      Continue with Google
+                    </Link>
+                    .
+                  </p>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
-          <p className="mt-6 border-t border-[#E6E2D9] pt-5 text-center text-[13.5px] text-[#59534E]">
-            Remembered it?{" "}
-            <Link
-              href="/auth"
-              className="font-semibold text-[#D6360D] underline underline-offset-2 hover:text-[#BD2E0A]"
-            >
-              Sign in
-            </Link>
-          </p>
+            <p className="mt-6 border-t border-[#ECE8E0] pt-5 text-center text-[13.5px] text-[#59534E]">
+              Remembered it?{" "}
+              <Link
+                href="/auth"
+                className="font-semibold text-[#D6360D] underline underline-offset-2 hover:text-[#BD2E0A]"
+              >
+                Sign in
+              </Link>
+            </p>
+          </div>
         </motion.div>
       </main>
     </div>
@@ -399,7 +408,7 @@ export default function PasswordResetPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#F8F7F3]">
+        <div className="flex min-h-dvh items-center justify-center bg-[#F8F7F3]">
           <UTurnSpinner size="lg" label="Loading password reset" />
         </div>
       }

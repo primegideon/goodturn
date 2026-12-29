@@ -173,12 +173,12 @@ export async function POST(request: Request) {
         actionUrl: requestUrl,
       });
       const text = [
-        "Someone's got your back.",
+        "Someone stepped up.",
         "",
         `A classmate just claimed your request ("${row.title}").`,
-        "Hop in to check your 4-digit Safety PIN and coordinate the meetup — no ghosting allowed.",
+        "Open the handoff screen to share your 4-digit Safety PIN in person.",
         "",
-        `Open handoff & PIN: ${requestUrl}`,
+        `View handoff: ${requestUrl}`,
       ].join("\n");
 
       await sendSmtpMail({
@@ -189,7 +189,7 @@ export async function POST(request: Request) {
         from: FROM_ADDRESS,
         fromName: "GoodTurn",
         to: requesterEmail,
-        subject: `Someone claimed "${row.title}" on GoodTurn`,
+        subject: `Someone stepped up — "${row.title}" on GoodTurn`,
         html,
         text,
       });
@@ -212,14 +212,15 @@ export async function POST(request: Request) {
       const html = await renderTemplate("handoff-completed-requester.html", {
         appName: "GoodTurn",
         requestTitle: row.title,
-        actionUrl: requestUrl,
+        actionUrl: feedUrl,
       });
       const text = [
-        "All sorted. Loop closed.",
+        "Favor sorted.",
         "",
-        `Your request ("${row.title}") was verified with your 4-digit Safety PIN. Glad campus came through for you.`,
+        `Your Safety PIN was verified for "${row.title}" and the handoff is officially wrapped.`,
+        "Need another assist?",
         "",
-        `View completed request: ${requestUrl}`,
+        `Back to feed: ${feedUrl}`,
       ].join("\n");
       jobs.push(
         sendSmtpMail({
@@ -230,7 +231,7 @@ export async function POST(request: Request) {
           from: FROM_ADDRESS,
           fromName: "GoodTurn",
           to: reqUser.user.email,
-          subject: `All sorted — "${row.title}" is complete`,
+          subject: `Favor sorted — "${row.title}" is complete`,
           html,
           text,
         })
@@ -244,11 +245,12 @@ export async function POST(request: Request) {
         actionUrl: feedUrl,
       });
       const text = [
-        "Massive W. Assist verified.",
+        "Legendary move.",
         "",
-        `You entered the 4-digit Safety PIN and completed the handoff for "${row.title}". Good karma officially logged on campus.`,
+        `Your Safety PIN check cleared for "${row.title}" and the handoff is complete.`,
+        "Ready for the next favor?",
         "",
-        `Browse more requests: ${feedUrl}`,
+        `Browse open requests: ${feedUrl}`,
       ].join("\n");
       jobs.push(
         sendSmtpMail({
@@ -259,7 +261,7 @@ export async function POST(request: Request) {
           from: FROM_ADDRESS,
           fromName: "GoodTurn",
           to: helperUser.user.email,
-          subject: `Massive W — assist verified for "${row.title}"`,
+          subject: `Legendary move — assist verified for "${row.title}"`,
           html,
           text,
         })

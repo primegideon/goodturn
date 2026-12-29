@@ -1274,6 +1274,8 @@ function AuthCardContent() {
                 <Image
                   src="/assets/campus/student-inbox-notes.jpg"
                   fill
+                  priority
+                  quality={90}
                   sizes="(min-width: 1280px) 520px, (min-width: 1024px) calc(50vw - 2.5rem), 100vw"
                   alt="Smiling student checking her phone over study notes"
                   className="h-full w-full object-cover object-[50%_22%]"
@@ -1282,6 +1284,8 @@ function AuthCardContent() {
                 <Image
                   src="/assets/campus/friends-fixing-bicycle.jpg"
                   fill
+                  priority
+                  quality={90}
                   sizes="(min-width: 1280px) 520px, (min-width: 1024px) calc(50vw - 2.5rem), 100vw"
                   alt="Friends helping each other fix a bicycle outdoors"
                   className="h-full w-full object-cover object-[52%_38%]"
