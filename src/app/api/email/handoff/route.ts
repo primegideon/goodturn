@@ -153,7 +153,7 @@ export async function POST(request: Request) {
         ? "https://goodturncampus.me"
         : origin || "http://localhost:3000";
     const baseOrigin = appOrigin.replace(/\/+$/, "");
-    const requestUrl = `${baseOrigin}/requests/${row.id}`;
+    const requestUrl = `${baseOrigin}/feed?focus=${row.id}`;
     const feedUrl = `${baseOrigin}/feed`;
     const admin = createServerAdmin({ baseUrl: `${backendUrl}/auth` });
 

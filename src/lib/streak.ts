@@ -11,6 +11,12 @@ export interface StreakState {
 
 export const MAX_STREAK_FREEZE_DAYS = 2;
 const STREAK_STORAGE_KEY = "goodturn_streak_v1";
+const STREAK_USER_PREFIX = "goodturn_streak_v2_";
+
+function resolveStreakKey(userId?: string): string {
+  const cleaned = userId?.trim();
+  return cleaned ? `${STREAK_USER_PREFIX}${cleaned}` : STREAK_STORAGE_KEY;
+}
 
 function toLocalDateKey(date: Date): string {
   const y = date.getFullYear();
@@ -44,11 +50,11 @@ export const DEFAULT_STREAK_STATE: StreakState = {
   daysAbsent: 0,
 };
 
-export function readStreakState(now = new Date()): StreakState {
+export function readStreakState(now = new Date(), userId?: string): StreakState {
   if (typeof window === "undefined") return DEFAULT_STREAK_STATE;
   const todayKey = toLocalDateKey(now);
   try {
-    const raw = window.localStorage.getItem(STREAK_STORAGE_KEY);
+    const raw = window.localStorage.getItem(resolveStreakKey(userId));
     if (!raw) return DEFAULT_STREAK_STATE;
     const saved = JSON.parse(raw) as Partial<StreakState>;
     const lastActive = saved.lastActiveDate ?? null;
@@ -118,10 +124,10 @@ export function readStreakState(now = new Date()): StreakState {
   }
 }
 
-export function recordStreakActivity(now = new Date()): StreakState {
+export function recordStreakActivity(now = new Date(), userId?: string): StreakState {
   if (typeof window === "undefined") return DEFAULT_STREAK_STATE;
   const todayKey = toLocalDateKey(now);
-  const current = readStreakState(now);
+  const current = readStreakState(now, userId);
 
   let next: StreakState;
   if (!current.lastActiveDate || current.currentStreak <= 0) {
@@ -177,7 +183,10 @@ export function recordStreakActivity(now = new Date()): StreakState {
   }
 
   try {
-    window.localStorage.setItem(STREAK_STORAGE_KEY, JSON.stringify(next));
+    if (userId?.trim()) {
+      window.localStorage.removeItem(STREAK_STORAGE_KEY);
+    }
+    window.localStorage.setItem(resolveStreakKey(userId), JSON.stringify(next));
   } catch {
     // Ignore storage quota errors
   }

@@ -516,6 +516,12 @@ export function deletePreviewAccount(): void {
   if (typeof window !== "undefined") {
     try {
       window.localStorage.removeItem("goodturn_streak_v1");
+      for (let i = window.localStorage.length - 1; i >= 0; i--) {
+        const k = window.localStorage.key(i);
+        if (k && k.startsWith("goodturn_streak_v2_")) {
+          window.localStorage.removeItem(k);
+        }
+      }
       window.localStorage.removeItem(READ_NOTIFS_KEY);
     } catch {
       // Ignore storage removal errors

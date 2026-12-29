@@ -356,6 +356,7 @@ export function AppShell({
             return;
           }
           markSignedIn();
+          setStreak(recordStreakActivity(new Date(), user.id));
           setAuthState("allowed");
           const { created } = await ensureProfileExists(backend, user);
           if (!active) return;
@@ -525,7 +526,7 @@ export function AppShell({
                   body: `A classmate claimed "${r.title}". Share your Safety PIN when you meet.`,
                   createdAt: r.claimed_at || r.created_at,
                   read: readIds.has(nid),
-                  href: `/requests/${r.id}`,
+                  href: `/feed?focus=${r.id}`,
                 });
               }
             }
@@ -731,7 +732,9 @@ export function AppShell({
     };
     const streakTimer = window.setTimeout(() => {
       updateClock();
-      setStreak(recordStreakActivity());
+      if (!hasLiveBackend()) {
+        setStreak(recordStreakActivity());
+      }
     }, 0);
     const id = window.setInterval(updateClock, 15_000);
     return () => {
@@ -940,6 +943,9 @@ export function AppShell({
         <nav className="flex flex-col gap-1.5">
           {navItems.map((item) => {
             const Icon = item.icon;
+            const showChatDot =
+              item.href === "/chat" &&
+              notifications.some((n) => !n.read && n.id.startsWith("msg-"));
             return (
               <Link
                 key={item.href}
@@ -952,10 +958,18 @@ export function AppShell({
                     : "text-[#6B6661] hover:bg-[#F3F0E9] hover:text-[#111111] dark:text-[#A39D96] dark:hover:bg-[#211D1A] dark:hover:text-[#FCFBF9]"
                 }`}
               >
-                <Icon
-                  className="h-5 w-5 shrink-0"
-                  strokeWidth={item.active ? 2.3 : 1.85}
-                />
+                <span className="relative flex shrink-0 items-center justify-center">
+                  <Icon
+                    className="h-5 w-5 shrink-0"
+                    strokeWidth={item.active ? 2.3 : 1.85}
+                  />
+                  {showChatDot && (
+                    <span
+                      aria-label="Unread messages"
+                      className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#E5390D] ring-2 ring-white dark:ring-[#141110]"
+                    />
+                  )}
+                </span>
                 <span
                   className={`whitespace-nowrap text-[14px] tracking-[-0.01em] transition-[opacity,transform] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] ${
                     railExpanded
@@ -1268,6 +1282,9 @@ export function AppShell({
       >
         {navItems.map((item) => {
           const Icon = item.icon;
+          const showChatDot =
+            item.href === "/chat" &&
+            notifications.some((n) => !n.read && n.id.startsWith("msg-"));
           return (
             <Link
               key={item.href}
@@ -1280,7 +1297,15 @@ export function AppShell({
                   : "text-[#6B6661] dark:text-[#9A938C]"
               }`}
             >
-              <Icon className="h-5 w-5" strokeWidth={item.active ? 2.3 : 1.9} />
+              <span className="relative flex items-center justify-center">
+                <Icon className="h-5 w-5" strokeWidth={item.active ? 2.3 : 1.9} />
+                {showChatDot && (
+                  <span
+                    aria-label="Unread messages"
+                    className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#E5390D] ring-2 ring-[#FCFBF9] dark:ring-[#0F0D0C]"
+                  />
+                )}
+              </span>
             </Link>
           );
         })}
