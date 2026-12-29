@@ -166,7 +166,7 @@ const FAQ_ITEMS: FaqItem[] = [
     id: "privacy-location",
     question: "Who can see my meetup details, messages, and voice notes?",
     answer:
-      "Only a general campus area appears on the public feed. Your exact meetup note and private handoff chat unlock exclusively for the classmate who claims your request. Active chats support text messages, replies, short voice notes (up to 60 seconds), and a 15-minute window to edit or delete what you send. Once the Safety PIN is verified, the chat becomes read-only.",
+      "Only a general campus area appears on the public feed. Your exact meetup note and private handoff chat unlock exclusively for the classmate who claims your request. Active chats support text messages, replies, short voice notes (up to 60 seconds), editing messages while a claim is active, and deleting messages within 15 minutes of sending. Once the Safety PIN is verified, the chat becomes read-only.",
   },
   {
     id: "safety-reports",

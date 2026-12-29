@@ -38,7 +38,7 @@ import {
   hasLiveBackend,
   loadChatMessages,
   loadPreviewRequests,
-  markChatMessagesSeen,
+  markThreadChatSeen,
   PreviewRequestItem,
   saveChatMessages,
   subscribePreviewRequests,
@@ -559,13 +559,6 @@ export default function ChatPage() {
       ...prev.filter((m) => m.requestId !== requestId),
       ...mapped,
     ]);
-
-    const incomingIds = rows
-      .filter((row) => row.sender_id && row.sender_id !== userId)
-      .map((row) => row.id);
-    if (incomingIds.length > 0) {
-      markChatMessagesSeen(incomingIds, userId);
-    }
   }, []);
 
   // Load live backend threads if authenticated; otherwise keep local preview sync
@@ -713,16 +706,23 @@ export default function ChatPage() {
     };
   }, [liveUserId, activeThread?.id, loadLiveMessages, loadLiveThreads]);
 
-  // Mark preview-mode incoming messages seen when viewing an active/closed thread
+  // Mark incoming messages seen only for the thread currently displayed on screen
   useEffect(() => {
-    if (liveUserId || !activeThread) return;
-    const incomingIds = messages
-      .filter((m) => m.requestId === activeThread.id && m.sender === "them")
-      .map((m) => m.id);
-    if (incomingIds.length > 0) {
-      markChatMessagesSeen(incomingIds, null);
+    if (!activeThread || (tab !== "active" && !viewingClosedDetail)) return;
+    let latestCreatedAt: string | null = null;
+    let latestMs = 0;
+    for (const m of threadMessages) {
+      if (m.sender !== "them") continue;
+      const ms = Date.parse(m.sentAt);
+      if (Number.isFinite(ms) && ms > latestMs) {
+        latestMs = ms;
+        latestCreatedAt = m.sentAt;
+      }
     }
-  }, [liveUserId, activeThread, messages]);
+    if (latestCreatedAt) {
+      markThreadChatSeen(activeThread.id, latestCreatedAt, liveUserId);
+    }
+  }, [activeThread, tab, viewingClosedDetail, threadMessages, liveUserId]);
 
   // Reset unsent draft & stop recording whenever switching threads
   const [prevThreadKey, setPrevThreadKey] = useState<string | null>(null);

@@ -59,6 +59,8 @@ import {
   getSeenChatStorageKey,
   getSessionMarker,
   hasLiveBackend,
+  hasUnseenChatMessage,
+  IncomingChatMarker,
   isRequestExpired,
   isSessionInactive,
   loadChatMessages,
@@ -66,7 +68,6 @@ import {
   loadPreviewProfile,
   loadPreviewRequests,
   loadReadNotifIds,
-  loadSeenChatIds,
   markNotifIdsRead,
   markSignedIn,
   markSignedOut,
@@ -304,7 +305,7 @@ export function AppShell({
   );
   const [hasUnreadChat, setHasUnreadChat] = useState(false);
   const liveUserIdRef = useRef<string | null>(null);
-  const incomingMsgIdsRef = useRef<string[]>([]);
+  const incomingMsgsRef = useRef<IncomingChatMarker[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -492,7 +493,6 @@ export function AppShell({
           }
           const buildLiveNotifications = async () => {
             const readIds = loadReadNotifIds(user.id);
-            const seenChatIds = loadSeenChatIds(user.id);
             const liveItems: PreviewNotification[] = [];
 
             const { data: myReqs } = await backend
@@ -535,7 +535,7 @@ export function AppShell({
               .filter((r) => r.status === "claimed" || r.status === "completed")
               .map((r) => r.id);
 
-            const incomingIds: string[] = [];
+            const incomingMsgs: IncomingChatMarker[] = [];
             if (participantIds.length > 0) {
               const { data: msgRows } = await backend
                 .from("messages")
@@ -554,7 +554,10 @@ export function AppShell({
                     created_at: string;
                   }[]
                 | null) ?? []) {
-                incomingIds.push(m.id);
+                incomingMsgs.push({
+                  requestId: m.request_id,
+                  createdAt: m.created_at,
+                });
                 const nid = `msg-${m.id}`;
                 const title = reqTitleById.get(m.request_id) || "Campus handoff";
                 liveItems.push({
@@ -568,8 +571,8 @@ export function AppShell({
               }
             }
 
-            incomingMsgIdsRef.current = incomingIds;
-            const unreadChat = incomingIds.some((id) => !seenChatIds.has(id));
+            incomingMsgsRef.current = incomingMsgs;
+            const unreadChat = hasUnseenChatMessage(incomingMsgs, user.id);
 
             liveItems.sort(
               (a, b) =>
@@ -625,12 +628,11 @@ export function AppShell({
         setAuthState("allowed");
       }
       const syncPreviewChatDot = () => {
-        const incoming = loadChatMessages()
+        const incoming: IncomingChatMarker[] = loadChatMessages()
           .filter((m) => m.sender === "them")
-          .map((m) => m.id);
-        incomingMsgIdsRef.current = incoming;
-        const seen = loadSeenChatIds(null);
-        setHasUnreadChat(incoming.some((id) => !seen.has(id)));
+          .map((m) => ({ requestId: m.requestId, createdAt: m.sentAt }));
+        incomingMsgsRef.current = incoming;
+        setHasUnreadChat(hasUnseenChatMessage(incoming, null));
       };
 
       setProfile(loadPreviewProfile());
@@ -695,8 +697,9 @@ export function AppShell({
     };
     const recomputeUnreadChat = () => {
       if (!active) return;
-      const seen = loadSeenChatIds(liveUserIdRef.current);
-      setHasUnreadChat(incomingMsgIdsRef.current.some((id) => !seen.has(id)));
+      setHasUnreadChat(
+        hasUnseenChatMessage(incomingMsgsRef.current, liveUserIdRef.current)
+      );
     };
     const onStorage = (e: StorageEvent) => {
       if (e.key === "goodturn_session_state_v1" && e.newValue !== "signed_in") {

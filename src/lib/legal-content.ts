@@ -137,7 +137,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocKey, LegalDocument> = {
         heading: "5. Security and retention",
         paragraphs: [
           "All connections use HTTPS encryption, passwords are protected by our authentication service, and server-side access controls isolate school feeds and limit private meetup notes and handoff chats to the participating accounts. Handoff text messages and voice notes are protected in transit and by account access rules, not end-to-end encryption.",
-          "Unclaimed open requests expire after 7 days, unconfirmed claims release after 4 hours, messages can be edited or deleted within 15 minutes of sending, and completed chats lock to read-only.",
+          "Unclaimed open requests expire after 7 days, unconfirmed claims release after 4 hours, messages can be edited while a claim is active and deleted within 15 minutes of sending, and completed chats lock to read-only.",
         ],
       },
       {
