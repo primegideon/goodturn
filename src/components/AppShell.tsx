@@ -115,7 +115,7 @@ function ThemeSegmentedToggle({ scope }: { scope: string }) {
     <div
       role="radiogroup"
       aria-label="Appearance theme"
-      className="inline-flex w-full items-center justify-between rounded-full border border-[#E6E2D9] bg-[#F4F1EA] p-1 dark:border-[#2A2420] dark:bg-[#211D1A]"
+      className="inline-flex w-full items-center justify-between rounded-full border border-[#E3DFD6] bg-[#F4F1EA] p-1 dark:border-[#2A2420] dark:bg-[#211D1A]"
     >
       {THEME_OPTIONS.map((opt) => {
         const Icon = opt.icon;
@@ -132,14 +132,14 @@ function ThemeSegmentedToggle({ scope }: { scope: string }) {
             className={`relative flex h-8 flex-1 items-center justify-center rounded-full transition-colors duration-150 cursor-pointer ${
               active
                 ? "text-[#111111]"
-                : "text-[#7A746D] hover:text-[#111111] dark:text-[#9A938C] dark:hover:text-[#F8F7F3]"
+                : "text-[#7A746D] hover:text-[#111111] dark:text-[#9A938C] dark:hover:text-[#FCFBF9]"
             }`}
           >
             {active && (
               <motion.span
                 layoutId={`theme-thumb-${scope}`}
                 transition={{ duration: 0.22, ease: EASE_OUT }}
-                className="absolute inset-0 rounded-full bg-[#D8F944] shadow-[0_2px_8px_-2px_rgba(0,0,0,0.12)]"
+                className="absolute inset-0 rounded-full bg-[#D8FF3E] shadow-[0_2px_8px_-2px_rgba(0,0,0,0.12)]"
               />
             )}
             <Icon className="relative z-10 h-4 w-4" strokeWidth={active ? 2.2 : 1.75} />
@@ -176,15 +176,15 @@ function MoreMenuContent({
   return (
     <>
       <div className="flex items-center gap-2.5 border-b border-[#EFECE4] px-3 py-2.5 dark:border-[#2A2420]">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#111111] text-[11px] font-bold text-[#D8F944] dark:bg-[#D8F944] dark:text-[#111111]">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#111111] text-[11px] font-bold text-[#D8FF3E] dark:bg-[#D8FF3E] dark:text-[#111111]">
           {initials}
         </span>
         <div className="min-w-0">
-          <p className="flex items-center gap-1 truncate text-xs font-semibold text-[#0D0D0D] dark:text-[#F8F7F3]">
+          <p className="flex items-center gap-1 truncate text-xs font-semibold text-[#0D0D0D] dark:text-[#FCFBF9]">
             <span className="truncate">{fullName}</span>
             {!isSandbox && <VerifiedCheckmark size={14} />}
           </p>
-          <p className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-[#59534E] dark:text-[#B8B1A9]">
+          <p className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-[#4B4743] dark:text-[#B8B1A9]">
             <span
               aria-hidden="true"
               className={`h-1.5 w-1.5 shrink-0 rounded-full ${
@@ -200,7 +200,7 @@ function MoreMenuContent({
 
       {/* Smooth 3-way Theme Toggle */}
       <div className="border-b border-[#EFECE4] px-2.5 py-2.5 dark:border-[#2A2420]">
-        <p className="mb-2 px-0.5 text-[11px] font-medium text-[#59534E] dark:text-[#B8B1A9]">
+        <p className="mb-2 px-0.5 text-[11px] font-medium text-[#4B4743] dark:text-[#B8B1A9]">
           Appearance
         </p>
         <ThemeSegmentedToggle scope={scope} />
@@ -211,7 +211,7 @@ function MoreMenuContent({
         <button
           type="button"
           onClick={onStartTour}
-          className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#4A4642] transition-colors hover:bg-[#F3F0E9] hover:text-[#0D0D0D] dark:text-[#CFC8BF] dark:hover:bg-[#211D1A] dark:hover:text-[#F8F7F3]"
+          className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#4A4642] transition-colors hover:bg-[#F3F0E9] hover:text-[#0D0D0D] dark:text-[#CFC8BF] dark:hover:bg-[#211D1A] dark:hover:text-[#FCFBF9]"
         >
           <Compass className="h-3.5 w-3.5 shrink-0 text-[#7D7873] dark:text-[#9A938C]" />
           <span>Take a quick tour</span>
@@ -223,7 +223,7 @@ function MoreMenuContent({
         <button
           type="button"
           onClick={() => onOpenLegal("terms")}
-          className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#4A4642] transition-colors hover:bg-[#F3F0E9] hover:text-[#0D0D0D] dark:text-[#CFC8BF] dark:hover:bg-[#211D1A] dark:hover:text-[#F8F7F3]"
+          className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#4A4642] transition-colors hover:bg-[#F3F0E9] hover:text-[#0D0D0D] dark:text-[#CFC8BF] dark:hover:bg-[#211D1A] dark:hover:text-[#FCFBF9]"
         >
           <FileText className="h-3.5 w-3.5 shrink-0 text-[#7D7873] dark:text-[#9A938C]" />
           <span>Terms of Service</span>
@@ -231,7 +231,7 @@ function MoreMenuContent({
         <button
           type="button"
           onClick={() => onOpenLegal("privacy")}
-          className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#4A4642] transition-colors hover:bg-[#F3F0E9] hover:text-[#0D0D0D] dark:text-[#CFC8BF] dark:hover:bg-[#211D1A] dark:hover:text-[#F8F7F3]"
+          className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#4A4642] transition-colors hover:bg-[#F3F0E9] hover:text-[#0D0D0D] dark:text-[#CFC8BF] dark:hover:bg-[#211D1A] dark:hover:text-[#FCFBF9]"
         >
           <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#7D7873] dark:text-[#9A938C]" />
           <span>Privacy Policy</span>
@@ -884,17 +884,17 @@ export function AppShell({
 
   if (authState === "error") {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F8F7F3] px-6 text-center text-[#0D0D0D] dark:bg-[#0F0D0C] dark:text-[#F8F7F3]">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#FCFBF9] px-6 text-center text-[#0D0D0D] dark:bg-[#0F0D0C] dark:text-[#FCFBF9]">
         <p className="text-[15px] font-semibold">
           Could not verify your session right now.
         </p>
-        <p className="max-w-[320px] text-[13px] text-[#59534E] dark:text-[#B8B1A9]">
+        <p className="max-w-[320px] text-[13px] text-[#4B4743] dark:text-[#B8B1A9]">
           Check your connection and try again.
         </p>
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="cursor-pointer rounded-full bg-[#D6360D] px-5 py-2 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#BD2E0A]"
+          className="cursor-pointer rounded-full bg-[#E5390D] px-5 py-2 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#C9300A]"
         >
           Retry
         </button>
@@ -904,14 +904,14 @@ export function AppShell({
 
   if (authState !== "allowed") {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#F8F7F3] text-sm font-medium text-[#59534E] dark:bg-[#0F0D0C] dark:text-[#B8B1A9]">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#FCFBF9] text-sm font-medium text-[#4B4743] dark:bg-[#0F0D0C] dark:text-[#B8B1A9]">
         <UTurnSpinner size="lg" label="Checking session" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F7F3] pb-20 text-[#0D0D0D] transition-colors duration-200 dark:bg-[#0F0D0C] dark:text-[#F8F7F3] md:pb-0">
+    <div className="min-h-screen bg-[#FCFBF9] pb-20 text-[#0D0D0D] transition-colors duration-200 dark:bg-[#0F0D0C] dark:text-[#FCFBF9] md:pb-0">
       {/* Desktop Hover Pop-Out Left Rail */}
       <aside
         aria-label="Primary navigation"
@@ -919,7 +919,7 @@ export function AppShell({
         onMouseLeave={() => setRailHovered(false)}
         className={`fixed inset-y-0 left-0 z-40 hidden flex-col justify-between bg-white py-5 transition-[width,box-shadow,border-color,background-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] dark:bg-[#141110] md:flex ${
           railExpanded
-            ? "w-[216px] border-r border-[#E6E2D9] px-3.5 shadow-[14px_0_42px_-18px_rgba(17,17,17,0.12)] dark:border-[#2A2420] dark:shadow-[14px_0_42px_-18px_rgba(0,0,0,0.65)]"
+            ? "w-[216px] border-r border-[#E3DFD6] px-3.5 shadow-[14px_0_42px_-18px_rgba(17,17,17,0.12)] dark:border-[#2A2420] dark:shadow-[14px_0_42px_-18px_rgba(0,0,0,0.65)]"
             : "w-[70px] border-r border-[#EAE6DD] px-3 dark:border-[#241F1C]"
         }`}
       >
@@ -948,8 +948,8 @@ export function AppShell({
                 data-tour={`nav-${item.label.toLowerCase()}`}
                 className={`flex h-11 items-center gap-3 overflow-hidden rounded-2xl px-3 transition-[background-color,color,transform] duration-150 active:scale-[0.98] ${
                   item.active
-                    ? "bg-[#D8F944] text-[#111111] font-semibold"
-                    : "text-[#6B6661] hover:bg-[#F3F0E9] hover:text-[#111111] dark:text-[#A39D96] dark:hover:bg-[#211D1A] dark:hover:text-[#F8F7F3]"
+                    ? "bg-[#D8FF3E] text-[#111111] font-semibold"
+                    : "text-[#6B6661] hover:bg-[#F3F0E9] hover:text-[#111111] dark:text-[#A39D96] dark:hover:bg-[#211D1A] dark:hover:text-[#FCFBF9]"
                 }`}
               >
                 <Icon
@@ -976,7 +976,7 @@ export function AppShell({
             <button
               type="button"
               aria-label="Account and menu"
-              className="flex h-11 w-full cursor-pointer items-center gap-3 overflow-hidden rounded-2xl px-3 text-[#6B6661] transition-[background-color,color,transform] duration-150 hover:bg-[#F3F0E9] hover:text-[#111111] active:scale-[0.98] data-[state=open]:bg-[#F3F0E9] data-[state=open]:text-[#111111] dark:text-[#A39D96] dark:hover:bg-[#211D1A] dark:hover:text-[#F8F7F3] dark:data-[state=open]:bg-[#211D1A]"
+              className="flex h-11 w-full cursor-pointer items-center gap-3 overflow-hidden rounded-2xl px-3 text-[#6B6661] transition-[background-color,color,transform] duration-150 hover:bg-[#F3F0E9] hover:text-[#111111] active:scale-[0.98] data-[state=open]:bg-[#F3F0E9] data-[state=open]:text-[#111111] dark:text-[#A39D96] dark:hover:bg-[#211D1A] dark:hover:text-[#FCFBF9] dark:data-[state=open]:bg-[#211D1A]"
             >
               <Menu className="h-5 w-5 shrink-0" strokeWidth={1.9} />
               <span
@@ -996,7 +996,7 @@ export function AppShell({
               side="right"
               align="end"
               sideOffset={12}
-              className="gt-popover-content z-50 w-56 rounded-[20px] border border-[#E6E2D9] bg-white p-1.5 shadow-[0_20px_50px_-16px_rgba(17,17,17,0.2)] focus:outline-none dark:border-[#2A2420] dark:bg-[#171412] dark:shadow-[0_20px_50px_-16px_rgba(0,0,0,0.75)]"
+              className="gt-popover-content z-50 w-56 rounded-[20px] border border-[#E3DFD6] bg-white p-1.5 shadow-[0_20px_50px_-16px_rgba(17,17,17,0.2)] focus:outline-none dark:border-[#2A2420] dark:bg-[#171412] dark:shadow-[0_20px_50px_-16px_rgba(0,0,0,0.75)]"
             >
               <MoreMenuContent
                 fullName={displayName}
@@ -1029,7 +1029,7 @@ export function AppShell({
       </aside>
 
       {/* Top Utility Bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#EAE6DD]/90 bg-[#F8F7F3]/85 px-4 backdrop-blur-md transition-colors dark:border-[#241F1C] dark:bg-[#0F0D0C]/85 md:pl-[94px] md:pr-8 lg:pr-12">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#EAE6DD]/90 bg-[#FCFBF9]/85 px-4 backdrop-blur-md transition-colors dark:border-[#241F1C] dark:bg-[#0F0D0C]/85 md:pl-[94px] md:pr-8 lg:pr-12">
         <div className="flex items-center gap-2.5">
           <div className="md:hidden">
             <GoodTurnBrand href="/feed" size="sm" />
@@ -1051,10 +1051,10 @@ export function AppShell({
                 }
                 className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12.5px] font-bold tabular-nums transition-[transform,opacity,background-color] duration-150 active:scale-[0.96] ${
                   streak.status === "active"
-                    ? "bg-[#D8F944] text-[#111111] shadow-[0_2px_10px_-4px_rgba(17,17,17,0.22)] hover:brightness-95"
+                    ? "bg-[#D8FF3E] text-[#111111] shadow-[0_2px_10px_-4px_rgba(17,17,17,0.22)] hover:brightness-95"
                     : streak.status === "frozen"
                       ? "border border-[#BAE6FD] bg-[#E0F2FE] text-[#0369A1] hover:bg-[#BAE6FD]/70 dark:border-[#0C4A6E] dark:bg-[#082F49] dark:text-[#7DD3FC]"
-                      : "border border-[#E6E2D9] bg-[#ECEAE4] text-[#78716A] hover:bg-[#E2DFD7] dark:border-[#2A2420] dark:bg-[#211D1A] dark:text-[#8E8881]"
+                      : "border border-[#E3DFD6] bg-[#ECEAE4] text-[#78716A] hover:bg-[#E2DFD7] dark:border-[#2A2420] dark:bg-[#211D1A] dark:text-[#8E8881]"
                 }`}
               >
                 {streak.status === "frozen" ? (
@@ -1063,7 +1063,7 @@ export function AppShell({
                   <Flame
                     className={`h-3.5 w-3.5 shrink-0 ${
                       streak.status === "active"
-                        ? "fill-[#D6360D] text-[#D6360D]"
+                        ? "fill-[#E5390D] text-[#E5390D]"
                         : "text-[#8E8881]"
                     }`}
                     strokeWidth={2.2}
@@ -1080,14 +1080,14 @@ export function AppShell({
                 side="bottom"
                 align="start"
                 sideOffset={8}
-                className="gt-popover-content z-50 w-[268px] rounded-[22px] border border-[#E6E2D9] bg-white p-4 shadow-[0_20px_50px_-16px_rgba(17,17,17,0.2)] focus:outline-none dark:border-[#2A2420] dark:bg-[#171412] dark:shadow-[0_20px_50px_-16px_rgba(0,0,0,0.75)]"
+                className="gt-popover-content z-50 w-[268px] rounded-[22px] border border-[#E3DFD6] bg-white p-4 shadow-[0_20px_50px_-16px_rgba(17,17,17,0.2)] focus:outline-none dark:border-[#2A2420] dark:bg-[#171412] dark:shadow-[0_20px_50px_-16px_rgba(0,0,0,0.75)]"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span
                       className={`flex h-8 w-8 items-center justify-center rounded-full ${
                         streak.status === "active"
-                          ? "bg-[#D8F944] text-[#D6360D]"
+                          ? "bg-[#D8FF3E] text-[#E5390D]"
                           : streak.status === "frozen"
                             ? "bg-[#E0F2FE] text-[#0369A1] dark:bg-[#082F49] dark:text-[#7DD3FC]"
                             : "bg-[#EFECE4] text-[#78716A] dark:bg-[#2A2420] dark:text-[#8E8881]"
@@ -1097,16 +1097,16 @@ export function AppShell({
                         <Snowflake className="h-4 w-4" strokeWidth={2.3} />
                       ) : (
                         <Flame
-                          className={`h-4 w-4 ${streak.status === "active" ? "fill-[#D6360D]" : ""}`}
+                          className={`h-4 w-4 ${streak.status === "active" ? "fill-[#E5390D]" : ""}`}
                           strokeWidth={2.2}
                         />
                       )}
                     </span>
                     <div>
-                      <p className="text-[14px] font-extrabold tracking-[-0.02em] text-[#0D0D0D] tabular-nums dark:text-[#F8F7F3]">
+                      <p className="text-[14px] font-extrabold tracking-[-0.02em] text-[#0D0D0D] tabular-nums dark:text-[#FCFBF9]">
                         {formatStreakLabel(streak.currentStreak)}
                       </p>
-                      <p className="text-[11px] font-semibold text-[#59534E] dark:text-[#B8B1A9]">
+                      <p className="text-[11px] font-semibold text-[#4B4743] dark:text-[#B8B1A9]">
                         {streak.status === "active"
                           ? "Active today"
                           : streak.status === "frozen"
@@ -1122,7 +1122,7 @@ export function AppShell({
                     <p className="text-[10.5px] font-medium text-[#7D7873] dark:text-[#9A938C]">
                       Freeze grace
                     </p>
-                    <p className="mt-0.5 font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                    <p className="mt-0.5 font-bold text-[#0D0D0D] dark:text-[#FCFBF9]">
                       {streak.freezesRemaining}/{MAX_STREAK_FREEZE_DAYS} days
                     </p>
                   </div>
@@ -1130,7 +1130,7 @@ export function AppShell({
                     <p className="text-[10.5px] font-medium text-[#7D7873] dark:text-[#9A938C]">
                       Best streak
                     </p>
-                    <p className="mt-0.5 font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                    <p className="mt-0.5 font-bold text-[#0D0D0D] dark:text-[#FCFBF9]">
                       {formatStreakLabel(streak.bestStreak)}
                     </p>
                   </div>
@@ -1147,7 +1147,7 @@ export function AppShell({
 
         <div className="flex items-center gap-2 sm:gap-2.5">
           {clockLabel && (
-            <span className="mr-0.5 hidden text-[12.5px] font-medium text-[#59534E] tabular-nums dark:text-[#B8B1A9] sm:inline">
+            <span className="mr-0.5 hidden text-[12.5px] font-medium text-[#4B4743] tabular-nums dark:text-[#B8B1A9] sm:inline">
               {clockLabel}
             </span>
           )}
@@ -1157,7 +1157,7 @@ export function AppShell({
             onClick={() => setSearchOpen(true)}
             aria-label="Search requests"
             title="Search (⌘K)"
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#59534E] transition-colors hover:bg-[#ECE8DF] hover:text-[#111111] dark:text-[#B8B1A9] dark:hover:bg-[#211D1A] dark:hover:text-[#F8F7F3]"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#4B4743] transition-colors hover:bg-[#ECE8DF] hover:text-[#111111] dark:text-[#B8B1A9] dark:hover:bg-[#211D1A] dark:hover:text-[#FCFBF9]"
           >
             <Search className="h-[17px] w-[17px]" strokeWidth={1.95} />
           </button>
@@ -1167,11 +1167,11 @@ export function AppShell({
               <button
                 type="button"
                 aria-label="Notifications"
-                className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#59534E] transition-colors hover:bg-[#ECE8DF] hover:text-[#111111] dark:text-[#B8B1A9] dark:hover:bg-[#211D1A] dark:hover:text-[#F8F7F3]"
+                className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#4B4743] transition-colors hover:bg-[#ECE8DF] hover:text-[#111111] dark:text-[#B8B1A9] dark:hover:bg-[#211D1A] dark:hover:text-[#FCFBF9]"
               >
                 <Bell className="h-[17px] w-[17px]" strokeWidth={1.95} />
                 {unreadCount > 0 && (
-                  <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#D6360D] ring-2 ring-[#F8F7F3] dark:ring-[#0F0D0C]" />
+                  <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#E5390D] ring-2 ring-[#FCFBF9] dark:ring-[#0F0D0C]" />
                 )}
               </button>
             </Popover.Trigger>
@@ -1181,17 +1181,17 @@ export function AppShell({
                 side="bottom"
                 align="end"
                 sideOffset={8}
-                className="gt-popover-content z-50 w-[330px] rounded-[22px] border border-[#E6E2D9] bg-white p-2 shadow-[0_20px_50px_-16px_rgba(17,17,17,0.2)] focus:outline-none dark:border-[#2A2420] dark:bg-[#171412] dark:shadow-[0_20px_50px_-16px_rgba(0,0,0,0.75)]"
+                className="gt-popover-content z-50 w-[330px] rounded-[22px] border border-[#E3DFD6] bg-white p-2 shadow-[0_20px_50px_-16px_rgba(17,17,17,0.2)] focus:outline-none dark:border-[#2A2420] dark:bg-[#171412] dark:shadow-[0_20px_50px_-16px_rgba(0,0,0,0.75)]"
               >
                 <div className="flex items-center justify-between px-2.5 py-2">
-                  <p className="text-[13.5px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                  <p className="text-[13.5px] font-bold text-[#0D0D0D] dark:text-[#FCFBF9]">
                     Notifications
                   </p>
                   {unreadCount > 0 && (
                     <button
                       type="button"
                       onClick={markAllRead}
-                      className="cursor-pointer text-[11.5px] font-semibold text-[#D6360D] hover:text-[#BD2E0A]"
+                      className="cursor-pointer text-[11.5px] font-semibold text-[#E5390D] hover:text-[#C9300A]"
                     >
                       Mark all read
                     </button>
@@ -1199,7 +1199,7 @@ export function AppShell({
                 </div>
 
                 {notifications.length === 0 ? (
-                  <div className="px-3 py-8 text-center text-[12.5px] text-[#59534E] dark:text-[#B8B1A9]">
+                  <div className="px-3 py-8 text-center text-[12.5px] text-[#4B4743] dark:text-[#B8B1A9]">
                     All caught up.
                   </div>
                 ) : (
@@ -1213,17 +1213,17 @@ export function AppShell({
                           onClick={() => handleNotifClick(notif)}
                           className={`flex w-full cursor-pointer items-start gap-2.5 rounded-2xl border p-2.5 text-left transition-colors ${
                             isExpanded
-                              ? "border-[#DDD8D0] bg-[#F8F7F3] dark:border-[#3A322D] dark:bg-[#211D1A]"
-                              : "border-transparent bg-white hover:border-[#EAE6DD] hover:bg-[#F8F7F3]/75 dark:bg-[#171412] dark:hover:border-[#2A2420] dark:hover:bg-[#211D1A]/70"
+                              ? "border-[#DDD8D0] bg-[#FCFBF9] dark:border-[#3A322D] dark:bg-[#211D1A]"
+                              : "border-transparent bg-white hover:border-[#EAE6DD] hover:bg-[#FCFBF9]/75 dark:bg-[#171412] dark:hover:border-[#2A2420] dark:hover:bg-[#211D1A]/70"
                           }`}
                         >
                           <span
                             className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                              notif.read ? "bg-[#DDD8D0] dark:bg-[#3A322D]" : "bg-[#D6360D]"
+                              notif.read ? "bg-[#DDD8D0] dark:bg-[#3A322D]" : "bg-[#E5390D]"
                             }`}
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="text-[12.5px] font-semibold leading-snug text-[#0D0D0D] dark:text-[#F8F7F3]">
+                            <p className="text-[12.5px] font-semibold leading-snug text-[#0D0D0D] dark:text-[#FCFBF9]">
                               {notif.title}
                             </p>
                             <p
@@ -1255,7 +1255,7 @@ export function AppShell({
         </main>
       ) : (
         <main className="mx-auto w-full max-w-[660px] px-4 pt-6 md:pl-[100px]">
-          <div className="overflow-hidden rounded-[24px] border border-[#E6E2D9] bg-white shadow-[0_18px_46px_-26px_rgba(17,17,17,0.14)] dark:border-[#2A2420] dark:bg-[#171412]">
+          <div className="overflow-hidden rounded-[24px] border border-[#E3DFD6] bg-white shadow-[0_18px_46px_-26px_rgba(17,17,17,0.14)] dark:border-[#2A2420] dark:bg-[#171412]">
             {children}
           </div>
         </main>
@@ -1264,7 +1264,7 @@ export function AppShell({
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around border-t border-[#E6E2D9] bg-[#F8F7F3]/95 px-2 backdrop-blur-md dark:border-[#241F1C] dark:bg-[#0F0D0C]/95 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around border-t border-[#E3DFD6] bg-[#FCFBF9]/95 px-2 backdrop-blur-md dark:border-[#241F1C] dark:bg-[#0F0D0C]/95 md:hidden"
       >
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -1276,7 +1276,7 @@ export function AppShell({
               data-tour={`nav-${item.label.toLowerCase()}`}
               className={`flex h-10 w-14 items-center justify-center rounded-full transition-colors ${
                 item.active
-                  ? "bg-[#D8F944] text-[#111111]"
+                  ? "bg-[#D8FF3E] text-[#111111]"
                   : "text-[#6B6661] dark:text-[#9A938C]"
               }`}
             >
@@ -1300,7 +1300,7 @@ export function AppShell({
               side="top"
               align="end"
               sideOffset={10}
-              className="gt-popover-content z-50 w-56 rounded-[20px] border border-[#E6E2D9] bg-white p-1.5 shadow-[0_20px_50px_-16px_rgba(17,17,17,0.22)] focus:outline-none dark:border-[#2A2420] dark:bg-[#171412]"
+              className="gt-popover-content z-50 w-56 rounded-[20px] border border-[#E3DFD6] bg-white p-1.5 shadow-[0_20px_50px_-16px_rgba(17,17,17,0.22)] focus:outline-none dark:border-[#2A2420] dark:bg-[#171412]"
             >
               <MoreMenuContent
                 fullName={displayName}
@@ -1349,7 +1349,7 @@ export function AppShell({
               exit={{ opacity: 0, y: -6, scale: 0.98 }}
               transition={{ duration: 0.18, ease: EASE_OUT }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[520px] overflow-hidden rounded-[24px] border border-[#E6E2D9] bg-white shadow-[0_28px_80px_-20px_rgba(17,17,17,0.3)] dark:border-[#2A2420] dark:bg-[#171412]"
+              className="w-full max-w-[520px] overflow-hidden rounded-[24px] border border-[#E3DFD6] bg-white shadow-[0_28px_80px_-20px_rgba(17,17,17,0.3)] dark:border-[#2A2420] dark:bg-[#171412]"
             >
               <div className="flex items-center gap-3 border-b border-[#EFECE4] px-4 py-3.5 dark:border-[#2A2420]">
                 <Search className="h-4 w-4 shrink-0 text-[#7D7873]" />
@@ -1359,13 +1359,13 @@ export function AppShell({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search requests, spots, or classmates…"
-                  className="w-full border-0 border-none bg-transparent p-0 text-[14px] text-[#0D0D0D] placeholder:text-[#9C968F] outline-none ring-0 shadow-none focus:border-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 dark:text-[#F8F7F3]"
+                  className="w-full border-0 border-none bg-transparent p-0 text-[14px] text-[#0D0D0D] placeholder:text-[#9C968F] outline-none ring-0 shadow-none focus:border-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 dark:text-[#FCFBF9]"
                 />
                 <button
                   type="button"
                   onClick={() => setSearchOpen(false)}
                   aria-label="Close search"
-                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#7D7873] hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#F8F7F3]"
+                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#7D7873] hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#FCFBF9]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1399,10 +1399,10 @@ export function AppShell({
                             : `/feed?focus=${item.id}`
                         );
                       }}
-                      className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-[#F8F7F3] dark:hover:bg-[#211D1A]"
+                      className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-[#FCFBF9] dark:hover:bg-[#211D1A]"
                     >
                       <div className="min-w-0">
-                        <p className="truncate text-[13.5px] font-semibold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                        <p className="truncate text-[13.5px] font-semibold text-[#0D0D0D] dark:text-[#FCFBF9]">
                           {item.title}
                         </p>
                         <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#635E59] dark:text-[#A8A29C]">

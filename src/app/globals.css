@@ -4,15 +4,15 @@
 
 :root {
   color-scheme: light;
-  --background: #f8f7f3;
+  --background: #fcfbf9;
   --surface: #ffffff;
-  --foreground: #0d0d0d;
-  --muted: #59534e;
-  --border: #e6e2d9;
-  --accent: #d6360d;
-  --accent-hover: #bd2e0a;
-  --accent-soft: #f1efe9;
-  --lime: #d8f944;
+  --foreground: #09090b;
+  --muted: #4b4743;
+  --border: #e3dfd6;
+  --accent: #e5390d;
+  --accent-hover: #c9300a;
+  --accent-soft: #f4f2ec;
+  --lime: #d8ff3e;
   --success: #16a34a;
   --warning: #d97706;
   --danger: #dc2626;
@@ -28,10 +28,10 @@
   --foreground: #f8f7f3;
   --muted: #b8b1a9;
   --border: #2a2420;
-  --accent: #d6360d;
-  --accent-hover: #bd2e0a;
+  --accent: #e5390d;
+  --accent-hover: #c9300a;
   --accent-soft: #211d1a;
-  --lime: #d8f944;
+  --lime: #d8ff3e;
   --success: #22c55e;
   --warning: #f59e0b;
   --danger: #f87171;
@@ -77,17 +77,17 @@ body {
 
 .jampolls-canvas {
   background:
-    radial-gradient(90% 85% at 0% 0%, #ffe0fb 0%, rgba(255, 224, 251, 0) 60%),
-    radial-gradient(85% 95% at 100% 25%, #ffe6d6 0%, rgba(255, 230, 214, 0) 64%),
-    radial-gradient(80% 75% at 55% 100%, #fff4eb 0%, rgba(255, 244, 235, 0) 70%),
-    linear-gradient(115deg, #ffe9fa 0%, #ffedf0 46%, #fff1e6 100%);
+    radial-gradient(88% 82% at 0% 0%, #ffd6f8 0%, rgba(255, 214, 248, 0) 58%),
+    radial-gradient(82% 90% at 100% 22%, #ffddc7 0%, rgba(255, 221, 199, 0) 62%),
+    radial-gradient(78% 72% at 55% 100%, #fff7f0 0%, rgba(255, 247, 240, 0) 70%),
+    linear-gradient(115deg, #ffeaf9 0%, #fff0f2 46%, #fff5eb 100%);
 }
 
 .auth-showcase-card {
   background:
-    radial-gradient(62% 55% at 96% 18%, rgba(168, 60, 28, 0.6) 0%, rgba(168, 60, 28, 0) 72%),
-    radial-gradient(58% 50% at 8% 92%, rgba(142, 46, 22, 0.58) 0%, rgba(142, 46, 22, 0) 72%),
-    #0f0d0c;
+    radial-gradient(62% 55% at 96% 18%, rgba(229, 72, 24, 0.58) 0%, rgba(229, 72, 24, 0) 72%),
+    radial-gradient(58% 50% at 8% 92%, rgba(196, 56, 18, 0.52) 0%, rgba(196, 56, 18, 0) 72%),
+    #110e0d;
 }
 
 .auth-checker-badge {

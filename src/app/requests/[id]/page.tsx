@@ -60,8 +60,8 @@ const URGENCY_BADGE: Record<
   urgent: {
     label: "Urgent",
     className:
-      "border-[#D6360D]/25 bg-[#D6360D]/10 text-[#B42A08] dark:border-[#D6360D]/40 dark:bg-[#D6360D]/20 dark:text-[#FFA085]",
-    dotClass: "bg-[#D6360D]",
+      "border-[#E5390D]/25 bg-[#E5390D]/10 text-[#B42A08] dark:border-[#E5390D]/40 dark:bg-[#E5390D]/20 dark:text-[#FFA085]",
+    dotClass: "bg-[#E5390D]",
   },
   today: {
     label: "Today",
@@ -72,7 +72,7 @@ const URGENCY_BADGE: Record<
   flexible: {
     label: "Flexible",
     className:
-      "border-[#E6E2D9] bg-[#F5F2EB] text-[#59534E] dark:border-[#2A2420] dark:bg-[#221D1A] dark:text-[#B8B1A9]",
+      "border-[#E3DFD6] bg-[#F5F2EB] text-[#4B4743] dark:border-[#2A2420] dark:bg-[#221D1A] dark:text-[#B8B1A9]",
     dotClass: "bg-[#7D7873]",
   },
 };
@@ -100,10 +100,10 @@ function formatRemaining(iso: string | null, nowMs: number | undefined): string 
 function PinSlot(props: SlotProps) {
   return (
     <div
-      className={`relative flex h-14 w-12 items-center justify-center rounded-2xl border bg-white font-mono text-2xl font-bold tabular-nums text-[#0D0D0D] transition-[border-color,box-shadow,transform] duration-150 dark:bg-[#0F0D0C] dark:text-[#F8F7F3] ${
+      className={`relative flex h-14 w-12 items-center justify-center rounded-2xl border bg-white font-mono text-2xl font-bold tabular-nums text-[#0D0D0D] transition-[border-color,box-shadow,transform] duration-150 dark:bg-[#0F0D0C] dark:text-[#FCFBF9] ${
         props.isActive
-          ? "border-[#111111] ring-3 ring-[#D8F944]/60 -translate-y-0.5 dark:border-[#D8F944] dark:ring-[#D8F944]/25"
-          : "border-[#E6E2D9] dark:border-[#2A2420]"
+          ? "border-[#111111] ring-3 ring-[#D8FF3E]/60 -translate-y-0.5 dark:border-[#D8FF3E] dark:ring-[#D8FF3E]/25"
+          : "border-[#E3DFD6] dark:border-[#2A2420]"
       }`}
     >
       {props.char !== null ? (
@@ -117,7 +117,7 @@ function PinSlot(props: SlotProps) {
       )}
       {props.hasFakeCaret && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="h-6 w-px bg-[#D6360D] dark:bg-[#D8F944] animate-pulse" />
+          <div className="h-6 w-px bg-[#E5390D] dark:bg-[#D8FF3E] animate-pulse" />
         </div>
       )}
     </div>
@@ -761,8 +761,8 @@ function RequestDetailContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F8F7F3] flex items-center justify-center px-4 dark:bg-[#0F0D0C]">
-        <div className="w-full max-w-[680px] rounded-[28px] border border-[#E6E2D9] bg-white p-7 space-y-5 animate-pulse dark:border-[#2A2420] dark:bg-[#171412]">
+      <div className="min-h-screen bg-[#FCFBF9] flex items-center justify-center px-4 dark:bg-[#0F0D0C]">
+        <div className="w-full max-w-[680px] rounded-[28px] border border-[#E3DFD6] bg-white p-7 space-y-5 animate-pulse dark:border-[#2A2420] dark:bg-[#171412]">
           <div className="h-5 w-28 rounded-full bg-[#EFECE4] dark:bg-[#26211D]" />
           <div className="h-8 w-3/4 rounded-full bg-[#EFECE4] dark:bg-[#26211D]" />
           <div className="h-28 w-full rounded-[22px] bg-[#F5F2EB] dark:bg-[#201C19]" />
@@ -773,15 +773,15 @@ function RequestDetailContent() {
 
   if (errorMessage && (!profile || !school || !request)) {
     return (
-      <div className="min-h-screen bg-[#F8F7F3] flex items-center justify-center px-4 dark:bg-[#0F0D0C]">
-        <div className="w-full max-w-sm rounded-[28px] border border-[#E6E2D9] bg-white p-7 text-center shadow-[0_22px_54px_-28px_rgba(17,17,17,0.2)] dark:border-[#2A2420] dark:bg-[#171412]">
-          <p className="text-[15px] font-semibold text-[#0D0D0D] dark:text-[#F8F7F3]">
+      <div className="min-h-screen bg-[#FCFBF9] flex items-center justify-center px-4 dark:bg-[#0F0D0C]">
+        <div className="w-full max-w-sm rounded-[28px] border border-[#E3DFD6] bg-white p-7 text-center shadow-[0_22px_54px_-28px_rgba(17,17,17,0.2)] dark:border-[#2A2420] dark:bg-[#171412]">
+          <p className="text-[15px] font-semibold text-[#0D0D0D] dark:text-[#FCFBF9]">
             {errorMessage}
           </p>
           <button
             type="button"
             onClick={() => router.replace("/feed")}
-            className="mt-5 w-full cursor-pointer rounded-full bg-[#D6360D] px-5 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.6)] transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.98]"
+            className="mt-5 w-full cursor-pointer rounded-full bg-[#E5390D] px-5 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(229,57,13,0.6)] transition-[background-color,transform] duration-150 hover:bg-[#C9300A] active:scale-[0.98]"
           >
             Back to Campus Feed
           </button>
@@ -813,7 +813,7 @@ function RequestDetailContent() {
       ? "border-[#16A34A]/25 bg-[#16A34A]/10 text-[#166534] dark:border-[#4ADE80]/35 dark:bg-[#16A34A]/20 dark:text-[#86EFAC]"
       : request.status === "claimed"
         ? "border-[#D97706]/25 bg-[#D97706]/10 text-[#92400E] dark:border-[#F59E0B]/35 dark:bg-[#F59E0B]/15 dark:text-[#FCD34D]"
-        : "border-[#E6E2D9] bg-[#F5F2EB] text-[#59534E] dark:border-[#2A2420] dark:bg-[#221D1A] dark:text-[#B8B1A9]";
+        : "border-[#E3DFD6] bg-[#F5F2EB] text-[#4B4743] dark:border-[#2A2420] dark:bg-[#221D1A] dark:text-[#B8B1A9]";
 
   return (
     <AppShell
@@ -829,7 +829,7 @@ function RequestDetailContent() {
           <div className="flex flex-wrap items-center justify-between gap-3 pb-5">
             <Link
               href="/feed"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#E6E2D9] bg-white px-3.5 py-1.5 text-[12.5px] font-semibold text-[#59534E] transition-colors hover:border-[#111111] hover:text-[#0D0D0D] dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#B8B1A9] dark:hover:border-[#F8F7F3] dark:hover:text-[#F8F7F3]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E3DFD6] bg-white px-3.5 py-1.5 text-[12.5px] font-semibold text-[#4B4743] transition-colors hover:border-[#111111] hover:text-[#0D0D0D] dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#B8B1A9] dark:hover:border-[#FCFBF9] dark:hover:text-[#FCFBF9]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back to feed</span>
@@ -844,7 +844,7 @@ function RequestDetailContent() {
                     setReportOpen(true);
                   }}
                   aria-label="Report request"
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E6E2D9] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#59534E] transition-colors hover:border-[#D6360D]/40 hover:bg-[#D6360D]/8 hover:text-[#B42A08] dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#B8B1A9] dark:hover:border-[#D6360D]/50 dark:hover:bg-[#D6360D]/15 dark:hover:text-[#FFA085]"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E3DFD6] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#4B4743] transition-colors hover:border-[#E5390D]/40 hover:bg-[#E5390D]/8 hover:text-[#B42A08] dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#B8B1A9] dark:hover:border-[#E5390D]/50 dark:hover:bg-[#E5390D]/15 dark:hover:text-[#FFA085]"
                 >
                   <Flag className="h-3 w-3" />
                   <span>Report</span>
@@ -873,11 +873,11 @@ function RequestDetailContent() {
             className="space-y-5"
           >
             {/* Main Editorial Card */}
-            <div className="rounded-[28px] border border-[#E6E2D9] bg-white p-6 sm:p-7 dark:border-[#2A2420] dark:bg-[#171412]">
+            <div className="rounded-[28px] border border-[#E3DFD6] bg-white p-6 sm:p-7 dark:border-[#2A2420] dark:bg-[#171412]">
               {/* 3-Step Handoff Stepper */}
               <div className="flex items-center text-[12px]">
-                <div className="flex items-center gap-2 font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#111111] text-[#D8F944] dark:bg-[#D8F944] dark:text-[#111111]">
+                <div className="flex items-center gap-2 font-bold text-[#0D0D0D] dark:text-[#FCFBF9]">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#111111] text-[#D8FF3E] dark:bg-[#D8FF3E] dark:text-[#111111]">
                     {stepIndex > 1 ? (
                       <Check className="h-3 w-3" strokeWidth={3} />
                     ) : (
@@ -889,14 +889,14 @@ function RequestDetailContent() {
                 <div
                   className={`mx-3 h-[1.5px] flex-1 rounded-full ${
                     stepIndex >= 2
-                      ? "bg-[#111111] dark:bg-[#D8F944]"
-                      : "bg-[#E6E2D9] dark:bg-[#2A2420]"
+                      ? "bg-[#111111] dark:bg-[#D8FF3E]"
+                      : "bg-[#E3DFD6] dark:bg-[#2A2420]"
                   }`}
                 />
                 <div
                   className={`flex items-center gap-2 ${
                     stepIndex >= 2
-                      ? "font-bold text-[#0D0D0D] dark:text-[#F8F7F3]"
+                      ? "font-bold text-[#0D0D0D] dark:text-[#FCFBF9]"
                       : "font-medium text-[#8B857F] dark:text-[#7A736B]"
                   }`}
                 >
@@ -905,7 +905,7 @@ function RequestDetailContent() {
                       stepIndex > 2
                         ? "bg-[#16A34A] text-white"
                         : stepIndex === 2
-                          ? "bg-[#D6360D] text-white ring-4 ring-[#D6360D]/15"
+                          ? "bg-[#E5390D] text-white ring-4 ring-[#E5390D]/15"
                           : "bg-[#F5F2EB] text-[#7D7873] dark:bg-[#221D1A] dark:text-[#8B857F]"
                     }`}
                   >
@@ -921,7 +921,7 @@ function RequestDetailContent() {
                   className={`mx-3 h-[1.5px] flex-1 rounded-full ${
                     stepIndex >= 3
                       ? "bg-[#16A34A]"
-                      : "bg-[#E6E2D9] dark:bg-[#2A2420]"
+                      : "bg-[#E3DFD6] dark:bg-[#2A2420]"
                   }`}
                 />
                 <div
@@ -954,7 +954,7 @@ function RequestDetailContent() {
 
               {/* Request Content */}
               <div className="mt-6 border-t border-[#EFECE4] pt-6 dark:border-[#24201C]">
-                <h1 className="text-[24px] font-extrabold leading-tight tracking-[-0.03em] text-[#0D0D0D] dark:text-[#F8F7F3] sm:text-[28px]">
+                <h1 className="text-[24px] font-extrabold leading-tight tracking-[-0.03em] text-[#0D0D0D] dark:text-[#FCFBF9] sm:text-[28px]">
                   {request.title}
                 </h1>
                 <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[13px] text-[#635E59] dark:text-[#A8A29C]">
@@ -966,14 +966,14 @@ function RequestDetailContent() {
                           ? "/profile"
                           : getPeerProfileHref(requesterName, request.requester_id)
                       }
-                      className="font-bold text-[#0D0D0D] underline-offset-2 hover:underline dark:text-[#F8F7F3]"
+                      className="font-bold text-[#0D0D0D] underline-offset-2 hover:underline dark:text-[#FCFBF9]"
                     >
                       {requesterName}
                     </Link>
                   </span>
                   <span aria-hidden="true" className="hidden sm:inline">·</span>
                   <span className="inline-flex items-center gap-1 font-semibold text-[#4A4642] dark:text-[#D6D1CB]">
-                    <MapPin className="h-3.5 w-3.5 text-[#D6360D]" />
+                    <MapPin className="h-3.5 w-3.5 text-[#E5390D]" />
                     {request.rough_location}
                   </span>
                 </div>
@@ -987,9 +987,9 @@ function RequestDetailContent() {
             {request.status === "open" && !isExpired && (
               <div className="space-y-4">
                 {!isRequester ? (
-                  <div className="flex flex-col gap-4 rounded-[26px] border border-[#E6E2D9] bg-white p-6 sm:flex-row sm:items-center sm:justify-between dark:border-[#2A2420] dark:bg-[#171412]">
+                  <div className="flex flex-col gap-4 rounded-[26px] border border-[#E3DFD6] bg-white p-6 sm:flex-row sm:items-center sm:justify-between dark:border-[#2A2420] dark:bg-[#171412]">
                     <div>
-                      <p className="text-[15.5px] font-extrabold tracking-[-0.015em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                      <p className="text-[15.5px] font-extrabold tracking-[-0.015em] text-[#0D0D0D] dark:text-[#FCFBF9]">
                         Can you help {requesterName}?
                       </p>
                       <p className="mt-1 text-[13px] text-[#635E59] dark:text-[#A8A29C]">
@@ -1000,7 +1000,7 @@ function RequestDetailContent() {
                       type="button"
                       onClick={handleClaim}
                       disabled={actionBusy !== null}
-                      className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#D6360D] px-6 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform,opacity] duration-150 hover:bg-[#BD2E0A] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-55"
+                      className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#E5390D] px-6 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(229,57,13,0.62)] transition-[background-color,transform,opacity] duration-150 hover:bg-[#C9300A] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-55"
                     >
                       <span>
                         {actionBusy === "claim" ? "Claimed" : "Claim Request"}
@@ -1013,7 +1013,7 @@ function RequestDetailContent() {
                       <div className="rounded-[26px] bg-[#111111] p-6 text-white space-y-4 shadow-[0_20px_50px_-24px_rgba(17,17,17,0.45)] dark:border dark:border-[#2A2420]">
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-2">
-                            <KeyRound className="h-4 w-4 text-[#D8F944]" />
+                            <KeyRound className="h-4 w-4 text-[#D8FF3E]" />
                             <span className="text-[12.5px] font-semibold text-[#E5E2DC]">
                               Your 4-Digit Safety PIN
                             </span>
@@ -1047,7 +1047,7 @@ function RequestDetailContent() {
                         type="button"
                         disabled={actionBusy !== null}
                         onClick={handleCancel}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E6E2D9] bg-white px-4 py-2 text-[12.5px] font-semibold text-[#59534E] transition-colors hover:border-[#D6360D]/40 hover:text-[#B42A08] disabled:opacity-50 dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#B8B1A9] dark:hover:border-[#D6360D]/50 dark:hover:text-[#FFA085]"
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E3DFD6] bg-white px-4 py-2 text-[12.5px] font-semibold text-[#4B4743] transition-colors hover:border-[#E5390D]/40 hover:text-[#B42A08] disabled:opacity-50 dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#B8B1A9] dark:hover:border-[#E5390D]/50 dark:hover:text-[#FFA085]"
                       >
                         <span>
                           {actionBusy === "cancel" ? "Cancelled" : "Cancel Request"}
@@ -1063,31 +1063,31 @@ function RequestDetailContent() {
             {request.status === "claimed" && (
               <div className="space-y-4">
                 {(isRequester || isHelper) && (
-                  <div className="rounded-[26px] border border-[#E6E2D9] bg-white p-6 dark:border-[#2A2420] dark:bg-[#171412]">
+                  <div className="rounded-[26px] border border-[#E3DFD6] bg-white p-6 dark:border-[#2A2420] dark:bg-[#171412]">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
-                        <Lock className="h-3.5 w-3.5 text-[#D6360D]" />
+                      <div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[#0D0D0D] dark:text-[#FCFBF9]">
+                        <Lock className="h-3.5 w-3.5 text-[#E5390D]" />
                         <span>Private Meetup Note</span>
                       </div>
                       {request.claim_expires_at && formatRemaining(request.claim_expires_at, nowMs) ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#F5F2EB] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#59534E] tabular-nums dark:bg-[#221D1A] dark:text-[#B8B1A9]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#F5F2EB] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#4B4743] tabular-nums dark:bg-[#221D1A] dark:text-[#B8B1A9]">
                           <Clock className="h-3 w-3" />
                           {formatRemaining(request.claim_expires_at, nowMs)}
                         </span>
                       ) : null}
                     </div>
-                    <p className="mt-3 text-[14.5px] leading-relaxed text-[#0D0D0D] whitespace-pre-line dark:text-[#F8F7F3]">
+                    <p className="mt-3 text-[14.5px] leading-relaxed text-[#0D0D0D] whitespace-pre-line dark:text-[#FCFBF9]">
                       {meetupNote ?? "Meetup instructions unavailable."}
                     </p>
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#EFECE4] pt-4 dark:border-[#24201C]">
                       <p className="text-[12px] text-[#635E59] dark:text-[#A8A29C]">
                         Claimed by{" "}
                         {isHelper ? (
-                          <span className="font-semibold text-[#0D0D0D] dark:text-[#F8F7F3]">you</span>
+                          <span className="font-semibold text-[#0D0D0D] dark:text-[#FCFBF9]">you</span>
                         ) : (
                           <Link
                             href={getPeerProfileHref(helperName, request.helper_id)}
-                            className="font-semibold text-[#0D0D0D] underline-offset-2 hover:underline dark:text-[#F8F7F3]"
+                            className="font-semibold text-[#0D0D0D] underline-offset-2 hover:underline dark:text-[#FCFBF9]"
                           >
                             {helperName}
                           </Link>
@@ -1096,7 +1096,7 @@ function RequestDetailContent() {
                       </p>
                       <Link
                         href={`/chat?request=${request.id}`}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] px-4 py-1.5 text-[12px] font-bold text-[#D8F944] transition-opacity hover:opacity-90 dark:bg-[#D8F944] dark:text-[#111111]"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] px-4 py-1.5 text-[12px] font-bold text-[#D8FF3E] transition-opacity hover:opacity-90 dark:bg-[#D8FF3E] dark:text-[#111111]"
                       >
                         <MessageCircle className="h-3.5 w-3.5" />
                         <span>Open Chat</span>
@@ -1110,7 +1110,7 @@ function RequestDetailContent() {
                   <div className="rounded-[26px] bg-[#111111] p-6 text-white space-y-4 shadow-[0_20px_50px_-24px_rgba(17,17,17,0.45)] dark:border dark:border-[#2A2420]">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#D8F944]">
+                        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#D8FF3E]">
                           Safety Handoff Pass
                         </p>
                         <p className="mt-1 text-[13px] text-[#CFC9C2]">
@@ -1172,10 +1172,10 @@ function RequestDetailContent() {
                   <form
                     onSubmit={handleVerifyPin}
                     noValidate
-                    className="rounded-[26px] border border-[#E6E2D9] bg-white p-6 text-center space-y-5 dark:border-[#2A2420] dark:bg-[#171412]"
+                    className="rounded-[26px] border border-[#E3DFD6] bg-white p-6 text-center space-y-5 dark:border-[#2A2420] dark:bg-[#171412]"
                   >
                     <div>
-                      <div className="inline-flex items-center gap-1.5 text-[15px] font-extrabold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                      <div className="inline-flex items-center gap-1.5 text-[15px] font-extrabold text-[#0D0D0D] dark:text-[#FCFBF9]">
                         <ShieldCheck className="h-4 w-4 text-[#16A34A] dark:text-[#4ADE80]" />
                         <span>Enter Requester&apos;s 4-Digit Safety PIN</span>
                       </div>
@@ -1218,7 +1218,7 @@ function RequestDetailContent() {
                     <button
                       type="submit"
                       disabled={actionBusy !== null || pinInput.length !== 4}
-                      className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#D6360D] px-6 py-3 text-[13.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform,opacity] duration-150 hover:bg-[#BD2E0A] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+                      className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#E5390D] px-6 py-3 text-[13.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(229,57,13,0.62)] transition-[background-color,transform,opacity] duration-150 hover:bg-[#C9300A] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       <span>
                         {actionBusy === "verify"
@@ -1232,7 +1232,7 @@ function RequestDetailContent() {
                         type="button"
                         disabled={actionBusy !== null}
                         onClick={handleRelease}
-                        className="inline-flex cursor-pointer items-center gap-1.5 text-[12.5px] font-semibold text-[#635E59] transition-colors hover:text-[#0D0D0D] disabled:opacity-50 dark:text-[#A8A29C] dark:hover:text-[#F8F7F3]"
+                        className="inline-flex cursor-pointer items-center gap-1.5 text-[12.5px] font-semibold text-[#635E59] transition-colors hover:text-[#0D0D0D] disabled:opacity-50 dark:text-[#A8A29C] dark:hover:text-[#FCFBF9]"
                       >
                         <span>
                           {actionBusy === "release"
@@ -1245,7 +1245,7 @@ function RequestDetailContent() {
                 )}
 
                 {!isRequester && !isHelper && (
-                  <div className="rounded-[24px] border border-[#E6E2D9] bg-[#F5F2EB] p-5 text-[13px] font-medium text-[#59534E] dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#B8B1A9]">
+                  <div className="rounded-[24px] border border-[#E3DFD6] bg-[#F5F2EB] p-5 text-[13px] font-medium text-[#4B4743] dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#B8B1A9]">
                     This request is currently claimed by another classmate.
                   </div>
                 )}
@@ -1269,10 +1269,10 @@ function RequestDetailContent() {
 
             {/* Cancelled / Expired Summary */}
             {(request.status === "cancelled" || isExpired) && (
-              <div className="flex items-center gap-3.5 rounded-[26px] border border-[#E6E2D9] bg-[#F5F2EB] p-5 dark:border-[#2A2420] dark:bg-[#171412]">
+              <div className="flex items-center gap-3.5 rounded-[26px] border border-[#E3DFD6] bg-[#F5F2EB] p-5 dark:border-[#2A2420] dark:bg-[#171412]">
                 <XCircle className="h-5 w-5 shrink-0 text-[#7D7873] dark:text-[#9A938C]" />
                 <div>
-                  <p className="text-[14.5px] font-extrabold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                  <p className="text-[14.5px] font-extrabold text-[#0D0D0D] dark:text-[#FCFBF9]">
                     {request.status === "cancelled"
                       ? "Request Cancelled"
                       : "Request Expired"}
@@ -1295,12 +1295,12 @@ function RequestDetailContent() {
           aria-labelledby="report-request-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
         >
-          <div className="w-full max-w-md rounded-[28px] border border-[#E6E2D9] bg-white p-6 shadow-[0_28px_80px_-20px_rgba(17,17,17,0.35)] dark:border-[#2A2420] dark:bg-[#171412]">
+          <div className="w-full max-w-md rounded-[28px] border border-[#E3DFD6] bg-white p-6 shadow-[0_28px_80px_-20px_rgba(17,17,17,0.35)] dark:border-[#2A2420] dark:bg-[#171412]">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3
                   id="report-request-title"
-                  className="text-[18px] font-extrabold tracking-[-0.025em] text-[#0D0D0D] dark:text-[#F8F7F3]"
+                  className="text-[18px] font-extrabold tracking-[-0.025em] text-[#0D0D0D] dark:text-[#FCFBF9]"
                 >
                   Report Request
                 </h3>
@@ -1313,7 +1313,7 @@ function RequestDetailContent() {
                 disabled={actionBusy === "report"}
                 onClick={() => setReportOpen(false)}
                 aria-label="Close report modal"
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#635E59] transition-colors hover:bg-[#F5F2EB] hover:text-[#0D0D0D] dark:text-[#A8A29C] dark:hover:bg-[#24201C] dark:hover:text-[#F8F7F3]"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#635E59] transition-colors hover:bg-[#F5F2EB] hover:text-[#0D0D0D] dark:text-[#A8A29C] dark:hover:bg-[#24201C] dark:hover:text-[#FCFBF9]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1323,7 +1323,7 @@ function RequestDetailContent() {
               <div>
                 <label
                   htmlFor="report-reason"
-                  className="block text-[12.5px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3]"
+                  className="block text-[12.5px] font-bold text-[#0D0D0D] dark:text-[#FCFBF9]"
                 >
                   Reason
                 </label>
@@ -1340,7 +1340,7 @@ function RequestDetailContent() {
                     if (reportError) setReportError(null);
                   }}
                   placeholder="Explain briefly why this request should be reviewed..."
-                  className="mt-1.5 w-full rounded-2xl border border-[#E6E2D9] bg-[#F8F7F3] px-3.5 py-2.5 text-[13.5px] text-[#0D0D0D] placeholder:text-[#8B857F] transition-colors focus:border-[#111111] focus:bg-white focus:outline-none dark:border-[#2A2420] dark:bg-[#0F0D0C] dark:text-[#F8F7F3] dark:placeholder:text-[#6E6761] dark:focus:border-[#D8F944] dark:focus:bg-[#171412]"
+                  className="mt-1.5 w-full rounded-2xl border border-[#E3DFD6] bg-[#FCFBF9] px-3.5 py-2.5 text-[13.5px] text-[#0D0D0D] placeholder:text-[#8B857F] transition-colors focus:border-[#111111] focus:bg-white focus:outline-none dark:border-[#2A2420] dark:bg-[#0F0D0C] dark:text-[#FCFBF9] dark:placeholder:text-[#6E6761] dark:focus:border-[#D8FF3E] dark:focus:bg-[#171412]"
                 />
                 <div className="mt-1.5 flex items-center justify-between text-[11.5px] text-[#7D7873] dark:text-[#9A938C]">
                   <span>{reportError ? "" : "3 to 500 characters"}</span>
@@ -1358,14 +1358,14 @@ function RequestDetailContent() {
                   type="button"
                   disabled={actionBusy === "report"}
                   onClick={() => setReportOpen(false)}
-                  className="cursor-pointer rounded-full border border-[#E6E2D9] bg-white px-4 py-2 text-[12.5px] font-semibold text-[#59534E] transition-colors hover:border-[#111111] hover:text-[#0D0D0D] disabled:opacity-50 dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#B8B1A9] dark:hover:border-[#F8F7F3] dark:hover:text-[#F8F7F3]"
+                  className="cursor-pointer rounded-full border border-[#E3DFD6] bg-white px-4 py-2 text-[12.5px] font-semibold text-[#4B4743] transition-colors hover:border-[#111111] hover:text-[#0D0D0D] disabled:opacity-50 dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#B8B1A9] dark:hover:border-[#FCFBF9] dark:hover:text-[#FCFBF9]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionBusy === "report"}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#D6360D] px-5 py-2 text-[12.5px] font-semibold text-white shadow-[0_10px_22px_-12px_rgba(214,54,13,0.6)] transition-[background-color,opacity] hover:bg-[#BD2E0A] disabled:opacity-50"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#E5390D] px-5 py-2 text-[12.5px] font-semibold text-white shadow-[0_10px_22px_-12px_rgba(229,57,13,0.6)] transition-[background-color,opacity] hover:bg-[#C9300A] disabled:opacity-50"
                 >
                   <span>
                     {actionBusy === "report" ? "Submitted" : "Submit Report"}
@@ -1384,7 +1384,7 @@ export default function RequestDetailPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F8F7F3] flex flex-col items-center justify-center gap-3 px-4 text-sm font-medium text-[#59534E] dark:bg-[#0F0D0C] dark:text-[#B8B1A9]">
+        <div className="min-h-screen bg-[#FCFBF9] flex flex-col items-center justify-center gap-3 px-4 text-sm font-medium text-[#4B4743] dark:bg-[#0F0D0C] dark:text-[#B8B1A9]">
           <UTurnSpinner size="lg" label="Loading request" />
           <span>Loading request...</span>
         </div>

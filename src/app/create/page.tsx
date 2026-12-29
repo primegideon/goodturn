@@ -87,7 +87,7 @@ const URGENCY_OPTIONS: {
     icon: Leaf,
     iconWrap:
       "bg-[#EFECE4] text-[#4A4642] border-[#DDD8D0] dark:bg-[#2A2420] dark:text-[#D6CFC7] dark:border-[#3A322D]",
-    iconText: "text-[#59534E] dark:text-[#B8B1A9]",
+    iconText: "text-[#4B4743] dark:text-[#B8B1A9]",
   },
 ];
 
@@ -730,13 +730,13 @@ export default function CreateRequestPage() {
               className="min-w-0 flex-1"
             >
               <header className="flex flex-wrap items-center justify-between gap-4 pb-7">
-                <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.035em] text-[#0D0D0D] dark:text-[#F8F7F3] sm:text-[36px]">
+                <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.035em] text-[#0D0D0D] dark:text-[#FCFBF9] sm:text-[36px]">
                   Your requests
                 </h1>
 
                 <div className="flex flex-wrap items-center gap-3 shrink-0">
                   {ownRequests.length > 0 && !loadingLive && (
-                    <span className="text-[12.5px] font-semibold text-[#59534E] tabular-nums dark:text-[#B8B1A9]">
+                    <span className="text-[12.5px] font-semibold text-[#4B4743] tabular-nums dark:text-[#B8B1A9]">
                       {remainingSlots} of {MAX_DAILY_OWN_REQUESTS} daily left
                     </span>
                   )}
@@ -745,7 +745,7 @@ export default function CreateRequestPage() {
                       type="button"
                       onClick={openNewComposer}
                       disabled={remainingSlots <= 0}
-                      className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#D6360D] px-5 py-2 text-[13px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.6)] transition-[background-color,transform,opacity] duration-150 hover:bg-[#BD2E0A] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45"
+                      className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#E5390D] px-5 py-2 text-[13px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(229,57,13,0.6)] transition-[background-color,transform,opacity] duration-150 hover:bg-[#C9300A] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       <Plus className="h-3.5 w-3.5" strokeWidth={2.6} />
                       <span>New request</span>
@@ -764,7 +764,7 @@ export default function CreateRequestPage() {
                   className="flex flex-col items-center justify-center px-6 py-20 text-center"
                 >
                   <EmptyRequestsArtwork />
-                  <h2 className="mt-5 text-[21px] font-extrabold tracking-[-0.025em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                  <h2 className="mt-5 text-[21px] font-extrabold tracking-[-0.025em] text-[#0D0D0D] dark:text-[#FCFBF9]">
                     No requests yet
                   </h2>
                   <p className="mt-1.5 max-w-[330px] text-[14px] leading-relaxed text-[#635E59] dark:text-[#A8A29C]">
@@ -774,14 +774,14 @@ export default function CreateRequestPage() {
                   <button
                     type="button"
                     onClick={openNewComposer}
-                    className="mt-6 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#D6360D] px-6 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.97]"
+                    className="mt-6 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#E5390D] px-6 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(229,57,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#C9300A] active:scale-[0.97]"
                   >
                     <Plus className="h-4 w-4" strokeWidth={2.5} />
                     <span>New request</span>
                   </button>
                 </motion.div>
               ) : (
-                <div className="w-full overflow-x-auto rounded-[26px] border border-[#E6E2D9] bg-white dark:border-[#2A2420] dark:bg-[#171412]">
+                <div className="w-full overflow-x-auto rounded-[26px] border border-[#E3DFD6] bg-white dark:border-[#2A2420] dark:bg-[#171412]">
                   <table className="w-full table-fixed border-collapse text-left">
                     <thead>
                       <tr className="border-b border-[#EFECE4] text-[12px] font-semibold text-[#7D7873] dark:border-[#2A2420] dark:text-[#9A938C]">
@@ -828,7 +828,7 @@ export default function CreateRequestPage() {
                                   />
                                 </span>
                                 <div className="min-w-0">
-                                  <p className="truncate text-[14.5px] font-bold tracking-[-0.015em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                                  <p className="truncate text-[14.5px] font-bold tracking-[-0.015em] text-[#0D0D0D] dark:text-[#FCFBF9]">
                                     {item.title}
                                   </p>
                                   <div
@@ -840,7 +840,7 @@ export default function CreateRequestPage() {
                                   >
                                     <p className="overflow-hidden truncate text-[12.5px] text-[#7D7873] dark:text-[#9A938C]">
                                       <span className="inline-flex items-center gap-1">
-                                        <MapPin className="h-3 w-3 shrink-0 text-[#D6360D]" />
+                                        <MapPin className="h-3 w-3 shrink-0 text-[#E5390D]" />
                                         {item.roughLocation}
                                       </span>{" "}
                                       · {formatRelativeTime(item.createdAt, nowMs)}
@@ -863,7 +863,7 @@ export default function CreateRequestPage() {
 
                             <td className="py-4 pr-5 align-middle text-[13.5px]">
                               {item.claimedBy ? (
-                                <span className="block truncate font-semibold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                                <span className="block truncate font-semibold text-[#0D0D0D] dark:text-[#FCFBF9]">
                                   {item.claimedBy}
                                 </span>
                               ) : (
@@ -897,7 +897,7 @@ export default function CreateRequestPage() {
                 >
                   <div
                     onClick={(e) => e.stopPropagation()}
-                    className="max-h-[85vh] w-full max-w-[460px] min-w-0 overflow-y-auto rounded-[28px] border border-[#E6E2D9] bg-white p-6 shadow-[0_28px_80px_-20px_rgba(17,17,17,0.32)] dark:border-[#2A2420] dark:bg-[#171412] lg:max-h-[calc(100vh-6.5rem)] lg:max-w-none lg:shadow-[0_22px_54px_-28px_rgba(17,17,17,0.2)]"
+                    className="max-h-[85vh] w-full max-w-[460px] min-w-0 overflow-y-auto rounded-[28px] border border-[#E3DFD6] bg-white p-6 shadow-[0_28px_80px_-20px_rgba(17,17,17,0.32)] dark:border-[#2A2420] dark:bg-[#171412] lg:max-h-[calc(100vh-6.5rem)] lg:max-w-none lg:shadow-[0_22px_54px_-28px_rgba(17,17,17,0.2)]"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5 text-[12.5px] font-semibold">
@@ -920,13 +920,13 @@ export default function CreateRequestPage() {
                         type="button"
                         onClick={() => setSelectedId(null)}
                         aria-label="Close preview"
-                        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#7D7873] transition-colors hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#F8F7F3]"
+                        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#7D7873] transition-colors hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#FCFBF9]"
                       >
                         <X className="h-4 w-4" />
                       </button>
                     </div>
 
-                    <h2 className="mt-4 break-words [overflow-wrap:anywhere] text-[20px] font-extrabold leading-snug tracking-[-0.025em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                    <h2 className="mt-4 break-words [overflow-wrap:anywhere] text-[20px] font-extrabold leading-snug tracking-[-0.025em] text-[#0D0D0D] dark:text-[#FCFBF9]">
                       {selectedRequest.title}
                     </h2>
 
@@ -945,15 +945,15 @@ export default function CreateRequestPage() {
                     </div>
 
                     <div className="mt-4 flex items-start gap-2 text-[13.5px] font-medium text-[#4A4642] dark:text-[#D1CAC2]">
-                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#D6360D]" />
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#E5390D]" />
                       <span className="min-w-0 break-words [overflow-wrap:anywhere]">
                         {selectedRequest.roughLocation}
                       </span>
                     </div>
 
-                    <div className="mt-3 rounded-2xl bg-[#F8F7F3] p-3.5 dark:bg-[#211D1A]">
+                    <div className="mt-3 rounded-2xl bg-[#FCFBF9] p-3.5 dark:bg-[#211D1A]">
                       <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#4A4642] dark:text-[#D1CAC2]">
-                        <Lock className="h-3.5 w-3.5 text-[#111111] dark:text-[#D8F944]" />
+                        <Lock className="h-3.5 w-3.5 text-[#111111] dark:text-[#D8FF3E]" />
                         <span>Private meetup note</span>
                       </div>
                       <p className="mt-1.5 break-words [overflow-wrap:anywhere] text-[13px] leading-relaxed text-[#4A4642] dark:text-[#D1CAC2]">
@@ -966,7 +966,7 @@ export default function CreateRequestPage() {
                         <p className="text-[11px] font-medium text-[#A8A29C]">
                           Safety PIN
                         </p>
-                        <p className="font-mono text-[24px] font-bold leading-tight tracking-[0.22em] text-[#D8F944] tabular-nums">
+                        <p className="font-mono text-[24px] font-bold leading-tight tracking-[0.22em] text-[#D8FF3E] tabular-nums">
                           {selectedRequest.pinCode}
                         </p>
                       </div>
@@ -982,7 +982,7 @@ export default function CreateRequestPage() {
                       >
                         {copiedId === `panel-${selectedRequest.id}` ? (
                           <>
-                            <Check className="h-3.5 w-3.5 text-[#D8F944]" />
+                            <Check className="h-3.5 w-3.5 text-[#D8FF3E]" />
                             <span>Copied</span>
                           </>
                         ) : (
@@ -996,7 +996,7 @@ export default function CreateRequestPage() {
 
                     <div className="mt-5 border-t border-[#EFECE4] pt-4 dark:border-[#2A2420]">
                       {selectedRequest.status !== "open" ? (
-                        <div className="flex items-center gap-2 rounded-2xl bg-[#F8F7F3] px-3.5 py-2.5 text-[12.5px] text-[#635E59] dark:bg-[#211D1A] dark:text-[#A8A29C]">
+                        <div className="flex items-center gap-2 rounded-2xl bg-[#FCFBF9] px-3.5 py-2.5 text-[12.5px] text-[#635E59] dark:bg-[#211D1A] dark:text-[#A8A29C]">
                           <Lock className="h-3.5 w-3.5 shrink-0" />
                           <span>
                             {selectedRequest.status === "claimed"
@@ -1009,7 +1009,7 @@ export default function CreateRequestPage() {
                           <button
                             type="button"
                             onClick={() => openEditComposer(selectedRequest)}
-                            className="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#111111] text-[13px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#262320] active:scale-[0.98] dark:bg-[#D8F944] dark:text-[#111111]"
+                            className="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#111111] text-[13px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#262320] active:scale-[0.98] dark:bg-[#D8FF3E] dark:text-[#111111]"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                             <span>Edit</span>
@@ -1018,7 +1018,7 @@ export default function CreateRequestPage() {
                             type="button"
                             disabled={deletingId === selectedRequest.id}
                             onClick={() => handleDelete(selectedRequest)}
-                            className="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border-[1.5px] border-[#E6E2D9] bg-white text-[13px] font-semibold text-[#DC2626] transition-colors hover:border-[#DC2626] hover:bg-[#DC2626]/8 disabled:opacity-60 dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#F87171]"
+                            className="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border-[1.5px] border-[#E3DFD6] bg-white text-[13px] font-semibold text-[#DC2626] transition-colors hover:border-[#DC2626] hover:bg-[#DC2626]/8 disabled:opacity-60 dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#F87171]"
                           >
                             {deletingId !== selectedRequest.id && (
                               <Trash2 className="h-3.5 w-3.5" />
@@ -1054,17 +1054,17 @@ export default function CreateRequestPage() {
                 exit={{ opacity: 0, y: 8, scale: 0.98 }}
                 transition={{ duration: 0.22, ease: EASE_OUT }}
                 onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-[540px] rounded-[28px] border border-[#E6E2D9] bg-white p-6 shadow-[0_28px_80px_-20px_rgba(17,17,17,0.3)] dark:border-[#2A2420] dark:bg-[#171412]"
+                className="w-full max-w-[540px] rounded-[28px] border border-[#E3DFD6] bg-white p-6 shadow-[0_28px_80px_-20px_rgba(17,17,17,0.3)] dark:border-[#2A2420] dark:bg-[#171412]"
               >
                 <div className="flex items-center justify-between gap-4">
-                  <h2 className="text-[21px] font-extrabold tracking-[-0.03em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                  <h2 className="text-[21px] font-extrabold tracking-[-0.03em] text-[#0D0D0D] dark:text-[#FCFBF9]">
                     {editingId !== null ? "Edit request" : "Create a request"}
                   </h2>
                   <button
                     type="button"
                     onClick={() => setComposerOpen(false)}
                     aria-label="Close modal"
-                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#7D7873] transition-colors hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#F8F7F3]"
+                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#7D7873] transition-colors hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#FCFBF9]"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -1089,9 +1089,9 @@ export default function CreateRequestPage() {
                           if (formError) setFormError(null);
                         }}
                         placeholder="e.g. Borrow a USB-C charger for 1 hour"
-                        className="h-11 w-full rounded-xl border border-[#DDD8D0] bg-[#F8F7F3] pl-3.5 pr-14 text-[14px] text-[#0D0D0D] placeholder:text-[#78716A] transition-[border-color,background-color] outline-none focus:border-[#BFB8AC] focus:bg-white focus:outline-none focus-visible:outline-none dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#F8F7F3] dark:placeholder:text-[#8E8881] dark:focus:border-[#4A413A] dark:focus:bg-[#26211D]"
+                        className="h-11 w-full rounded-xl border border-[#DDD8D0] bg-[#FCFBF9] pl-3.5 pr-14 text-[14px] text-[#0D0D0D] placeholder:text-[#78716A] transition-[border-color,background-color] outline-none focus:border-[#BFB8AC] focus:bg-white focus:outline-none focus-visible:outline-none dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#FCFBF9] dark:placeholder:text-[#8E8881] dark:focus:border-[#4A413A] dark:focus:bg-[#26211D]"
                       />
-                      <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-medium text-[#59534E] tabular-nums dark:text-[#B8B1A9]">
+                      <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-medium text-[#4B4743] tabular-nums dark:text-[#B8B1A9]">
                         {title.length}/80
                       </span>
                     </div>
@@ -1106,7 +1106,7 @@ export default function CreateRequestPage() {
                       <FieldInfoTip text="Description: public info about what you need. Location: broad campus area shown on hover. Meetup Note: exact private spot revealed only after a classmate claims." />
                     </div>
                     <div className="mt-1.5 overflow-hidden rounded-2xl border border-[#DDD8D0] bg-white transition-colors focus-within:border-[#BFB8AC] dark:border-[#3A322D] dark:bg-[#211D1A] dark:focus-within:border-[#4A413A]">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE4] bg-[#F8F7F3] px-2.5 py-2 dark:border-[#2E2824] dark:bg-[#1B1715]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE4] bg-[#FCFBF9] px-2.5 py-2 dark:border-[#2E2824] dark:bg-[#1B1715]">
                         <div className="inline-flex items-center gap-1">
                           {(
                             [
@@ -1123,8 +1123,8 @@ export default function CreateRequestPage() {
                                 onClick={() => setContentTab(tab.id)}
                                 className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[12px] font-semibold transition-colors ${
                                   active
-                                    ? "bg-[#D8F944] text-[#111111]"
-                                    : "text-[#635E59] hover:text-[#111111] dark:text-[#A8A29C] dark:hover:text-[#F8F7F3]"
+                                    ? "bg-[#D8FF3E] text-[#111111]"
+                                    : "text-[#635E59] hover:text-[#111111] dark:text-[#A8A29C] dark:hover:text-[#FCFBF9]"
                                 }`}
                               >
                                 {tab.id === "meetup" && (
@@ -1146,7 +1146,7 @@ export default function CreateRequestPage() {
                               }}
                               aria-label="Bold"
                               title="Bold"
-                              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md hover:bg-[#EAE6DD] hover:text-[#111111] dark:hover:bg-[#2B2521] dark:hover:text-[#F8F7F3]"
+                              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md hover:bg-[#EAE6DD] hover:text-[#111111] dark:hover:bg-[#2B2521] dark:hover:text-[#FCFBF9]"
                             >
                               <Bold className="h-3.5 w-3.5" />
                             </button>
@@ -1158,7 +1158,7 @@ export default function CreateRequestPage() {
                               }}
                               aria-label="Italic"
                               title="Italic"
-                              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md hover:bg-[#EAE6DD] hover:text-[#111111] dark:hover:bg-[#2B2521] dark:hover:text-[#F8F7F3]"
+                              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md hover:bg-[#EAE6DD] hover:text-[#111111] dark:hover:bg-[#2B2521] dark:hover:text-[#FCFBF9]"
                             >
                               <Italic className="h-3.5 w-3.5" />
                             </button>
@@ -1170,7 +1170,7 @@ export default function CreateRequestPage() {
                               }}
                               aria-label="Bullet list"
                               title="Bullet list"
-                              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md hover:bg-[#EAE6DD] hover:text-[#111111] dark:hover:bg-[#2B2521] dark:hover:text-[#F8F7F3]"
+                              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md hover:bg-[#EAE6DD] hover:text-[#111111] dark:hover:bg-[#2B2521] dark:hover:text-[#FCFBF9]"
                             >
                               <List className="h-3.5 w-3.5" />
                             </button>
@@ -1182,7 +1182,7 @@ export default function CreateRequestPage() {
                               }}
                               aria-label="Quote"
                               title="Quote"
-                              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md hover:bg-[#EAE6DD] hover:text-[#111111] dark:hover:bg-[#2B2521] dark:hover:text-[#F8F7F3]"
+                              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md hover:bg-[#EAE6DD] hover:text-[#111111] dark:hover:bg-[#2B2521] dark:hover:text-[#FCFBF9]"
                             >
                               <Quote className="h-3.5 w-3.5" />
                             </button>
@@ -1206,7 +1206,7 @@ export default function CreateRequestPage() {
                               if (formError) setFormError(null);
                             }}
                             data-placeholder="Describe what you need — highlight text and click B, I, list, or quote to format."
-                            className="min-h-[104px] max-h-[180px] overflow-y-auto break-words [overflow-wrap:anywhere] text-[13.5px] leading-relaxed text-[#0D0D0D] outline-none focus:outline-none focus-visible:outline-none empty:before:text-[#9C968F] empty:before:content-[attr(data-placeholder)] dark:text-[#F8F7F3] [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
+                            className="min-h-[104px] max-h-[180px] overflow-y-auto break-words [overflow-wrap:anywhere] text-[13.5px] leading-relaxed text-[#0D0D0D] outline-none focus:outline-none focus-visible:outline-none empty:before:text-[#9C968F] empty:before:content-[attr(data-placeholder)] dark:text-[#FCFBF9] [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
                           />
                           <div className="flex items-center justify-between pt-2 text-[11px] text-[#8E8881]">
                             <span>Public on campus feed</span>
@@ -1228,7 +1228,7 @@ export default function CreateRequestPage() {
                               if (formError) setFormError(null);
                             }}
                             placeholder="e.g. Main Library, 2nd floor"
-                            className="h-10 w-full border-0 bg-transparent text-[13.5px] text-[#0D0D0D] placeholder:text-[#9C968F] outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 dark:text-[#F8F7F3]"
+                            className="h-10 w-full border-0 bg-transparent text-[13.5px] text-[#0D0D0D] placeholder:text-[#9C968F] outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 dark:text-[#FCFBF9]"
                           />
                           <div className="flex items-center justify-between pt-3 text-[11px] text-[#8E8881]">
                             <span>General area shown on feed</span>
@@ -1250,9 +1250,9 @@ export default function CreateRequestPage() {
                               if (formError) setFormError(null);
                             }}
                             placeholder="Exact table, outfit, or door — unlocked ONLY after someone claims your request."
-                            className="w-full resize-none border-0 bg-transparent text-[13.5px] leading-relaxed text-[#0D0D0D] placeholder:text-[#9C968F] outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 dark:text-[#F8F7F3]"
+                            className="w-full resize-none border-0 bg-transparent text-[13.5px] leading-relaxed text-[#0D0D0D] placeholder:text-[#9C968F] outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 dark:text-[#FCFBF9]"
                           />
-                          <div className="flex items-center justify-between pt-1 text-[11px] text-[#635E59] dark:text-[#D8F944]">
+                          <div className="flex items-center justify-between pt-1 text-[11px] text-[#635E59] dark:text-[#D8FF3E]">
                             <span className="inline-flex items-center gap-1 font-semibold">
                               <Lock className="h-3 w-3" />
                               Hidden until claimed
@@ -1281,7 +1281,7 @@ export default function CreateRequestPage() {
                       <Popover.Trigger asChild>
                         <button
                           type="button"
-                          className="mt-1.5 flex h-11 w-full cursor-pointer items-center justify-between rounded-xl border border-[#DDD8D0] bg-[#F8F7F3] px-3 text-[13.5px] font-semibold text-[#0D0D0D] transition-colors hover:bg-[#EFECE4] dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#F8F7F3] dark:hover:bg-[#2B2521]"
+                          className="mt-1.5 flex h-11 w-full cursor-pointer items-center justify-between rounded-xl border border-[#DDD8D0] bg-[#FCFBF9] px-3 text-[13.5px] font-semibold text-[#0D0D0D] transition-colors hover:bg-[#EFECE4] dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#FCFBF9] dark:hover:bg-[#2B2521]"
                         >
                           <span className="flex items-center gap-2.5">
                             <span
@@ -1302,7 +1302,7 @@ export default function CreateRequestPage() {
                           style={{
                             width: "var(--radix-popover-trigger-width)",
                           }}
-                          className="gt-popover-content z-[60] rounded-2xl border border-[#E6E2D9] bg-white p-1.5 shadow-[0_20px_50px_-16px_rgba(17,17,17,0.22)] dark:border-[#2A2420] dark:bg-[#171412]"
+                          className="gt-popover-content z-[60] rounded-2xl border border-[#E3DFD6] bg-white p-1.5 shadow-[0_20px_50px_-16px_rgba(17,17,17,0.22)] dark:border-[#2A2420] dark:bg-[#171412]"
                         >
                           {URGENCY_OPTIONS.map((opt) => {
                             const Icon = opt.icon;
@@ -1318,7 +1318,7 @@ export default function CreateRequestPage() {
                                 className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left transition-colors ${
                                   active
                                     ? "bg-[#F4F1EA] dark:bg-[#26211D]"
-                                    : "hover:bg-[#F8F7F3] dark:hover:bg-[#211D1A]"
+                                    : "hover:bg-[#FCFBF9] dark:hover:bg-[#211D1A]"
                                 }`}
                               >
                                 <span className="flex items-center gap-2.5">
@@ -1328,7 +1328,7 @@ export default function CreateRequestPage() {
                                     <Icon className="h-3.5 w-3.5" />
                                   </span>
                                   <span>
-                                    <span className="block text-[13px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                                    <span className="block text-[13px] font-bold text-[#0D0D0D] dark:text-[#FCFBF9]">
                                       {opt.label}
                                     </span>
                                     <span className="block text-[11.5px] text-[#635E59] dark:text-[#A8A29C]">
@@ -1361,14 +1361,14 @@ export default function CreateRequestPage() {
                       type="button"
                       disabled={submitting}
                       onClick={() => setComposerOpen(false)}
-                      className="h-10 cursor-pointer rounded-full bg-[#F1EFE9] px-5 text-[13px] font-semibold text-[#4A4642] transition-colors hover:bg-[#E6E2D9] disabled:opacity-60 dark:bg-[#26211D] dark:text-[#D1CAC2] dark:hover:bg-[#332C27]"
+                      className="h-10 cursor-pointer rounded-full bg-[#F1EFE9] px-5 text-[13px] font-semibold text-[#4A4642] transition-colors hover:bg-[#E3DFD6] disabled:opacity-60 dark:bg-[#26211D] dark:text-[#D1CAC2] dark:hover:bg-[#332C27]"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#D6360D] px-6 text-[13.5px] font-semibold text-white shadow-[0_10px_22px_-10px_rgba(214,54,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.98] disabled:opacity-70"
+                      className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#E5390D] px-6 text-[13.5px] font-semibold text-white shadow-[0_10px_22px_-10px_rgba(229,57,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#C9300A] active:scale-[0.98] disabled:opacity-70"
                     >
                       <span>
                         {submitting
@@ -1404,22 +1404,22 @@ export default function CreateRequestPage() {
                 exit={{ opacity: 0, y: 8, scale: 0.97 }}
                 transition={{ duration: 0.22, ease: EASE_OUT }}
                 onClick={(e) => e.stopPropagation()}
-                className="relative w-full max-w-[420px] rounded-[28px] border border-[#E6E2D9] bg-white p-8 text-center shadow-[0_28px_80px_-20px_rgba(17,17,17,0.3)] dark:border-[#2A2420] dark:bg-[#171412]"
+                className="relative w-full max-w-[420px] rounded-[28px] border border-[#E3DFD6] bg-white p-8 text-center shadow-[0_28px_80px_-20px_rgba(17,17,17,0.3)] dark:border-[#2A2420] dark:bg-[#171412]"
               >
                 <button
                   type="button"
                   onClick={() => setSuccessItem(null)}
                   aria-label="Close"
-                  className="absolute right-4 top-4 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#7D7873] transition-colors hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#F8F7F3]"
+                  className="absolute right-4 top-4 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#7D7873] transition-colors hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#FCFBF9]"
                 >
                   <X className="h-4 w-4" />
                 </button>
 
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#D8F944] text-[#111111] border-[2.5px] border-[#111111]">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#D8FF3E] text-[#111111] border-[2.5px] border-[#111111]">
                   <Check className="h-7 w-7" strokeWidth={3} />
                 </div>
 
-                <h2 className="mt-4 text-[22px] font-extrabold tracking-[-0.03em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                <h2 className="mt-4 text-[22px] font-extrabold tracking-[-0.03em] text-[#0D0D0D] dark:text-[#FCFBF9]">
                   Request live!
                 </h2>
                 <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#635E59] dark:text-[#A8A29C]">
@@ -1431,7 +1431,7 @@ export default function CreateRequestPage() {
                     <p className="text-[11px] font-medium text-[#A8A29C]">
                       Safety PIN
                     </p>
-                    <p className="font-mono text-[24px] font-bold leading-tight tracking-[0.24em] text-[#D8F944] tabular-nums">
+                    <p className="font-mono text-[24px] font-bold leading-tight tracking-[0.24em] text-[#D8FF3E] tabular-nums">
                       {successItem.pinCode}
                     </p>
                   </div>
@@ -1442,7 +1442,7 @@ export default function CreateRequestPage() {
                   >
                     {copiedId === "success-modal" ? (
                       <>
-                        <Check className="h-3.5 w-3.5 text-[#D8F944]" />
+                        <Check className="h-3.5 w-3.5 text-[#D8FF3E]" />
                         <span>Copied</span>
                       </>
                     ) : (
@@ -1458,14 +1458,14 @@ export default function CreateRequestPage() {
                   <button
                     type="button"
                     onClick={() => setSuccessItem(null)}
-                    className="h-11 cursor-pointer rounded-full border-[1.5px] border-[#111111] bg-white text-[13.5px] font-semibold text-[#111111] transition-colors hover:bg-[#F3F0E9] dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#F8F7F3]"
+                    className="h-11 cursor-pointer rounded-full border-[1.5px] border-[#111111] bg-white text-[13.5px] font-semibold text-[#111111] transition-colors hover:bg-[#F3F0E9] dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#FCFBF9]"
                   >
                     Manage here
                   </button>
                   <Link
                     href="/feed"
                     onClick={() => setSuccessItem(null)}
-                    className="flex h-11 items-center justify-center rounded-full bg-[#D6360D] text-[13.5px] font-semibold text-white transition-colors hover:bg-[#BD2E0A]"
+                    className="flex h-11 items-center justify-center rounded-full bg-[#E5390D] text-[13.5px] font-semibold text-white transition-colors hover:bg-[#C9300A]"
                   >
                     View feed
                   </Link>

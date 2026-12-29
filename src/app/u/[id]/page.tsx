@@ -119,7 +119,7 @@ function PeerProfileContent() {
           handoffsCompleted: res.profile.handoffs_completed,
           urgentHelpsCompleted: res.profile.urgent_helps_completed ?? 0,
           streakDays: 0,
-          avatarTone: "bg-[#111111] text-[#D8F944]",
+          avatarTone: "bg-[#111111] text-[#D8FF3E]",
         });
       } catch {
         if (active) {
@@ -163,7 +163,7 @@ function PeerProfileContent() {
                   router.push("/feed");
                 }
               }}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E6E2D9] bg-white px-3.5 py-1.5 text-[12.5px] font-semibold text-[#59534E] transition-colors hover:border-[#CFC9BE] hover:text-[#0D0D0D] dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#A8A29C] dark:hover:text-[#F8F7F3]"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E3DFD6] bg-white px-3.5 py-1.5 text-[12.5px] font-semibold text-[#4B4743] transition-colors hover:border-[#CFC9BE] hover:text-[#0D0D0D] dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#A8A29C] dark:hover:text-[#FCFBF9]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back</span>
@@ -173,8 +173,8 @@ function PeerProfileContent() {
           {loading ? (
             <ProfileSkeleton />
           ) : errorMessage || !peer ? (
-            <div className="rounded-[28px] border border-[#E6E2D9] bg-white p-8 text-center dark:border-[#2A2420] dark:bg-[#171412]">
-              <h1 className="text-[20px] font-extrabold tracking-[-0.025em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+            <div className="rounded-[28px] border border-[#E3DFD6] bg-white p-8 text-center dark:border-[#2A2420] dark:bg-[#171412]">
+              <h1 className="text-[20px] font-extrabold tracking-[-0.025em] text-[#0D0D0D] dark:text-[#FCFBF9]">
                 Profile unavailable
               </h1>
               <p className="mt-2 text-[14px] text-[#635E59] dark:text-[#A8A29C]">
@@ -182,23 +182,23 @@ function PeerProfileContent() {
               </p>
               <Link
                 href="/feed"
-                className="mt-5 inline-flex h-10 items-center justify-center rounded-full bg-[#D6360D] px-6 text-[13px] font-semibold text-white transition-colors hover:bg-[#BD2E0A]"
+                className="mt-5 inline-flex h-10 items-center justify-center rounded-full bg-[#E5390D] px-6 text-[13px] font-semibold text-white transition-colors hover:bg-[#C9300A]"
               >
                 Back to Campus Feed
               </Link>
             </div>
           ) : (
             <>
-              <header className="flex flex-col gap-6 rounded-[28px] border border-[#E6E2D9] bg-white p-6 sm:flex-row sm:items-start sm:p-8 dark:border-[#2A2420] dark:bg-[#171412]">
+              <header className="flex flex-col gap-6 rounded-[28px] border border-[#E3DFD6] bg-white p-6 sm:flex-row sm:items-start sm:p-8 dark:border-[#2A2420] dark:bg-[#171412]">
                 <div
-                  className={`flex h-[88px] w-[88px] shrink-0 items-center justify-center rounded-full text-[28px] font-extrabold tracking-[-0.03em] ring-4 ring-[#D8F944]/40 ${peer.avatarTone}`}
+                  className={`flex h-[88px] w-[88px] shrink-0 items-center justify-center rounded-full text-[28px] font-extrabold tracking-[-0.03em] ring-4 ring-[#D8FF3E]/40 ${peer.avatarTone}`}
                 >
                   {getInitials(peer.fullName)}
                 </div>
 
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.035em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                    <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.035em] text-[#0D0D0D] dark:text-[#FCFBF9]">
                       {peer.fullName}
                     </h1>
                     {!peer.isSandbox && (
@@ -219,8 +219,8 @@ function PeerProfileContent() {
                   {/* Clean unboxed impact stats (no card boxes) */}
                   <div className="mt-5 flex flex-wrap items-center gap-6 sm:gap-8 text-[14px] tabular-nums">
                     <div className="flex items-center gap-2">
-                      <HeartHandshake className="h-4 w-4 text-[#D6360D]" />
-                      <span className="font-extrabold text-[18px] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                      <HeartHandshake className="h-4 w-4 text-[#E5390D]" />
+                      <span className="font-extrabold text-[18px] text-[#0D0D0D] dark:text-[#FCFBF9]">
                         {peer.helpsCompleted}
                       </span>
                       <span className="text-[13px] font-medium text-[#635E59] dark:text-[#A8A29C]">
@@ -228,11 +228,11 @@ function PeerProfileContent() {
                       </span>
                     </div>
 
-                    <div className="h-4 w-px bg-[#E6E2D9] dark:bg-[#2A2420]" />
+                    <div className="h-4 w-px bg-[#E3DFD6] dark:bg-[#2A2420]" />
 
                     <div className="flex items-center gap-2">
                       <ShieldCheck className="h-4 w-4 text-[#16A34A]" />
-                      <span className="font-extrabold text-[18px] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                      <span className="font-extrabold text-[18px] text-[#0D0D0D] dark:text-[#FCFBF9]">
                         {peer.handoffsCompleted}
                       </span>
                       <span className="text-[13px] font-medium text-[#635E59] dark:text-[#A8A29C]">
@@ -240,11 +240,11 @@ function PeerProfileContent() {
                       </span>
                     </div>
 
-                    <div className="h-4 w-px bg-[#E6E2D9] dark:bg-[#2A2420]" />
+                    <div className="h-4 w-px bg-[#E3DFD6] dark:bg-[#2A2420]" />
 
                     <div className="flex items-center gap-2">
                       <Award className="h-4 w-4 text-[#D97706]" />
-                      <span className="font-extrabold text-[18px] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                      <span className="font-extrabold text-[18px] text-[#0D0D0D] dark:text-[#FCFBF9]">
                         {earnedBadgesCount}
                       </span>
                       <span className="text-[13px] font-medium text-[#635E59] dark:text-[#A8A29C]">
@@ -272,7 +272,7 @@ export default function PeerProfilePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen w-full bg-[#F8F7F3] px-5 py-8 sm:px-10 md:px-14 lg:px-16 dark:bg-[#0F0D0C]">
+        <div className="min-h-screen w-full bg-[#FCFBF9] px-5 py-8 sm:px-10 md:px-14 lg:px-16 dark:bg-[#0F0D0C]">
           <div className="mx-auto max-w-[820px] pt-14">
             <ProfileSkeleton />
           </div>

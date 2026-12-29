@@ -552,14 +552,14 @@ export function AboutPageView() {
                 className="h-[20px] w-auto object-contain"
               />
             </Link>
-            <p className="text-[13.5px] text-[#59534E]">
+            <p className="text-[13.5px] text-[#4B4743]">
               © 2026 GoodTurn. All rights reserved.
             </p>
           </div>
 
           <nav
             aria-label="About footer navigation"
-            className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[14px] font-medium text-[#59534E]"
+            className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[14px] font-medium text-[#4B4743]"
           >
             <Link
               href="/"

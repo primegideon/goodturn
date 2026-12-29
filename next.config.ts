@@ -31,7 +31,9 @@ const cspDirectives = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self' https:",
-  "frame-ancestors 'self'",
+  isProd
+    ? "frame-ancestors 'self'"
+    : "frame-ancestors 'self' https://*.run.app https://aistudio.google.com https://*.google.com",
 ].join("; ");
 
 const securityHeaders = [
@@ -61,6 +63,14 @@ const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   productionBrowserSourceMaps: false,
+  images: {
+    qualities: [75, 90],
+  },
+  allowedDevOrigins: [
+    "ais-dev-7plcemaz2uoormd27ay6g6-815549287384.europe-west2.run.app",
+    "ais-pre-7plcemaz2uoormd27ay6g6-815549287384.europe-west2.run.app",
+    "*.run.app",
+  ],
   cacheComponents: true,
   partialPrefetching: true,
   env: {

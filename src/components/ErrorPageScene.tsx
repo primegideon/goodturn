@@ -61,7 +61,7 @@ export function ErrorPageScene({
     : "inline-flex h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-[#FF5722] px-6 text-[14px] font-semibold text-white shadow-[0_12px_24px_-12px_rgba(255,87,34,0.5)] transition-[background-color,transform] duration-150 hover:bg-[#E64A19] active:scale-[0.98]";
 
   return (
-    <div className="flex min-h-dvh w-full flex-col justify-between bg-[#F8F7F3] text-[#111111] font-[family-name:var(--font-body)]">
+    <div className="flex min-h-dvh w-full flex-col justify-between bg-[#FCFBF9] text-[#111111] font-[family-name:var(--font-body)]">
       {/* Quiet top bar matching mockups with real GoodTurn wordmark */}
       <header className="w-full border-b border-[#ECE9E1] px-5 sm:px-10">
         <div className="mx-auto flex h-[60px] w-full max-w-[1160px] items-center justify-between gap-4">
@@ -86,7 +86,7 @@ export function ErrorPageScene({
       {/* Main centered scene */}
       <main className="flex flex-1 flex-col items-center justify-center px-5 pb-14 pt-6 text-center sm:px-8">
         <div className="flex w-full max-w-[820px] flex-col items-center justify-center">
-          {/* Authentic flat-lay artwork blended seamlessly into #F8F7F3 */}
+          {/* Authentic flat-lay artwork blended seamlessly into #FCFBF9 */}
           <div className="w-full max-w-[580px] sm:max-w-[660px]">
             <img
               src={meta.imageSrc}
