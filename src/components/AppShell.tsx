@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import * as Popover from "@radix-ui/react-popover";
@@ -49,19 +49,25 @@ import {
   StreakState,
 } from "@/lib/streak";
 import {
+  CHAT_SEEN_EVENT,
   clearLocalUserData,
   DEFAULT_NOTIFICATIONS,
   DEFAULT_PREVIEW_PROFILE,
   DEFAULT_PREVIEW_REQUESTS,
   formatRelativeTime,
   getInitials,
+  getSeenChatStorageKey,
   getSessionMarker,
   hasLiveBackend,
   isRequestExpired,
   isSessionInactive,
+  loadChatMessages,
   loadNotifications,
   loadPreviewProfile,
   loadPreviewRequests,
+  loadReadNotifIds,
+  loadSeenChatIds,
+  markNotifIdsRead,
   markSignedIn,
   markSignedOut,
   previewDelay,
@@ -296,6 +302,9 @@ export function AppShell({
   const [notifications, setNotifications] = useState<PreviewNotification[]>(
     DEFAULT_NOTIFICATIONS
   );
+  const [hasUnreadChat, setHasUnreadChat] = useState(false);
+  const liveUserIdRef = useRef<string | null>(null);
+  const incomingMsgIdsRef = useRef<string[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -356,6 +365,7 @@ export function AppShell({
             return;
           }
           markSignedIn();
+          liveUserIdRef.current = user.id;
           setStreak(recordStreakActivity(new Date(), user.id));
           setAuthState("allowed");
           const { created } = await ensureProfileExists(backend, user);
@@ -401,7 +411,7 @@ export function AppShell({
               isSandbox: resolvedSandbox,
               email: user.email ?? "",
               joinedLabel: resolvedSandbox
-                ? "Sandbox member"
+                ? "Demo Campus visitor"
                 : "Verified student",
               bio: "",
             });
@@ -480,19 +490,9 @@ export function AppShell({
                 })
             );
           }
-          const readKey = "goodturn_read_notifs_v1";
-          const loadReadIds = (): Set<string> => {
-            try {
-              const raw = window.localStorage.getItem(readKey);
-              const parsed = raw ? (JSON.parse(raw) as string[]) : [];
-              return new Set(Array.isArray(parsed) ? parsed : []);
-            } catch {
-              return new Set();
-            }
-          };
-
           const buildLiveNotifications = async () => {
-            const readIds = loadReadIds();
+            const readIds = loadReadNotifIds(user.id);
+            const seenChatIds = loadSeenChatIds(user.id);
             const liveItems: PreviewNotification[] = [];
 
             const { data: myReqs } = await backend
@@ -535,6 +535,7 @@ export function AppShell({
               .filter((r) => r.status === "claimed" || r.status === "completed")
               .map((r) => r.id);
 
+            const incomingIds: string[] = [];
             if (participantIds.length > 0) {
               const { data: msgRows } = await backend
                 .from("messages")
@@ -542,7 +543,7 @@ export function AppShell({
                 .in("request_id", participantIds)
                 .neq("sender_id", user.id)
                 .order("created_at", { ascending: false })
-                .limit(10);
+                .limit(25);
 
               for (const m of (msgRows as
                 | {
@@ -553,6 +554,7 @@ export function AppShell({
                     created_at: string;
                   }[]
                 | null) ?? []) {
+                incomingIds.push(m.id);
                 const nid = `msg-${m.id}`;
                 const title = reqTitleById.get(m.request_id) || "Campus handoff";
                 liveItems.push({
@@ -566,12 +568,16 @@ export function AppShell({
               }
             }
 
+            incomingMsgIdsRef.current = incomingIds;
+            const unreadChat = incomingIds.some((id) => !seenChatIds.has(id));
+
             liveItems.sort(
               (a, b) =>
                 new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
             );
             if (active) {
               setNotifications(liveItems.slice(0, 15));
+              setHasUnreadChat(unreadChat);
             }
           };
 
@@ -618,13 +624,24 @@ export function AppShell({
         recordUserActivity();
         setAuthState("allowed");
       }
+      const syncPreviewChatDot = () => {
+        const incoming = loadChatMessages()
+          .filter((m) => m.sender === "them")
+          .map((m) => m.id);
+        incomingMsgIdsRef.current = incoming;
+        const seen = loadSeenChatIds(null);
+        setHasUnreadChat(incoming.some((id) => !seen.has(id)));
+      };
+
       setProfile(loadPreviewProfile());
       setRequests(loadPreviewRequests());
       setNotifications(loadNotifications());
+      syncPreviewChatDot();
       unsubPreview = subscribePreviewRequests(() => {
         setProfile(loadPreviewProfile());
         setRequests(loadPreviewRequests());
         setNotifications(loadNotifications());
+        syncPreviewChatDot();
       });
     }
 
@@ -676,11 +693,20 @@ export function AppShell({
     const onFocus = () => {
       void recheckAuthOnly();
     };
+    const recomputeUnreadChat = () => {
+      if (!active) return;
+      const seen = loadSeenChatIds(liveUserIdRef.current);
+      setHasUnreadChat(incomingMsgIdsRef.current.some((id) => !seen.has(id)));
+    };
     const onStorage = (e: StorageEvent) => {
       if (e.key === "goodturn_session_state_v1" && e.newValue !== "signed_in") {
         const currentPath = `${window.location.pathname}${window.location.search}`;
         setAuthState("redirecting");
         window.location.replace(buildAuthRedirectUrl(currentPath));
+        return;
+      }
+      if (e.key === getSeenChatStorageKey(liveUserIdRef.current)) {
+        recomputeUnreadChat();
       }
     };
 
@@ -711,6 +737,7 @@ export function AppShell({
     window.addEventListener("popstate", onPopState);
     window.addEventListener("focus", onFocus);
     window.addEventListener("storage", onStorage);
+    window.addEventListener(CHAT_SEEN_EVENT, recomputeUnreadChat);
     return () => {
       active = false;
       unsubPreview?.();
@@ -722,6 +749,7 @@ export function AppShell({
       window.removeEventListener("popstate", onPopState);
       window.removeEventListener("focus", onFocus);
       window.removeEventListener("storage", onStorage);
+      window.removeEventListener(CHAT_SEEN_EVENT, recomputeUnreadChat);
     };
   }, [schoolNameProp, isSandbox]);
 
@@ -807,15 +835,7 @@ export function AppShell({
   }, [requests, searchQuery, nowMs]);
 
   function persistReadIds(ids: string[]) {
-    if (typeof window === "undefined") return;
-    try {
-      const raw = window.localStorage.getItem("goodturn_read_notifs_v1");
-      const existing = raw ? (JSON.parse(raw) as string[]) : [];
-      const merged = Array.from(new Set([...(Array.isArray(existing) ? existing : []), ...ids])).slice(-100);
-      window.localStorage.setItem("goodturn_read_notifs_v1", JSON.stringify(merged));
-    } catch {
-      // Ignore storage quota issues
-    }
+    markNotifIdsRead(ids, liveUserIdRef.current);
   }
 
   function markAllRead() {
@@ -943,9 +963,7 @@ export function AppShell({
         <nav className="flex flex-col gap-1.5">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const showChatDot =
-              item.href === "/chat" &&
-              notifications.some((n) => !n.read && n.id.startsWith("msg-"));
+            const showChatDot = item.href === "/chat" && hasUnreadChat;
             return (
               <Link
                 key={item.href}
@@ -1282,9 +1300,7 @@ export function AppShell({
       >
         {navItems.map((item) => {
           const Icon = item.icon;
-          const showChatDot =
-            item.href === "/chat" &&
-            notifications.some((n) => !n.read && n.id.startsWith("msg-"));
+          const showChatDot = item.href === "/chat" && hasUnreadChat;
           return (
             <Link
               key={item.href}

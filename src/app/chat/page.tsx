@@ -12,6 +12,7 @@ import {
   CheckCheck,
   ChevronDown,
   Copy,
+  Flag,
   Lock,
   Mic,
   Pause,
@@ -24,6 +25,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EmptyChatsArtwork } from "@/components/EmptyStateArtwork";
+import { ReportRequestModal } from "@/components/ReportRequestModal";
 import { ChatSkeleton } from "@/components/Skeletons";
 import { getBackendClient } from "@/lib/backend";
 import { getFriendlyErrorMessage } from "@/lib/errors";
@@ -36,6 +38,7 @@ import {
   hasLiveBackend,
   loadChatMessages,
   loadPreviewRequests,
+  markChatMessagesSeen,
   PreviewRequestItem,
   saveChatMessages,
   subscribePreviewRequests,
@@ -372,6 +375,10 @@ export default function ChatPage() {
   );
   const [viewingClosedDetail, setViewingClosedDetail] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [reportTarget, setReportTarget] = useState<{
+    id: number;
+    title: string;
+  } | null>(null);
   const [nowMs] = useState<number | undefined>(() =>
     typeof window !== "undefined" ? Date.now() : undefined
   );
@@ -552,6 +559,13 @@ export default function ChatPage() {
       ...prev.filter((m) => m.requestId !== requestId),
       ...mapped,
     ]);
+
+    const incomingIds = rows
+      .filter((row) => row.sender_id && row.sender_id !== userId)
+      .map((row) => row.id);
+    if (incomingIds.length > 0) {
+      markChatMessagesSeen(incomingIds, userId);
+    }
   }, []);
 
   // Load live backend threads if authenticated; otherwise keep local preview sync
@@ -698,6 +712,17 @@ export default function ChatPage() {
       window.removeEventListener("focus", onFocus);
     };
   }, [liveUserId, activeThread?.id, loadLiveMessages, loadLiveThreads]);
+
+  // Mark preview-mode incoming messages seen when viewing an active/closed thread
+  useEffect(() => {
+    if (liveUserId || !activeThread) return;
+    const incomingIds = messages
+      .filter((m) => m.requestId === activeThread.id && m.sender === "them")
+      .map((m) => m.id);
+    if (incomingIds.length > 0) {
+      markChatMessagesSeen(incomingIds, null);
+    }
+  }, [liveUserId, activeThread, messages]);
 
   // Reset unsent draft & stop recording whenever switching threads
   const [prevThreadKey, setPrevThreadKey] = useState<string | null>(null);
@@ -1597,7 +1622,7 @@ export default function ChatPage() {
                   <span>
                     {liveUserId
                       ? "Encrypted in transit · Participant-only"
-                      : "Stored locally during preview"}
+                      : "Stored on this device"}
                   </span>
                 </span>
                 <span className="hidden sm:inline" aria-hidden="true">·</span>
@@ -1612,6 +1637,24 @@ export default function ChatPage() {
                 >
                   View {partnerName.split(" ")[0]}&rsquo;s profile
                 </Link>
+                {!activeThread.isOwn && (
+                  <>
+                    <span className="hidden sm:inline" aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setReportTarget({
+                          id: activeThread.id,
+                          title: activeThread.title,
+                        })
+                      }
+                      className="inline-flex cursor-pointer items-center gap-1 font-semibold text-[#7D7873] transition-colors hover:text-[#DC2626] dark:text-[#A8A29C] dark:hover:text-[#F87171]"
+                    >
+                      <Flag className="h-3 w-3 shrink-0" />
+                      <span>Report</span>
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -2120,6 +2163,12 @@ export default function ChatPage() {
           </div>
         </>
       )}
+      <ReportRequestModal
+        open={reportTarget !== null}
+        requestId={reportTarget?.id ?? null}
+        requestTitle={reportTarget?.title}
+        onClose={() => setReportTarget(null)}
+      />
     </AppShell>
   );
 }

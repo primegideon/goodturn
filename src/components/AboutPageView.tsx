@@ -136,43 +136,43 @@ const FAQ_ITEMS: FaqItem[] = [
     id: "free",
     question: "Is GoodTurn free?",
     answer:
-      "Yes. Posting requests, helping classmates, and coordinating meetups on GoodTurn are completely free with no fees or paid tiers.",
+      "Yes. Posting requests, claiming favors, and coordinating handoffs on GoodTurn are completely free with no fees or paid plans.",
   },
   {
     id: "who-can-join",
     question: "Who can join GoodTurn?",
     answer:
-      "GoodTurn is built for verified college and university students—as well as early-entry learners aged 16 or older—with a campus or personal email. Recognized university emails (including international domains like .edu.gh and .ac.uk and student subdomains like stu.) join their school feed with a verified badge, while personal emails explore Demo Campus (Sandbox).",
+      "GoodTurn is built for university students aged 16 and older with a recognized school email address (including domains such as .edu, .edu.gh, .ac.uk, and student subdomains). Verified students join their school's private campus feed. Visitors and hackathon judges who sign in without a recognized university email are placed in Demo Campus, a separate preview feed.",
   },
   {
     id: "badges-profiles",
-    question: "How do verified badges and classmate profiles work?",
+    question: "How do verified badges and student profiles work?",
     answer:
-      "Verified badges appear beside the names of students whose email domain matches a recognized university on our server. You can view a classmate’s campus profile to see their total helps, handoffs, and earned badges (like First GoodTurn, Quick Responder, Streak Keeper, Verified Peer, and Campus Pillar) without exposing their email, private meetup notes, or request history.",
+      "Students whose email domain matches a recognized university receive a verified badge next to their name. Classmate profiles display only a student's name, school, verified status, completed helps and handoffs, and earned badges. Email addresses, private meetup notes, and full request histories stay private.",
   },
   {
     id: "safety-pin",
-    question: "How does the 4-digit safety PIN work?",
+    question: "How does the 4-digit Safety PIN work?",
     answer:
-      "Every posted favor generates a private 4-digit PIN for the requester. When you meet up in person and complete the favor, the requester shares that PIN with their helper to confirm a safe handoff and close the loop.",
+      "Each posted request generates a private 4-digit Safety PIN visible only to the requester. When both students meet in person and complete the favor, the requester shares the PIN so the helper can confirm the handoff and close the request.",
   },
   {
     id: "limits-expiry",
-    question: "How many requests can I post, and how long do they stay up?",
+    question: "What are the posting limits and expiration rules?",
     answer:
-      "You can post up to 5 requests per day to keep your campus feed clear and fair. Open requests that haven’t been claimed expire automatically after 7 days.",
+      "You can post up to 5 requests in a 24-hour window. Unclaimed open requests expire automatically after 7 days, and claimed requests automatically return to open status if unconfirmed after 4 hours.",
   },
   {
     id: "privacy-location",
-    question: "Who sees my meetup details and chat?",
+    question: "Who can see my meetup details, messages, and voice notes?",
     answer:
-      "Only a rough public landmark (like Main Library or North Hall) appears on the campus feed. Your exact meetup note and private handoff chat (text messages with replies and edits while active) unlock only for the single classmate who claims your request and lock read-only once the handoff PIN is verified. When running in local preview mode, chats and voice notes stay on your device.",
+      "Only a general campus area appears on the public feed. Your exact meetup note and private handoff chat unlock exclusively for the classmate who claims your request. Active chats support text messages, replies, short voice notes (up to 60 seconds), and a 15-minute window to edit or delete what you send. Once the Safety PIN is verified, the chat becomes read-only.",
   },
   {
-    id: "cancel-unclaim",
-    question: "What if plans change or I want to delete my account?",
+    id: "safety-reports",
+    question: "How do I report a request or manage my account?",
     answer:
-      "Requesters can edit or remove open requests before they are claimed, and helpers can release a claimed request right away so another classmate can step in. You can also permanently delete your account anytime from your Profile settings.",
+      "You can report any classmate's request from the request drawer in the feed or from the handoff chat thread. Requesters can edit or remove open requests before they are claimed, and helpers can release a claim if plans change. To delete your account permanently, open the account menu in the sidebar (or top bar on mobile) and choose Delete account. Sessions also sign out automatically after 2 hours of inactivity.",
   },
 ];
 
@@ -454,10 +454,10 @@ export function AboutPageView() {
               id="faq-heading"
               className="font-[family-name:var(--font-display)] text-[clamp(1.95rem,4.5vw,2.85rem)] leading-[1.12] tracking-[-0.02em] text-[#111111]"
             >
-              Got any questions?
+              Frequently asked questions
             </h2>
-            <p className="mt-2.5 text-[17px] text-[#3F3B38] sm:text-[19px]">
-              We’ve gotchya
+            <p className="mt-2.5 text-[16px] text-[#4B4743] sm:text-[18px]">
+              Clear answers about eligibility, privacy, and safe handoffs.
             </p>
           </motion.div>
 

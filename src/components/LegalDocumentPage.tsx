@@ -245,10 +245,10 @@ export function LegalDocumentPage({ docKey }: { docKey: LegalDocKey }) {
           <span>
             Questions? Email{" "}
             <a
-              href="mailto:support@goodturn.app"
+              href="mailto:support@goodturncampus.me"
               className="font-semibold text-[#E5390D] underline underline-offset-2 hover:text-[#C9300A]"
             >
-              support@goodturn.app
+              support@goodturncampus.me
             </a>
           </span>
           <Link

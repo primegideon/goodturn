@@ -89,12 +89,13 @@ export default function ProfilePage() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [loadingLive, setLoadingLive] = useState(false);
+  const [liveUserId, setLiveUserId] = useState<string | null>(null);
   const streakDays = useSyncExternalStore(
     (onStoreChange) => {
       window.addEventListener("storage", onStoreChange);
       return () => window.removeEventListener("storage", onStoreChange);
     },
-    () => readStreakState().currentStreak,
+    () => readStreakState(new Date(), liveUserId ?? undefined).currentStreak,
     () => 0
   );
   const [nowMs] = useState<number | undefined>(() =>
@@ -150,6 +151,7 @@ export default function ProfilePage() {
         const { data: sessionData } = await backend.auth.getSession();
         const user = sessionData?.session?.user;
         if (active && user && user.emailVerified !== false) {
+          setLiveUserId(user.id);
           setLoadingLive(true);
           try {
             const { data: profData } = await backend
@@ -867,7 +869,7 @@ export default function ProfilePage() {
                         {selectedRequest.isOwn &&
                           selectedRequest.status === "claimed" && (
                             <Link
-                              href={`/requests/${selectedRequest.id}`}
+                              href={`/feed?focus=${selectedRequest.id}`}
                               className="inline-flex h-10 flex-1 items-center justify-center rounded-full bg-[#E5390D] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#C9300A]"
                             >
                               View PIN & details

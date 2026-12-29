@@ -72,7 +72,82 @@ const NOTIFS_KEY = "goodturn_preview_notifs_v2";
 const SESSION_MARKER_KEY = "goodturn_session_state_v1";
 const LAST_ACTIVITY_KEY = "goodturn_last_activity_v1";
 const READ_NOTIFS_KEY = "goodturn_read_notifs_v1";
+const READ_NOTIFS_USER_PREFIX = "goodturn_read_notifs_v2_";
+const SEEN_CHAT_KEY = "goodturn_seen_chat_v1";
+const SEEN_CHAT_USER_PREFIX = "goodturn_seen_chat_v1_";
 const CHANGE_EVENT = "goodturn-preview-updated";
+export const CHAT_SEEN_EVENT = "goodturn-chat-seen";
+
+export function getReadNotifsStorageKey(userId?: string | null): string {
+  const cleaned = userId?.trim();
+  return cleaned ? `${READ_NOTIFS_USER_PREFIX}${cleaned}` : READ_NOTIFS_KEY;
+}
+
+export function getSeenChatStorageKey(userId?: string | null): string {
+  const cleaned = userId?.trim();
+  return cleaned ? `${SEEN_CHAT_USER_PREFIX}${cleaned}` : SEEN_CHAT_KEY;
+}
+
+export function loadReadNotifIds(userId?: string | null): Set<string> {
+  if (typeof window === "undefined") return new Set();
+  try {
+    const raw = window.localStorage.getItem(getReadNotifsStorageKey(userId));
+    const parsed = raw ? (JSON.parse(raw) as string[]) : [];
+    return new Set(Array.isArray(parsed) ? parsed : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export function markNotifIdsRead(ids: string[], userId?: string | null): void {
+  if (typeof window === "undefined" || ids.length === 0) return;
+  try {
+    const key = getReadNotifsStorageKey(userId);
+    const existing = loadReadNotifIds(userId);
+    for (const id of ids) {
+      if (id) existing.add(id);
+    }
+    const merged = Array.from(existing).slice(-150);
+    window.localStorage.setItem(key, JSON.stringify(merged));
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
+export function loadSeenChatIds(userId?: string | null): Set<string> {
+  if (typeof window === "undefined") return new Set();
+  try {
+    const raw = window.localStorage.getItem(getSeenChatStorageKey(userId));
+    const parsed = raw ? (JSON.parse(raw) as string[]) : [];
+    return new Set(Array.isArray(parsed) ? parsed : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export function markChatMessagesSeen(
+  messageIds: string[],
+  userId?: string | null
+): void {
+  if (typeof window === "undefined" || messageIds.length === 0) return;
+  try {
+    const key = getSeenChatStorageKey(userId);
+    const existing = loadSeenChatIds(userId);
+    let changed = false;
+    for (const id of messageIds) {
+      if (id && !existing.has(id)) {
+        existing.add(id);
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    const merged = Array.from(existing).slice(-250);
+    window.localStorage.setItem(key, JSON.stringify(merged));
+    window.dispatchEvent(new CustomEvent(CHAT_SEEN_EVENT));
+  } catch {
+    // Ignore storage quota issues
+  }
+}
 
 /** Automatically sign users out after 2 hours without activity. */
 export const INACTIVITY_TIMEOUT_MS = 2 * 60 * 60 * 1000;
@@ -518,11 +593,17 @@ export function deletePreviewAccount(): void {
       window.localStorage.removeItem("goodturn_streak_v1");
       for (let i = window.localStorage.length - 1; i >= 0; i--) {
         const k = window.localStorage.key(i);
-        if (k && k.startsWith("goodturn_streak_v2_")) {
+        if (
+          k &&
+          (k.startsWith("goodturn_streak_v2_") ||
+            k.startsWith(READ_NOTIFS_USER_PREFIX) ||
+            k.startsWith(SEEN_CHAT_USER_PREFIX))
+        ) {
           window.localStorage.removeItem(k);
         }
       }
       window.localStorage.removeItem(READ_NOTIFS_KEY);
+      window.localStorage.removeItem(SEEN_CHAT_KEY);
     } catch {
       // Ignore storage removal errors
     }
