@@ -31,7 +31,9 @@ const cspDirectives = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self' https:",
-  "frame-ancestors 'self' https://*.run.app https://aistudio.google.com https://*.google.com",
+  isProd
+    ? "frame-ancestors 'self'"
+    : "frame-ancestors 'self' https://*.run.app https://aistudio.google.com https://*.google.com",
 ].join("; ");
 
 const securityHeaders = [

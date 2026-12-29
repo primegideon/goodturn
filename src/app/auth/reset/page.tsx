@@ -246,7 +246,7 @@ function PasswordResetForm() {
                       aria-disabled={submitting}
                       className="mt-1 flex h-[46px] w-full cursor-pointer items-center justify-center rounded-full bg-[#E5390D] px-6 text-[14.5px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(229,57,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#C9300A] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
                     >
-                      <span>{submitting ? "Saved" : "Set new password"}</span>
+                      <span>{submitting ? "Updating password" : "Set new password"}</span>
                     </button>
                   </form>
                 </motion.div>
@@ -300,7 +300,7 @@ function PasswordResetForm() {
                     >
                       <span>
                         {submitting
-                          ? "Sent"
+                          ? "Sending link"
                           : resendCooldown > 0
                             ? `Resend link in ${resendCooldown}s`
                             : "Resend link"}
@@ -370,7 +370,7 @@ function PasswordResetForm() {
                       aria-disabled={submitting}
                       className="mt-1 flex h-[46px] w-full cursor-pointer items-center justify-center rounded-full bg-[#E5390D] px-6 text-[14.5px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(229,57,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#C9300A] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
                     >
-                      <span>{submitting ? "Sent" : "Send my link"}</span>
+                      <span>{submitting ? "Sending link" : "Send my link"}</span>
                     </button>
                   </form>
 
