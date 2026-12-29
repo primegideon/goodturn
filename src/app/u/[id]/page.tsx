@@ -3,13 +3,15 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Award, HeartHandshake, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Award, Ban, HeartHandshake, ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { CampusBadgeGrid } from "@/components/CampusBadgeGrid";
 import { VerifiedCheckmark } from "@/components/VerifiedBadge";
 import { ProfileSkeleton } from "@/components/Skeletons";
 import { evaluateCampusBadges } from "@/lib/badges";
 import { getBackendClient } from "@/lib/backend";
+import { getFriendlyErrorMessage } from "@/lib/errors";
 import {
   PublicPeerProfile,
   resolvePreviewPeerProfile,
@@ -44,6 +46,8 @@ function PeerProfileContent() {
   const [loading, setLoading] = useState(true);
   const [peer, setPeer] = useState<PublicPeerProfile | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isBlocked, setIsBlocked] = useState(false);
+  const [blockBusy, setBlockBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -85,11 +89,19 @@ function PeerProfileContent() {
           return;
         }
 
-        const { data: rpcData, error } = await backend.rpc(
-          "get_public_profile",
-          { p_user_id: decodeURIComponent(peerIdParam) }
-        );
+        const [{ data: rpcData, error }, { data: blockRow }] = await Promise.all([
+          backend.rpc("get_public_profile", {
+            p_user_id: decodeURIComponent(peerIdParam),
+          }),
+          backend
+            .from("user_blocks")
+            .select("blocked_id")
+            .eq("blocker_id", user.id)
+            .eq("blocked_id", decodeURIComponent(peerIdParam))
+            .maybeSingle(),
+        ]);
         if (!active) return;
+        setIsBlocked(Boolean(blockRow));
 
         const res = rpcData as LivePublicProfileRpcResult | null;
         if (error || !res?.ok || !res.profile) {
@@ -197,13 +209,92 @@ function PeerProfileContent() {
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.035em] text-[#0D0D0D] dark:text-[#FCFBF9]">
-                      {peer.fullName}
-                    </h1>
-                    {!peer.isSandbox && (
-                      <VerifiedCheckmark size={22} className="text-[#0284C7]" />
-                    )}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.035em] text-[#0D0D0D] dark:text-[#FCFBF9]">
+                        {peer.fullName}
+                      </h1>
+                      {!peer.isSandbox && (
+                        <VerifiedCheckmark size={22} className="text-[#0284C7]" />
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={blockBusy}
+                      onClick={async () => {
+                        if (blockBusy) return;
+                        if (
+                          !isBlocked &&
+                          !window.confirm(
+                            `Block ${peer.fullName.split(" ")[0]}? You will no longer see each other's open requests or be able to claim them.`
+                          )
+                        ) {
+                          return;
+                        }
+                        setBlockBusy(true);
+                        try {
+                          if (!hasLiveBackend()) {
+                            setIsBlocked((prev) => !prev);
+                            toast.success(
+                              isBlocked
+                                ? `Unblocked ${peer.fullName.split(" ")[0]}.`
+                                : `Blocked ${peer.fullName.split(" ")[0]}.`
+                            );
+                            return;
+                          }
+                          const backend = getBackendClient();
+                          if (isBlocked) {
+                            const { error } = await backend
+                              .from("user_blocks")
+                              .delete()
+                              .eq("blocked_id", peer.id);
+                            if (error) {
+                              toast.error(
+                                getFriendlyErrorMessage(error, "Could not unblock this user.")
+                              );
+                              return;
+                            }
+                            setIsBlocked(false);
+                            toast.success(`Unblocked ${peer.fullName.split(" ")[0]}.`);
+                          } else {
+                            const { error } = await backend
+                              .from("user_blocks")
+                              .insert({ blocked_id: peer.id });
+                            if (error) {
+                              toast.error(
+                                getFriendlyErrorMessage(error, "Could not block this user.")
+                              );
+                              return;
+                            }
+                            setIsBlocked(true);
+                            toast.success(`Blocked ${peer.fullName.split(" ")[0]}.`);
+                          }
+                        } catch (err) {
+                          toast.error(
+                            getFriendlyErrorMessage(err, "Could not update block status.")
+                          );
+                        } finally {
+                          setBlockBusy(false);
+                        }
+                      }}
+                      className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[12.5px] font-semibold transition-colors disabled:opacity-50 ${
+                        isBlocked
+                          ? "border-[#E3DFD6] bg-[#FCFBF9] text-[#0D0D0D] hover:bg-[#EFECE4] dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#FCFBF9] dark:hover:bg-[#2B2521]"
+                          : "border-[#FECACA] bg-[#FEF2F2] text-[#DC2626] hover:bg-[#FEE2E2] dark:border-[#5C2424] dark:bg-[#2B1515] dark:text-[#F87171] dark:hover:bg-[#3A1C1C]"
+                      }`}
+                    >
+                      <Ban className="h-3.5 w-3.5" />
+                      <span>
+                        {blockBusy
+                          ? isBlocked
+                            ? "Unblocking"
+                            : "Blocking"
+                          : isBlocked
+                            ? "Unblock"
+                            : "Block"}
+                      </span>
+                    </button>
                   </div>
 
                   <p className="mt-1 text-[14px] font-medium text-[#635E59] dark:text-[#A8A29C]">

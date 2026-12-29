@@ -90,6 +90,10 @@ export default function ProfilePage() {
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [loadingLive, setLoadingLive] = useState(false);
   const [liveUserId, setLiveUserId] = useState<string | null>(null);
+  const [blockedUsers, setBlockedUsers] = useState<
+    { user_id: string; full_name: string; created_at: string }[]
+  >([]);
+  const [unblockingId, setUnblockingId] = useState<string | null>(null);
   const streakDays = useSyncExternalStore(
     (onStoreChange) => {
       window.addEventListener("storage", onStoreChange);
@@ -207,6 +211,17 @@ export default function ProfilePage() {
             )
             .or(`requester_id.eq.${user.id},helper_id.eq.${user.id}`)
             .order("created_at", { ascending: false });
+
+          const { data: blockedData } = await backend.rpc("get_my_blocked_users");
+          if (active && Array.isArray(blockedData)) {
+            setBlockedUsers(
+              blockedData as {
+                user_id: string;
+                full_name: string;
+                created_at: string;
+              }[]
+            );
+          }
 
           if (active && reqData) {
             setRequests(
@@ -640,6 +655,75 @@ export default function ProfilePage() {
             heading="Your badges"
             subtitle="Earned from verified campus favors and completed Safety PIN handoffs."
           />
+
+          {blockedUsers.length > 0 && (
+            <section
+              aria-labelledby="blocked-users-heading"
+              className="mt-6 rounded-[24px] border border-[#E3DFD6] bg-white p-5 dark:border-[#2A2420] dark:bg-[#171412]"
+            >
+              <h2
+                id="blocked-users-heading"
+                className="text-[14.5px] font-bold tracking-[-0.01em] text-[#0D0D0D] dark:text-[#FCFBF9]"
+              >
+                Blocked users ({blockedUsers.length})
+              </h2>
+              <p className="mt-0.5 text-[12.5px] text-[#635E59] dark:text-[#A8A29C]">
+                You and these accounts cannot see or claim each other&rsquo;s open requests.
+              </p>
+              <ul className="mt-3 divide-y divide-[#EFECE4] dark:divide-[#24201C]">
+                {blockedUsers.map((entry) => (
+                  <li
+                    key={entry.user_id}
+                    className="flex items-center justify-between gap-3 py-2.5"
+                  >
+                    <span className="truncate text-[13.5px] font-semibold text-[#0D0D0D] dark:text-[#FCFBF9]">
+                      {entry.full_name}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={unblockingId === entry.user_id}
+                      onClick={async () => {
+                        if (unblockingId) return;
+                        setUnblockingId(entry.user_id);
+                        try {
+                          const backend = getBackendClient();
+                          const { error } = await backend
+                            .from("user_blocks")
+                            .delete()
+                            .eq("blocked_id", entry.user_id);
+                          if (error) {
+                            toast.error(
+                              getFriendlyErrorMessage(
+                                error,
+                                "Could not unblock this user."
+                              )
+                            );
+                            return;
+                          }
+                          setBlockedUsers((prev) =>
+                            prev.filter((u) => u.user_id !== entry.user_id)
+                          );
+                          toast.success(`Unblocked ${entry.full_name}.`);
+                        } catch (err) {
+                          toast.error(
+                            getFriendlyErrorMessage(
+                              err,
+                              "Could not unblock this user."
+                            )
+                          );
+                        } finally {
+                          setUnblockingId(null);
+                        }
+                      }}
+                      className="inline-flex h-8 shrink-0 cursor-pointer items-center rounded-full border border-[#E3DFD6] bg-[#FCFBF9] px-3.5 text-[12px] font-semibold text-[#0D0D0D] transition-colors hover:bg-[#EFECE4] disabled:opacity-50 dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#FCFBF9] dark:hover:bg-[#2B2521]"
+                    >
+                      {unblockingId === entry.user_id ? "Unblocking" : "Unblock"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {/* Underline Tabs */}
           <div className="mt-8 flex items-center justify-between border-b border-[#E3DFD6] dark:border-[#2A2420]">
