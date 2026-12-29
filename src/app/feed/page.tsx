@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  Flag,
   Flame,
   Leaf,
   Lock,
@@ -20,6 +21,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EmptyFeedArtwork } from "@/components/EmptyStateArtwork";
+import { ReportRequestModal } from "@/components/ReportRequestModal";
 import { FeedSkeleton } from "@/components/Skeletons";
 import { getBackendClient } from "@/lib/backend";
 import { ensureProfileExists } from "@/lib/ensure-profile";
@@ -125,6 +127,10 @@ export default function FeedPage() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [handoffsModalOpen, setHandoffsModalOpen] = useState(false);
+  const [reportTarget, setReportTarget] = useState<{
+    id: number;
+    title: string;
+  } | null>(null);
   const [nowMs, setNowMs] = useState<number | undefined>(() =>
     typeof window !== "undefined" ? Date.now() : undefined
   );
@@ -1389,6 +1395,22 @@ export default function FeedPage() {
                         )}
                       </div>
                     )}
+
+                    <div className="mt-4 flex justify-center border-t border-[#EFECE4] pt-3 dark:border-[#2A2420]">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setReportTarget({
+                            id: activeRequest.id,
+                            title: activeRequest.title,
+                          })
+                        }
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium text-[#7D7873] transition-colors hover:bg-[#FEE2E2]/60 hover:text-[#DC2626] dark:text-[#9A938C] dark:hover:bg-[#3A1C1C]/70 dark:hover:text-[#F87171]"
+                      >
+                        <Flag className="h-3.5 w-3.5" />
+                        <span>Report request</span>
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   /* Helper OTP Verification Panel */
@@ -1552,6 +1574,22 @@ export default function FeedPage() {
                           Verified
                         </span>
                       </div>
+
+                      <div className="flex justify-center border-t border-[#EFECE4] pt-3 dark:border-[#2A2420]">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setReportTarget({
+                              id: activeRequest.id,
+                              title: activeRequest.title,
+                            })
+                          }
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium text-[#7D7873] transition-colors hover:bg-[#FEE2E2]/60 hover:text-[#DC2626] dark:text-[#9A938C] dark:hover:bg-[#3A1C1C]/70 dark:hover:text-[#F87171]"
+                        >
+                          <Flag className="h-3.5 w-3.5" />
+                          <span>Report request</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -1685,6 +1723,12 @@ export default function FeedPage() {
           </motion.div>
         )}
       </AnimatePresence>
+      <ReportRequestModal
+        open={reportTarget !== null}
+        requestId={reportTarget?.id ?? null}
+        requestTitle={reportTarget?.title}
+        onClose={() => setReportTarget(null)}
+      />
     </AppShell>
   );
 }

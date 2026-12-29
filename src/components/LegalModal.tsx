@@ -123,10 +123,10 @@ export function LegalModal({ docKey, onClose }: LegalModalProps) {
                 <div className="mt-12 border-t border-[#E6D5BD] pt-6 text-[13.5px] text-[#4B4743]">
                   Questions? Contact{" "}
                   <a
-                    href="mailto:support@goodturn.app"
+                    href="mailto:support@goodturncampus.me"
                     className="font-semibold text-[#E5390D] underline underline-offset-2 hover:text-[#C9300A]"
                   >
-                    support@goodturn.app
+                    support@goodturncampus.me
                   </a>
                   .
                 </div>

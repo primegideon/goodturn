@@ -12,6 +12,7 @@ import {
   CheckCheck,
   ChevronDown,
   Copy,
+  Flag,
   Lock,
   Mic,
   Pause,
@@ -24,6 +25,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EmptyChatsArtwork } from "@/components/EmptyStateArtwork";
+import { ReportRequestModal } from "@/components/ReportRequestModal";
 import { ChatSkeleton } from "@/components/Skeletons";
 import { getBackendClient } from "@/lib/backend";
 import { getFriendlyErrorMessage } from "@/lib/errors";
@@ -36,6 +38,7 @@ import {
   hasLiveBackend,
   loadChatMessages,
   loadPreviewRequests,
+  markThreadChatSeen,
   PreviewRequestItem,
   saveChatMessages,
   subscribePreviewRequests,
@@ -372,6 +375,10 @@ export default function ChatPage() {
   );
   const [viewingClosedDetail, setViewingClosedDetail] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [reportTarget, setReportTarget] = useState<{
+    id: number;
+    title: string;
+  } | null>(null);
   const [nowMs] = useState<number | undefined>(() =>
     typeof window !== "undefined" ? Date.now() : undefined
   );
@@ -698,6 +705,24 @@ export default function ChatPage() {
       window.removeEventListener("focus", onFocus);
     };
   }, [liveUserId, activeThread?.id, loadLiveMessages, loadLiveThreads]);
+
+  // Mark incoming messages seen only for the thread currently displayed on screen
+  useEffect(() => {
+    if (!activeThread || (tab !== "active" && !viewingClosedDetail)) return;
+    let latestCreatedAt: string | null = null;
+    let latestMs = 0;
+    for (const m of threadMessages) {
+      if (m.sender !== "them") continue;
+      const ms = Date.parse(m.sentAt);
+      if (Number.isFinite(ms) && ms > latestMs) {
+        latestMs = ms;
+        latestCreatedAt = m.sentAt;
+      }
+    }
+    if (latestCreatedAt) {
+      markThreadChatSeen(activeThread.id, latestCreatedAt, liveUserId);
+    }
+  }, [activeThread, tab, viewingClosedDetail, threadMessages, liveUserId]);
 
   // Reset unsent draft & stop recording whenever switching threads
   const [prevThreadKey, setPrevThreadKey] = useState<string | null>(null);
@@ -1597,7 +1622,7 @@ export default function ChatPage() {
                   <span>
                     {liveUserId
                       ? "Encrypted in transit · Participant-only"
-                      : "Stored locally during preview"}
+                      : "Stored on this device"}
                   </span>
                 </span>
                 <span className="hidden sm:inline" aria-hidden="true">·</span>
@@ -1612,6 +1637,24 @@ export default function ChatPage() {
                 >
                   View {partnerName.split(" ")[0]}&rsquo;s profile
                 </Link>
+                {!activeThread.isOwn && (
+                  <>
+                    <span className="hidden sm:inline" aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setReportTarget({
+                          id: activeThread.id,
+                          title: activeThread.title,
+                        })
+                      }
+                      className="inline-flex cursor-pointer items-center gap-1 font-semibold text-[#7D7873] transition-colors hover:text-[#DC2626] dark:text-[#A8A29C] dark:hover:text-[#F87171]"
+                    >
+                      <Flag className="h-3 w-3 shrink-0" />
+                      <span>Report</span>
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -2120,6 +2163,12 @@ export default function ChatPage() {
           </div>
         </>
       )}
+      <ReportRequestModal
+        open={reportTarget !== null}
+        requestId={reportTarget?.id ?? null}
+        requestTitle={reportTarget?.title}
+        onClose={() => setReportTarget(null)}
+      />
     </AppShell>
   );
 }
