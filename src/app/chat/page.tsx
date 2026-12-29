@@ -223,14 +223,14 @@ function WaveformBars({
         const colorClass =
           variant === "mine"
             ? active
-              ? "bg-[#D8F944] dark:bg-[#111111]"
+              ? "bg-[#D8FF3E] dark:bg-[#111111]"
               : "bg-white/32 dark:bg-[#111111]/25"
             : variant === "preview"
               ? active
-                ? "bg-[#D6360D]"
+                ? "bg-[#E5390D]"
                 : "bg-[#D6D1C6] dark:bg-[#3A332E]"
               : active
-                ? "bg-[#D6360D]"
+                ? "bg-[#E5390D]"
                 : "bg-[#DDD8CE] dark:bg-[#3A332E]";
         return (
           <span
@@ -335,8 +335,8 @@ function VoiceNoteBubble({
         aria-label={playing ? "Pause voice note" : "Play voice note"}
         className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-transform active:scale-95 ${
           isMine
-            ? "bg-[#D8F944] text-[#111111] dark:bg-[#111111] dark:text-[#D8F944]"
-            : "bg-[#D6360D] text-white"
+            ? "bg-[#D8FF3E] text-[#111111] dark:bg-[#111111] dark:text-[#D8FF3E]"
+            : "bg-[#E5390D] text-white"
         }`}
       >
         {playing ? (
@@ -1451,7 +1451,7 @@ export default function ChatPage() {
           {/* Segmented Active | Closed toggle */}
           <div className="flex flex-col items-center gap-3 pb-4">
             <div className="flex w-full items-center justify-center">
-              <div className="inline-flex items-center rounded-full border border-[#E6E2D9] bg-white p-1 dark:border-[#2A2420] dark:bg-[#171412]">
+              <div className="inline-flex items-center rounded-full border border-[#E3DFD6] bg-white p-1 dark:border-[#2A2420] dark:bg-[#171412]">
                 {(["active", "closed"] as const).map((key) => {
                   const active = tab === key;
                   return (
@@ -1467,14 +1467,14 @@ export default function ChatPage() {
                       className={`relative rounded-full px-5 py-1.5 text-[12.5px] font-bold capitalize transition-colors cursor-pointer ${
                         active
                           ? "text-[#111111]"
-                          : "text-[#635E59] hover:text-[#0D0D0D] dark:text-[#A8A29C] dark:hover:text-[#F8F7F3]"
+                          : "text-[#635E59] hover:text-[#0D0D0D] dark:text-[#A8A29C] dark:hover:text-[#FCFBF9]"
                       }`}
                     >
                       {active && (
                         <motion.span
                           layoutId="chat-tab-pill"
                           transition={{ duration: 0.2, ease: EASE_OUT }}
-                          className="absolute inset-0 rounded-full bg-[#D8F944]"
+                          className="absolute inset-0 rounded-full bg-[#D8FF3E]"
                         />
                       )}
                       <span className="relative z-10">{key}</span>
@@ -1490,12 +1490,12 @@ export default function ChatPage() {
                 <Popover.Trigger asChild>
                   <button
                     type="button"
-                    className="inline-flex max-w-full items-center gap-2.5 rounded-full border border-[#E6E2D9] bg-white px-3.5 py-1.5 transition-colors hover:bg-[#F5F2EB] dark:border-[#2A2420] dark:bg-[#171412] dark:hover:bg-[#211D1A] cursor-pointer"
+                    className="inline-flex max-w-full items-center gap-2.5 rounded-full border border-[#E3DFD6] bg-white px-3.5 py-1.5 transition-colors hover:bg-[#F5F2EB] dark:border-[#2A2420] dark:bg-[#171412] dark:hover:bg-[#211D1A] cursor-pointer"
                   >
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#111111] text-[10px] font-bold text-[#D8F944] dark:bg-[#D8F944] dark:text-[#111111]">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#111111] text-[10px] font-bold text-[#D8FF3E] dark:bg-[#D8FF3E] dark:text-[#111111]">
                       {getInitials(partnerName)}
                     </span>
-                    <span className="truncate text-[13px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                    <span className="truncate text-[13px] font-bold text-[#0D0D0D] dark:text-[#FCFBF9]">
                       {partnerName}
                     </span>
                     <span className="text-[#CBC4B9] dark:text-[#4A423C]">·</span>
@@ -1510,7 +1510,7 @@ export default function ChatPage() {
                   <Popover.Content
                     align="center"
                     sideOffset={8}
-                    className="gt-popover-content z-50 w-[340px] rounded-[22px] border border-[#E6E2D9] bg-white p-1.5 shadow-[0_20px_50px_-14px_rgba(17,17,17,0.22)] dark:border-[#2A2420] dark:bg-[#171412]"
+                    className="gt-popover-content z-50 w-[340px] rounded-[22px] border border-[#E3DFD6] bg-white p-1.5 shadow-[0_20px_50px_-14px_rgba(17,17,17,0.22)] dark:border-[#2A2420] dark:bg-[#171412]"
                   >
                     {filteredThreads.map((t) => {
                       const pName = t.isOwn
@@ -1535,14 +1535,14 @@ export default function ChatPage() {
                           <span
                             className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
                               active
-                                ? "bg-[#111111] text-[#D8F944] dark:bg-[#D8F944] dark:text-[#111111]"
-                                : "bg-[#EFECE4] text-[#0D0D0D] dark:bg-[#24201C] dark:text-[#F8F7F3]"
+                                ? "bg-[#111111] text-[#D8FF3E] dark:bg-[#D8FF3E] dark:text-[#111111]"
+                                : "bg-[#EFECE4] text-[#0D0D0D] dark:bg-[#24201C] dark:text-[#FCFBF9]"
                             }`}
                           >
                             {getInitials(pName)}
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-[13px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                            <p className="truncate text-[13px] font-bold text-[#0D0D0D] dark:text-[#FCFBF9]">
                               {pName}
                             </p>
                             <p className="truncate text-[12px] text-[#635E59] dark:text-[#A8A29C]">
@@ -1566,7 +1566,7 @@ export default function ChatPage() {
                     setViewingClosedDetail(false);
                     setSelectedRequestId(null);
                   }}
-                  className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#E6E2D9] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0D0D0D] transition-colors hover:bg-[#F5F2EB] dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#F8F7F3] dark:hover:bg-[#211D1A] cursor-pointer"
+                  className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#E3DFD6] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0D0D0D] transition-colors hover:bg-[#F5F2EB] dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#FCFBF9] dark:hover:bg-[#211D1A] cursor-pointer"
                 >
                   <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
                   <span>Back to closed</span>
@@ -1579,7 +1579,7 @@ export default function ChatPage() {
                         ? activeThread.helperId
                         : activeThread.requesterId
                     )}
-                    className="shrink-0 font-semibold text-[#0D0D0D] underline-offset-2 hover:underline dark:text-[#F8F7F3]"
+                    className="shrink-0 font-semibold text-[#0D0D0D] underline-offset-2 hover:underline dark:text-[#FCFBF9]"
                   >
                     {partnerName}
                   </Link>
@@ -1593,7 +1593,7 @@ export default function ChatPage() {
             {activeThread && (tab === "active" || viewingClosedDetail) && (
               <div className="flex w-full flex-col items-center gap-1.5 rounded-2xl border border-[#EAE6DD] bg-[#FAF9F5] px-3.5 py-2 text-center text-[11.5px] leading-snug text-[#635E59] dark:border-[#241F1C] dark:bg-[#171412] dark:text-[#A8A29C] sm:w-auto sm:flex-row sm:rounded-full sm:py-1.5">
                 <span className="inline-flex items-center gap-1.5">
-                  <Lock className="h-3 w-3 shrink-0 text-[#59534E] dark:text-[#A8A29C]" />
+                  <Lock className="h-3 w-3 shrink-0 text-[#4B4743] dark:text-[#A8A29C]" />
                   <span>
                     {liveUserId
                       ? "Encrypted in transit · Participant-only"
@@ -1608,7 +1608,7 @@ export default function ChatPage() {
                       ? activeThread.helperId
                       : activeThread.requesterId
                   )}
-                  className="font-semibold text-[#0D0D0D] underline underline-offset-2 hover:text-[#D6360D] dark:text-[#F8F7F3] dark:hover:text-[#D8F944]"
+                  className="font-semibold text-[#0D0D0D] underline underline-offset-2 hover:text-[#E5390D] dark:text-[#FCFBF9] dark:hover:text-[#D8FF3E]"
                 >
                   View {partnerName.split(" ")[0]}&rsquo;s profile
                 </Link>
@@ -1623,7 +1623,7 @@ export default function ChatPage() {
             filteredThreads.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
                 <EmptyChatsArtwork variant="closed" />
-                <h2 className="mt-5 text-[21px] font-extrabold tracking-[-0.03em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                <h2 className="mt-5 text-[21px] font-extrabold tracking-[-0.03em] text-[#0D0D0D] dark:text-[#FCFBF9]">
                   No closed chats yet
                 </h2>
                 <p className="mt-1.5 max-w-[310px] text-[13.5px] leading-relaxed text-[#635E59] dark:text-[#A8A29C]">
@@ -1632,7 +1632,7 @@ export default function ChatPage() {
               </div>
             ) : (
               <div className="flex-1 overflow-y-auto pt-2">
-                <div className="overflow-hidden rounded-[26px] border border-[#E6E2D9] bg-white divide-y divide-[#EFECE4] dark:border-[#2A2420] dark:bg-[#171412] dark:divide-[#24201C]">
+                <div className="overflow-hidden rounded-[26px] border border-[#E3DFD6] bg-white divide-y divide-[#EFECE4] dark:border-[#2A2420] dark:bg-[#171412] dark:divide-[#24201C]">
                   {filteredThreads.map((t) => {
                     const pName = t.isOwn
                       ? t.claimedBy || "Classmate"
@@ -1654,12 +1654,12 @@ export default function ChatPage() {
                         className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-[#FAF8F4] dark:hover:bg-[#1E1A17] cursor-pointer"
                       >
                         <div className="flex min-w-0 items-center gap-3.5">
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EFECE4] text-[12px] font-bold text-[#0D0D0D] dark:bg-[#24201C] dark:text-[#F8F7F3]">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EFECE4] text-[12px] font-bold text-[#0D0D0D] dark:bg-[#24201C] dark:text-[#FCFBF9]">
                             {getInitials(pName)}
                           </span>
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <p className="truncate text-[14.5px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                              <p className="truncate text-[14.5px] font-bold text-[#0D0D0D] dark:text-[#FCFBF9]">
                                 {pName}
                               </p>
                               <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[#7A736B] dark:text-[#A8A29C]">
@@ -1695,7 +1695,7 @@ export default function ChatPage() {
           ) : !activeThread ? (
             <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
               <EmptyChatsArtwork variant="active" />
-              <h2 className="mt-5 text-[21px] font-extrabold tracking-[-0.03em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+              <h2 className="mt-5 text-[21px] font-extrabold tracking-[-0.03em] text-[#0D0D0D] dark:text-[#FCFBF9]">
                 No active handoff chats
               </h2>
               <p className="mt-1.5 max-w-[310px] text-[13.5px] leading-relaxed text-[#635E59] dark:text-[#A8A29C]">
@@ -1708,7 +1708,7 @@ export default function ChatPage() {
                 {threadMessages.length === 0 ? (
                   <div className="flex h-full flex-col items-center justify-center px-6 text-center">
                     <EmptyChatsArtwork variant="thread" />
-                    <p className="mt-4 text-[16px] font-bold tracking-[-0.02em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                    <p className="mt-4 text-[16px] font-bold tracking-[-0.02em] text-[#0D0D0D] dark:text-[#FCFBF9]">
                       Say hi to {partnerName}
                     </p>
                     <p className="mt-1 max-w-[280px] text-[13px] text-[#635E59] dark:text-[#A8A29C]">
@@ -1736,8 +1736,8 @@ export default function ChatPage() {
                           title="Right click or long-press to reply/edit"
                           className={`max-w-[78%] select-text rounded-[22px] px-4 py-2.5 text-[14px] leading-relaxed transition-shadow cursor-default ${
                             isMine
-                              ? "rounded-br-md bg-[#111111] text-white dark:bg-[#D8F944] dark:text-[#111111]"
-                              : "rounded-bl-md border border-[#E6E2D9] bg-white text-[#0D0D0D] dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#F8F7F3]"
+                              ? "rounded-br-md bg-[#111111] text-white dark:bg-[#D8FF3E] dark:text-[#111111]"
+                              : "rounded-bl-md border border-[#E3DFD6] bg-white text-[#0D0D0D] dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#FCFBF9]"
                           }`}
                         >
                           {/* WhatsApp-style quoted reply block */}
@@ -1745,8 +1745,8 @@ export default function ChatPage() {
                             <div
                               className={`mb-2 rounded-xl border-l-[3px] px-2.5 py-1 text-[12px] ${
                                 isMine
-                                  ? "border-[#D8F944] bg-white/10 text-white/95 dark:border-[#111111] dark:bg-black/10 dark:text-[#111111]"
-                                  : "border-[#D6360D] bg-[#F5F2EB] text-[#59534E] dark:border-[#D6360D] dark:bg-[#24201C] dark:text-[#A8A29C]"
+                                  ? "border-[#D8FF3E] bg-white/10 text-white/95 dark:border-[#111111] dark:bg-black/10 dark:text-[#111111]"
+                                  : "border-[#E5390D] bg-[#F5F2EB] text-[#4B4743] dark:border-[#E5390D] dark:bg-[#24201C] dark:text-[#A8A29C]"
                               }`}
                             >
                               <p className="font-bold text-[11px] leading-tight opacity-90">
@@ -1785,7 +1785,7 @@ export default function ChatPage() {
                                   className={`h-3 w-3 ${
                                     msg.delivery === "read"
                                       ? "text-[#16A34A] dark:text-[#22C55E]"
-                                      : "text-[#59534E] dark:text-[#B8B1A9]"
+                                      : "text-[#4B4743] dark:text-[#B8B1A9]"
                                   }`}
                                 />
                               )}
@@ -1801,7 +1801,7 @@ export default function ChatPage() {
 
               <div className="pt-3 pb-2">
                 {isClosed ? (
-                  <div className="flex items-center justify-center gap-2 rounded-[22px] border border-[#E6E2D9] bg-[#F1EFE9] px-4 py-3.5 text-[13px] font-medium text-[#635E59] dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#A8A29C]">
+                  <div className="flex items-center justify-center gap-2 rounded-[22px] border border-[#E3DFD6] bg-[#F1EFE9] px-4 py-3.5 text-[13px] font-medium text-[#635E59] dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#A8A29C]">
                     <Lock className="h-3.5 w-3.5 shrink-0 text-[#7A736B]" />
                     <span>
                       Handoff completed — this chat is closed and read-only.
@@ -1810,14 +1810,14 @@ export default function ChatPage() {
                 ) : (
                   <form
                     onSubmit={sendTextMessage}
-                    className="rounded-[24px] border border-[#E6E2D9] bg-white p-2.5 transition-colors focus-within:border-[#CFC9BE] dark:border-[#2A2420] dark:bg-[#171412] dark:focus-within:border-[#4A413A]"
+                    className="rounded-[24px] border border-[#E3DFD6] bg-white p-2.5 transition-colors focus-within:border-[#CFC9BE] dark:border-[#2A2420] dark:bg-[#171412] dark:focus-within:border-[#4A413A]"
                   >
                     {/* WhatsApp-style Replying Preview Banner */}
                     {replyingTo && (
-                      <div className="mb-2 flex items-center justify-between rounded-2xl bg-[#F8F7F3] px-3 py-1.5 dark:bg-[#201C19]">
-                        <div className="flex min-w-0 items-center gap-2.5 border-l-3 border-[#D6360D] pl-2 text-[12px]">
+                      <div className="mb-2 flex items-center justify-between rounded-2xl bg-[#FCFBF9] px-3 py-1.5 dark:bg-[#201C19]">
+                        <div className="flex min-w-0 items-center gap-2.5 border-l-3 border-[#E5390D] pl-2 text-[12px]">
                           <div className="min-w-0">
-                            <p className="font-bold text-[11px] text-[#D6360D]">
+                            <p className="font-bold text-[11px] text-[#E5390D]">
                               Replying to {replyingTo.sender === "me" ? "yourself" : partnerName}
                             </p>
                             <p className="truncate text-[#635E59] dark:text-[#A8A29C]">
@@ -1840,10 +1840,10 @@ export default function ChatPage() {
 
                     {/* WhatsApp-style Editing Banner */}
                     {editingMessage && (
-                      <div className="mb-2 flex items-center justify-between rounded-2xl bg-[#D8F944]/15 px-3 py-1.5 dark:bg-[#D8F944]/10">
-                        <div className="flex min-w-0 items-center gap-2.5 border-l-3 border-[#D8F944] pl-2 text-[12px]">
+                      <div className="mb-2 flex items-center justify-between rounded-2xl bg-[#D8FF3E]/15 px-3 py-1.5 dark:bg-[#D8FF3E]/10">
+                        <div className="flex min-w-0 items-center gap-2.5 border-l-3 border-[#D8FF3E] pl-2 text-[12px]">
                           <div className="min-w-0">
-                            <p className="font-bold text-[11px] text-[#0D0D0D] dark:text-[#D8F944]">
+                            <p className="font-bold text-[11px] text-[#0D0D0D] dark:text-[#D8FF3E]">
                               Editing message
                             </p>
                             <p className="truncate text-[#635E59] dark:text-[#A8A29C]">
@@ -1889,7 +1889,7 @@ export default function ChatPage() {
                               aria-hidden="true"
                               className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-[#DC2626] dark:bg-[#F87171]"
                             />
-                            <span className="shrink-0 text-[13px] font-bold tabular-nums text-[#0D0D0D] dark:text-[#F8F7F3]">
+                            <span className="shrink-0 text-[13px] font-bold tabular-nums text-[#0D0D0D] dark:text-[#FCFBF9]">
                               {Math.floor(recordSeconds / 60)}:
                               {String(recordSeconds % 60).padStart(2, "0")}
                             </span>
@@ -1900,7 +1900,7 @@ export default function ChatPage() {
                                   style={{
                                     height: `${Math.max(4, Math.min(22, Math.round((lvl / 100) * 22)))}px`,
                                   }}
-                                  className="w-[2.5px] shrink-0 rounded-full bg-[#D6360D] transition-[height] duration-75"
+                                  className="w-[2.5px] shrink-0 rounded-full bg-[#E5390D] transition-[height] duration-75"
                                 />
                               ))}
                             </div>
@@ -1911,7 +1911,7 @@ export default function ChatPage() {
                             onClick={stopAndPreviewRecording}
                             aria-label="Stop recording to preview"
                             title="Stop and listen"
-                            className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#111111] px-3 text-[12px] font-bold text-white transition-transform hover:bg-[#262320] active:scale-95 dark:bg-[#F8F7F3] dark:text-[#111111]"
+                            className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#111111] px-3 text-[12px] font-bold text-white transition-transform hover:bg-[#262320] active:scale-95 dark:bg-[#FCFBF9] dark:text-[#111111]"
                           >
                             <Square className="h-2.5 w-2.5 fill-current" />
                             <span>Stop</span>
@@ -1941,7 +1941,7 @@ export default function ChatPage() {
                               type="button"
                               onClick={togglePreviewPlayback}
                               aria-label={previewPlaying ? "Pause preview" : "Listen to voice note"}
-                              className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#D6360D] text-white transition-transform active:scale-95"
+                              className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#E5390D] text-white transition-transform active:scale-95"
                             >
                               {previewPlaying ? (
                                 <Pause className="h-3 w-3 fill-current" />
@@ -1966,7 +1966,7 @@ export default function ChatPage() {
                             onClick={() => void sendPendingVoice()}
                             aria-label="Send voice note"
                             title="Send"
-                            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#D6360D] text-white transition-[background-color,transform] hover:bg-[#BD2E0A] active:scale-95 disabled:opacity-60"
+                            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#E5390D] text-white transition-[background-color,transform] hover:bg-[#C9300A] active:scale-95 disabled:opacity-60"
                           >
                             {sendingAudio ? (
                               <Check className="h-4 w-4" strokeWidth={2.5} />
@@ -2000,7 +2000,7 @@ export default function ChatPage() {
                                 ? `Reply to ${replyingTo.sender === "me" ? "yourself" : partnerName}…`
                                 : `Message ${partnerName}…`
                             }
-                            className="max-h-28 flex-1 resize-none border-0 bg-transparent px-2.5 py-2 text-[14px] text-[#0D0D0D] placeholder:text-[#78716A] outline-none ring-0 shadow-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 dark:text-[#F8F7F3]"
+                            className="max-h-28 flex-1 resize-none border-0 bg-transparent px-2.5 py-2 text-[14px] text-[#0D0D0D] placeholder:text-[#78716A] outline-none ring-0 shadow-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 dark:text-[#FCFBF9]"
                           />
 
                           <div className="flex items-center gap-1.5 pb-0.5">
@@ -2010,7 +2010,7 @@ export default function ChatPage() {
                                 onClick={startRecording}
                                 aria-label="Record voice note"
                                 title="Voice note (max 60s)"
-                                className="flex h-9 w-9 items-center justify-center rounded-full text-[#59534E] transition-colors hover:bg-[#EFECE4] hover:text-[#0D0D0D] dark:text-[#B8B1A9] dark:hover:bg-[#24201C] dark:hover:text-[#F8F7F3] cursor-pointer"
+                                className="flex h-9 w-9 items-center justify-center rounded-full text-[#4B4743] transition-colors hover:bg-[#EFECE4] hover:text-[#0D0D0D] dark:text-[#B8B1A9] dark:hover:bg-[#24201C] dark:hover:text-[#FCFBF9] cursor-pointer"
                               >
                                 <Mic className="h-[18px] w-[18px]" strokeWidth={1.9} />
                               </button>
@@ -2029,7 +2029,7 @@ export default function ChatPage() {
                               className={`flex h-9 items-center justify-center rounded-full text-white transition-[background-color,opacity,transform] duration-150 active:scale-95 disabled:opacity-35 cursor-pointer ${
                                 editingMessage
                                   ? "bg-[#15803D] px-3.5 gap-1.5 text-[12px] font-bold hover:bg-[#166534]"
-                                  : "w-9 bg-[#D6360D] hover:bg-[#BD2E0A]"
+                                  : "w-9 bg-[#E5390D] hover:bg-[#C9300A]"
                               }`}
                             >
                               {sending ? (
@@ -2068,14 +2068,14 @@ export default function ChatPage() {
           />
           <div
             style={{ top: contextMenu.y, left: contextMenu.x }}
-            className="fixed z-50 min-w-[160px] overflow-hidden rounded-[20px] border border-[#E6E2D9] bg-white p-1.5 shadow-[0_20px_50px_-12px_rgba(17,17,17,0.3)] dark:border-[#2A2420] dark:bg-[#1C1815]"
+            className="fixed z-50 min-w-[160px] overflow-hidden rounded-[20px] border border-[#E3DFD6] bg-white p-1.5 shadow-[0_20px_50px_-12px_rgba(17,17,17,0.3)] dark:border-[#2A2420] dark:bg-[#1C1815]"
           >
             <button
               type="button"
               onClick={() => handleStartReply(contextMenu.message)}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-bold text-[#111111] hover:bg-[#F5F2EB] dark:text-[#F8F7F3] dark:hover:bg-[#26211D]"
+              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-bold text-[#111111] hover:bg-[#F5F2EB] dark:text-[#FCFBF9] dark:hover:bg-[#26211D]"
             >
-              <Reply className="h-3.5 w-3.5 text-[#D6360D]" />
+              <Reply className="h-3.5 w-3.5 text-[#E5390D]" />
               <span>Reply</span>
             </button>
 
@@ -2084,9 +2084,9 @@ export default function ChatPage() {
                 <button
                   type="button"
                   onClick={() => handleStartEdit(contextMenu.message)}
-                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-bold text-[#111111] hover:bg-[#F5F2EB] dark:text-[#F8F7F3] dark:hover:bg-[#26211D]"
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-bold text-[#111111] hover:bg-[#F5F2EB] dark:text-[#FCFBF9] dark:hover:bg-[#26211D]"
                 >
-                  <Pencil className="h-3.5 w-3.5 text-[#59534E] dark:text-[#D8F944]" />
+                  <Pencil className="h-3.5 w-3.5 text-[#4B4743] dark:text-[#D8FF3E]" />
                   <span>Edit message</span>
                 </button>
               )}
@@ -2099,7 +2099,7 @@ export default function ChatPage() {
                   toast.success("Copied to clipboard");
                   setContextMenu(null);
                 }}
-                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-bold text-[#111111] hover:bg-[#F5F2EB] dark:text-[#F8F7F3] dark:hover:bg-[#26211D]"
+                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-bold text-[#111111] hover:bg-[#F5F2EB] dark:text-[#FCFBF9] dark:hover:bg-[#26211D]"
               >
                 <Copy className="h-3.5 w-3.5 text-[#7A736B]" />
                 <span>Copy text</span>

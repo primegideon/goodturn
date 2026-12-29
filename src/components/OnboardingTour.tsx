@@ -126,7 +126,7 @@ export function OnboardingTour({
             height: targetRect.height + 10,
           }}
           transition={{ duration: 0.24, ease: EASE_OUT }}
-          className="pointer-events-none fixed rounded-[18px] ring-2 ring-[#D8F944] shadow-[0_0_0_9999px_rgba(13,13,13,0.56)]"
+          className="pointer-events-none fixed rounded-[18px] ring-2 ring-[#D8FF3E] shadow-[0_0_0_9999px_rgba(13,13,13,0.56)]"
         />
       )}
 
@@ -143,26 +143,26 @@ export function OnboardingTour({
             left: layout.left,
             width: layout.width,
           }}
-          className="fixed z-[75] rounded-[24px] border border-[#E6E2D9] bg-white p-5 shadow-[0_28px_72px_-18px_rgba(17,17,17,0.42)] dark:border-[#2A2420] dark:bg-[#171412]"
+          className="fixed z-[75] rounded-[24px] border border-[#E3DFD6] bg-white p-5 shadow-[0_28px_72px_-18px_rgba(17,17,17,0.42)] dark:border-[#2A2420] dark:bg-[#171412]"
         >
           <div className="flex items-center justify-between gap-3">
-            <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#D6360D]">
+            <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#E5390D]">
               {step.kicker}
             </span>
             <button
               type="button"
               onClick={finishTour}
               aria-label="Close tour"
-              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#7D7873] transition-colors hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#F8F7F3]"
+              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#7D7873] transition-colors hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#FCFBF9]"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          <h2 className="mt-2 text-[19px] font-extrabold leading-snug tracking-[-0.025em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+          <h2 className="mt-2 text-[19px] font-extrabold leading-snug tracking-[-0.025em] text-[#0D0D0D] dark:text-[#FCFBF9]">
             {step.title}
           </h2>
-          <p className="mt-1.5 text-[13.5px] leading-[1.52] text-[#59534E] dark:text-[#B8B1A9]">
+          <p className="mt-1.5 text-[13.5px] leading-[1.52] text-[#4B4743] dark:text-[#B8B1A9]">
             {step.description}
           </p>
 
@@ -172,10 +172,10 @@ export function OnboardingTour({
                 key={s.id}
                 className={`h-1.5 flex-1 rounded-full transition-colors ${
                   idx === stepIndex
-                    ? "bg-[#D8F944]"
+                    ? "bg-[#D8FF3E]"
                     : idx < stepIndex
-                      ? "bg-[#111111] dark:bg-[#F8F7F3]"
-                      : "bg-[#E6E2D9] dark:bg-[#2A2420]"
+                      ? "bg-[#111111] dark:bg-[#FCFBF9]"
+                      : "bg-[#E3DFD6] dark:bg-[#2A2420]"
                 }`}
               />
             ))}
@@ -185,7 +185,7 @@ export function OnboardingTour({
             <button
               type="button"
               onClick={finishTour}
-              className="cursor-pointer text-[12.5px] font-semibold text-[#7A736B] transition-colors hover:text-[#0D0D0D] dark:text-[#9A938C] dark:hover:text-[#F8F7F3]"
+              className="cursor-pointer text-[12.5px] font-semibold text-[#7A736B] transition-colors hover:text-[#0D0D0D] dark:text-[#9A938C] dark:hover:text-[#FCFBF9]"
             >
               Skip tour
             </button>
@@ -195,7 +195,7 @@ export function OnboardingTour({
                 <button
                   type="button"
                   onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
-                  className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-full border border-[#E6E2D9] bg-[#F8F7F3] px-3.5 text-[12.5px] font-bold text-[#0D0D0D] transition-colors hover:bg-[#EFECE4] dark:border-[#2A2420] dark:bg-[#211D1A] dark:text-[#F8F7F3] dark:hover:bg-[#2A2420]"
+                  className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-full border border-[#E3DFD6] bg-[#FCFBF9] px-3.5 text-[12.5px] font-bold text-[#0D0D0D] transition-colors hover:bg-[#EFECE4] dark:border-[#2A2420] dark:bg-[#211D1A] dark:text-[#FCFBF9] dark:hover:bg-[#2A2420]"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   <span>Back</span>
@@ -210,7 +210,7 @@ export function OnboardingTour({
                     setStepIndex((i) => i + 1);
                   }
                 }}
-                className="inline-flex h-9 cursor-pointer items-center rounded-full bg-[#D6360D] px-4 text-[12.5px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.97]"
+                className="inline-flex h-9 cursor-pointer items-center rounded-full bg-[#E5390D] px-4 text-[12.5px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#C9300A] active:scale-[0.97]"
               >
                 <span>{isLast ? "Done" : "Next"}</span>
               </button>

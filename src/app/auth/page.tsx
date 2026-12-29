@@ -119,7 +119,7 @@ function VerifyEnvelopeIcon() {
       {/* Main lime sparkle star */}
       <path
         d="M61 6C62.2 15.6 66.2 19.6 76 21C66.2 22.4 62.2 26.4 61 36C59.8 26.4 55.8 22.4 46 21C55.8 19.6 59.8 15.6 61 6Z"
-        fill="#D8F944"
+        fill="#D8FF3E"
         stroke="#111111"
         strokeWidth="2.6"
         strokeLinejoin="round"
@@ -127,7 +127,7 @@ function VerifyEnvelopeIcon() {
       {/* Tiny top-left lime sparkle */}
       <path
         d="M44 4C44.5 7.4 45.9 8.8 49.4 9.3C45.9 9.8 44.5 11.2 44 14.6C43.5 11.2 42.1 9.8 38.6 9.3C42.1 8.8 43.5 7.4 44 4Z"
-        fill="#D8F944"
+        fill="#D8FF3E"
         stroke="#111111"
         strokeWidth="1.8"
         strokeLinejoin="round"
@@ -811,14 +811,14 @@ function AuthCardContent() {
 
   if (redirectingAway) {
     return (
-      <div className="flex min-h-screen w-full flex-col items-center justify-center bg-[#F8F7F3] text-[#111111]">
+      <div className="flex min-h-screen w-full flex-col items-center justify-center bg-[#FCFBF9] text-[#111111]">
         <UTurnSpinner size="lg" label="Opening your campus feed" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen w-full bg-[#F8F7F3] text-[#111111] grid grid-cols-1 lg:grid-cols-2 font-[family-name:var(--font-body)]">
+    <div className="min-h-screen w-full bg-[#FCFBF9] text-[#111111] grid grid-cols-1 lg:grid-cols-2 font-[family-name:var(--font-body)]">
       {/* Left column: Brand + clean centered auth form */}
       <div className="relative flex min-h-screen flex-col px-6 py-6 sm:px-10 sm:py-8 lg:px-14">
         {/* Top-left wordmark */}
@@ -852,7 +852,7 @@ function AuthCardContent() {
                 >
                   {/* Acid lime pill badge */}
                   <div className="flex justify-center">
-                    <span className="inline-flex items-center rounded-full bg-[#D8F944] px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#111111]">
+                    <span className="inline-flex items-center rounded-full bg-[#D8FF3E] px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#111111]">
                       {isSignUp ? "Join the loop" : "Pass it on"}
                     </span>
                   </div>
@@ -874,7 +874,7 @@ function AuthCardContent() {
                     )}
                   </h1>
 
-                  <p className="mt-3 text-center text-[14.5px] leading-[1.45] text-[#59534E]">
+                  <p className="mt-3 text-center text-[14.5px] leading-[1.45] text-[#4B4743]">
                     {isSignUp
                       ? "Create an account to ask for favors or help people nearby."
                       : "Sign in to claim favors or drop a quick request nearby."}
@@ -905,7 +905,7 @@ function AuthCardContent() {
                   {/* Divider */}
                   <div className="my-5 flex items-center gap-3">
                     <span className="h-px flex-1 bg-[#E4E0D8]" />
-                    <span className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-[#59534E]">
+                    <span className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-[#4B4743]">
                       {isSignUp ? "Or create with email" : "Or with email"}
                     </span>
                     <span className="h-px flex-1 bg-[#E4E0D8]" />
@@ -965,7 +965,7 @@ function AuthCardContent() {
                           className={`mt-1.5 text-[12px] ${
                             schoolPreview.matched
                               ? "font-semibold text-[#16A34A]"
-                              : "text-[#59534E]"
+                              : "text-[#4B4743]"
                           }`}
                         >
                           {schoolPreview.matched
@@ -989,7 +989,7 @@ function AuthCardContent() {
                         {!isSignUp && (
                           <Link
                             href="/auth/reset"
-                            className="text-[12px] font-medium text-[#59534E] transition-colors hover:text-[#111111]"
+                            className="text-[12px] font-medium text-[#4B4743] transition-colors hover:text-[#111111]"
                           >
                             Forgot password?
                           </Link>
@@ -1017,7 +1017,7 @@ function AuthCardContent() {
                           aria-label={
                             showPassword ? "Hide password" : "Show password"
                           }
-                          className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-[#59534E] transition-colors hover:bg-[#F3F1EC] hover:text-[#111111] disabled:pointer-events-none cursor-pointer"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-[#4B4743] transition-colors hover:bg-[#F3F1EC] hover:text-[#111111] disabled:pointer-events-none cursor-pointer"
                         >
                           {showPassword ? (
                             <EyeOff className="h-4 w-4" />
@@ -1030,7 +1030,7 @@ function AuthCardContent() {
 
                     {isSignUp && (
                       <div>
-                        <p className="text-[12px] leading-relaxed text-[#59534E]">
+                        <p className="text-[12px] leading-relaxed text-[#4B4743]">
                           You’ll verify your email with a link before signing in.
                         </p>
                       </div>
@@ -1044,11 +1044,11 @@ function AuthCardContent() {
                           checked={acceptedLegal}
                           onChange={(e) => setAcceptedLegal(e.target.checked)}
                           disabled={submitting || googleLoading}
-                          className="mt-0.5 h-[18px] w-[18px] shrink-0 rounded-[5px] border-[1.5px] border-[#8E8780] accent-[#D6360D] cursor-pointer disabled:opacity-60"
+                          className="mt-0.5 h-[18px] w-[18px] shrink-0 rounded-[5px] border-[1.5px] border-[#8E8780] accent-[#E5390D] cursor-pointer disabled:opacity-60"
                         />
                         <label
                           htmlFor="auth-legal-consent"
-                          className="text-[12.5px] leading-[1.45] text-[#59534E] cursor-pointer select-none"
+                          className="text-[12.5px] leading-[1.45] text-[#4B4743] cursor-pointer select-none"
                         >
                           By creating an account, you agree to our{" "}
                           <button
@@ -1057,7 +1057,7 @@ function AuthCardContent() {
                               e.preventDefault();
                               setActiveLegalDoc("terms");
                             }}
-                            className="font-semibold text-[#D6360D] underline underline-offset-2 hover:text-[#BD2E0A] cursor-pointer"
+                            className="font-semibold text-[#E5390D] underline underline-offset-2 hover:text-[#C9300A] cursor-pointer"
                           >
                             Terms of Service
                           </button>{" "}
@@ -1068,7 +1068,7 @@ function AuthCardContent() {
                               e.preventDefault();
                               setActiveLegalDoc("privacy");
                             }}
-                            className="font-semibold text-[#D6360D] underline underline-offset-2 hover:text-[#BD2E0A] cursor-pointer"
+                            className="font-semibold text-[#E5390D] underline underline-offset-2 hover:text-[#C9300A] cursor-pointer"
                           >
                             Privacy Policy
                           </button>
@@ -1089,7 +1089,7 @@ function AuthCardContent() {
                       className={`mt-2 flex h-[48px] w-full items-center justify-center rounded-full px-6 text-[15px] font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ${
                         consentBlocked
                           ? "bg-[#E2DFD9] text-[#8E8780] shadow-none cursor-not-allowed"
-                          : "bg-[#D6360D] text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] hover:bg-[#BD2E0A] active:scale-[0.98] disabled:opacity-70 cursor-pointer"
+                          : "bg-[#E5390D] text-white shadow-[0_12px_26px_-12px_rgba(229,57,13,0.62)] hover:bg-[#C9300A] active:scale-[0.98] disabled:opacity-70 cursor-pointer"
                       }`}
                     >
                       <span>
@@ -1105,7 +1105,7 @@ function AuthCardContent() {
                   </form>
 
                   {/* Switch mode link */}
-                  <p className="mt-5 text-center text-[13.5px] text-[#59534E]">
+                  <p className="mt-5 text-center text-[13.5px] text-[#4B4743]">
                     {isSignUp ? (
                       <>
                         Already in the loop?{" "}
@@ -1113,7 +1113,7 @@ function AuthCardContent() {
                           type="button"
                           disabled={submitting}
                           onClick={() => handleModeSwitch("signin")}
-                          className="font-semibold text-[#D6360D] underline underline-offset-2 hover:text-[#BD2E0A] cursor-pointer"
+                          className="font-semibold text-[#E5390D] underline underline-offset-2 hover:text-[#C9300A] cursor-pointer"
                         >
                           Sign in
                         </button>
@@ -1125,7 +1125,7 @@ function AuthCardContent() {
                           type="button"
                           disabled={submitting}
                           onClick={() => handleModeSwitch("signup")}
-                          className="font-semibold text-[#D6360D] underline underline-offset-2 hover:text-[#BD2E0A] cursor-pointer"
+                          className="font-semibold text-[#E5390D] underline underline-offset-2 hover:text-[#C9300A] cursor-pointer"
                         >
                           Create an account
                         </button>
@@ -1146,7 +1146,7 @@ function AuthCardContent() {
 
                   {/* Acid lime pill badge */}
                   <div className="mt-4 flex justify-center">
-                    <span className="inline-flex items-center rounded-full bg-[#D8F944] px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#111111]">
+                    <span className="inline-flex items-center rounded-full bg-[#D8FF3E] px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#111111]">
                       Email verification
                     </span>
                   </div>
@@ -1177,7 +1177,7 @@ function AuthCardContent() {
                   </a>
 
                   {/* Quiet single footer row */}
-                  <div className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[13px] text-[#59534E] tabular-nums">
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[13px] text-[#4B4743] tabular-nums">
                     {resendCooldown > 0 ? (
                       <span>Resend in {formatCountdown(resendCooldown)}</span>
                     ) : (
@@ -1185,7 +1185,7 @@ function AuthCardContent() {
                         type="button"
                         disabled={submitting || !email.trim()}
                         onClick={handleResendVerification}
-                        className="font-semibold text-[#111111] underline underline-offset-2 hover:text-[#D6360D] disabled:opacity-50 cursor-pointer"
+                        className="font-semibold text-[#111111] underline underline-offset-2 hover:text-[#E5390D] disabled:opacity-50 cursor-pointer"
                       >
                         {verifyAction === "resend"
                           ? "Sent"
@@ -1274,6 +1274,8 @@ function AuthCardContent() {
                 <Image
                   src="/assets/campus/student-inbox-notes.jpg"
                   fill
+                  priority
+                  quality={90}
                   sizes="(min-width: 1280px) 520px, (min-width: 1024px) calc(50vw - 2.5rem), 100vw"
                   alt="Smiling student checking her phone over study notes"
                   className="h-full w-full object-cover object-[50%_22%]"
@@ -1282,6 +1284,8 @@ function AuthCardContent() {
                 <Image
                   src="/assets/campus/friends-fixing-bicycle.jpg"
                   fill
+                  priority
+                  quality={90}
                   sizes="(min-width: 1280px) 520px, (min-width: 1024px) calc(50vw - 2.5rem), 100vw"
                   alt="Friends helping each other fix a bicycle outdoors"
                   className="h-full w-full object-cover object-[52%_38%]"
@@ -1313,7 +1317,7 @@ function AuthCardContent() {
             {isVerify ? (
               <div className="absolute bottom-14 -right-4 z-20 w-[282px] rounded-[24px] bg-white p-4 shadow-[0_24px_52px_-16px_rgba(0,0,0,0.48)] xl:bottom-16 xl:-right-6 xl:w-[300px] xl:p-5">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#D8F944] text-[#111111]">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#D8FF3E] text-[#111111]">
                     <BadgeCheck className="h-6 w-6" />
                   </span>
                   <div className="min-w-0">
@@ -1325,12 +1329,12 @@ function AuthCardContent() {
                 </div>
 
                 <div className="mt-3.5 flex items-center gap-2">
-                  <span className="inline-flex h-[32px] items-center justify-center rounded-full bg-[#D6360D] px-3.5 text-[12px] font-semibold text-white whitespace-nowrap">
+                  <span className="inline-flex h-[32px] items-center justify-center rounded-full bg-[#E5390D] px-3.5 text-[12px] font-semibold text-white whitespace-nowrap">
                     Inbox unlocked
                   </span>
                   <span className="inline-flex h-[32px] items-center justify-center gap-1 rounded-full bg-[#F5F2EC] px-3 text-[12px] font-semibold text-[#111111] whitespace-nowrap">
                     <span>Loop Ready</span>
-                    <Zap className="h-3.5 w-3.5 fill-[#D8F944] text-[#111111]" />
+                    <Zap className="h-3.5 w-3.5 fill-[#D8FF3E] text-[#111111]" />
                   </span>
                 </div>
               </div>
@@ -1344,10 +1348,10 @@ function AuthCardContent() {
                   </p>
 
                   <div className="flex shrink-0 -space-x-1.5" aria-hidden="true">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#D6360D] text-white ring-2 ring-white">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E5390D] text-white ring-2 ring-white">
                       <Undo2 className="h-4 w-4 stroke-[2.5] rotate-180" />
                     </span>
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#D8F944] text-[#111111] ring-2 ring-white">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#D8FF3E] text-[#111111] ring-2 ring-white">
                       <Zap className="h-4 w-4 fill-current" />
                     </span>
                     <span className="auth-checker-badge h-9 w-9 rounded-full ring-2 ring-white" />
@@ -1355,10 +1359,10 @@ function AuthCardContent() {
                 </div>
 
                 <div className="mt-3.5 flex items-center gap-2">
-                  <span className="inline-flex h-[34px] items-center justify-center rounded-full bg-[#D6360D] px-4 text-[12.5px] font-semibold text-white whitespace-nowrap">
+                  <span className="inline-flex h-[34px] items-center justify-center rounded-full bg-[#E5390D] px-4 text-[12.5px] font-semibold text-white whitespace-nowrap">
                     {isSignUp ? "Got you" : "Pass a favor"}
                   </span>
-                  <span className="inline-flex h-[34px] items-center justify-center gap-1 rounded-full bg-[#D8F944] px-3.5 text-[12.5px] font-bold text-[#111111] whitespace-nowrap">
+                  <span className="inline-flex h-[34px] items-center justify-center gap-1 rounded-full bg-[#D8FF3E] px-3.5 text-[12.5px] font-bold text-[#111111] whitespace-nowrap">
                     <span>{isSignUp ? "PIN Safe" : "+1 GoodTurn"}</span>
                     <Zap className="h-3.5 w-3.5 fill-current" />
                   </span>
@@ -1381,7 +1385,7 @@ export default function AuthPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#F8F7F3] text-sm font-medium text-[#59534E]">
+        <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#FCFBF9] text-sm font-medium text-[#4B4743]">
           <UTurnSpinner size="lg" label="Loading sign-in" />
           <span>Loading sign-in...</span>
         </div>

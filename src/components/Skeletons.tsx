@@ -15,9 +15,9 @@ export function FeedSkeleton() {
       <div className="space-y-3">
         <div className="flex items-center gap-3 px-1">
           <ShimmerBlock className="h-3.5 w-16 rounded-full" />
-          <div className="h-px flex-1 bg-[#E6E2D9] dark:bg-[#2A2420]" />
+          <div className="h-px flex-1 bg-[#E3DFD6] dark:bg-[#2A2420]" />
         </div>
-        <div className="overflow-hidden rounded-[26px] border border-[#E6E2D9] bg-white divide-y divide-[#F0ECE4] dark:border-[#2A2420] dark:bg-[#171412] dark:divide-[#241F1C]">
+        <div className="overflow-hidden rounded-[26px] border border-[#E3DFD6] bg-white divide-y divide-[#F0ECE4] dark:border-[#2A2420] dark:bg-[#171412] dark:divide-[#241F1C]">
           {[0, 1, 2, 3].map((idx) => (
             <div
               key={idx}
@@ -45,7 +45,7 @@ export function CreateTableSkeleton() {
     <div
       role="status"
       aria-label="Loading your requests"
-      className="w-full overflow-hidden rounded-[26px] border border-[#E6E2D9] bg-white dark:border-[#2A2420] dark:bg-[#171412]"
+      className="w-full overflow-hidden rounded-[26px] border border-[#E3DFD6] bg-white dark:border-[#2A2420] dark:bg-[#171412]"
     >
       <div className="grid grid-cols-[54%_22%_24%] border-b border-[#EFECE4] px-5 py-3.5 dark:border-[#2A2420]">
         <ShimmerBlock className="h-3 w-16 rounded-full" />
@@ -107,7 +107,7 @@ export function ChatSkeleton() {
 export function ProfileSkeleton() {
   return (
     <div role="status" aria-label="Loading profile" className="space-y-8">
-      <div className="flex flex-col gap-6 rounded-[28px] border border-[#E6E2D9] bg-white p-6 sm:flex-row sm:items-start sm:p-8 dark:border-[#2A2420] dark:bg-[#171412]">
+      <div className="flex flex-col gap-6 rounded-[28px] border border-[#E3DFD6] bg-white p-6 sm:flex-row sm:items-start sm:p-8 dark:border-[#2A2420] dark:bg-[#171412]">
         <ShimmerBlock className="h-[88px] w-[88px] shrink-0 rounded-full" />
         <div className="min-w-0 flex-1 space-y-3">
           <div className="flex items-center justify-between gap-3">
@@ -124,7 +124,7 @@ export function ProfileSkeleton() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-[26px] border border-[#E6E2D9] bg-white divide-y divide-[#EFECE4] dark:border-[#2A2420] dark:bg-[#171412] dark:divide-[#24201C]">
+      <div className="overflow-hidden rounded-[26px] border border-[#E3DFD6] bg-white divide-y divide-[#EFECE4] dark:border-[#2A2420] dark:bg-[#171412] dark:divide-[#24201C]">
         {[0, 1, 2].map((idx) => (
           <div
             key={idx}

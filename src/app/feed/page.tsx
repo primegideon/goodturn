@@ -88,7 +88,7 @@ const URGENCY_META: Record<
     icon: Leaf,
     badgeClass:
       "bg-[#EFECE4] text-[#4A4642] border-[#DDD8D0] dark:bg-[#2A2420] dark:text-[#D6CFC7] dark:border-[#3A322D]",
-    textClass: "text-[#59534E] dark:text-[#B8B1A9]",
+    textClass: "text-[#4B4743] dark:text-[#B8B1A9]",
   },
 };
 
@@ -101,16 +101,16 @@ const STATUS_DOT = {
 function PinSlot(props: SlotProps) {
   return (
     <div
-      className={`relative flex h-[56px] w-[56px] items-center justify-center rounded-2xl border-[1.5px] bg-[#F8F7F3] text-xl font-bold text-[#0D0D0D] tabular-nums transition-[border-color,box-shadow,background-color] duration-150 dark:bg-[#211D1A] dark:text-[#F8F7F3] ${
+      className={`relative flex h-[56px] w-[56px] items-center justify-center rounded-2xl border-[1.5px] bg-[#FCFBF9] text-xl font-bold text-[#0D0D0D] tabular-nums transition-[border-color,box-shadow,background-color] duration-150 dark:bg-[#211D1A] dark:text-[#FCFBF9] ${
         props.isActive
-          ? "border-[#D6360D] bg-white ring-[3px] ring-[#D6360D]/18 dark:bg-[#171412]"
+          ? "border-[#E5390D] bg-white ring-[3px] ring-[#E5390D]/18 dark:bg-[#171412]"
           : "border-[#DDD8D0] hover:border-[#C2BCB2] dark:border-[#3A322D] dark:hover:border-[#4F453E]"
       }`}
     >
       {props.char !== null ? (
         <span>{props.char}</span>
       ) : props.hasFakeCaret ? (
-        <span className="h-5 w-0.5 animate-pulse bg-[#D6360D]" />
+        <span className="h-5 w-0.5 animate-pulse bg-[#E5390D]" />
       ) : null}
     </div>
   );
@@ -792,7 +792,7 @@ export default function FeedPage() {
             onMouseLeave={() => setHoveredId(null)}
           >
             <header className="flex flex-wrap items-center justify-between gap-3 pb-6">
-              <h1 className="text-[30px] font-extrabold tracking-[-0.035em] text-[#0D0D0D] leading-tight dark:text-[#F8F7F3] sm:text-[36px]">
+              <h1 className="text-[30px] font-extrabold tracking-[-0.035em] text-[#0D0D0D] leading-tight dark:text-[#FCFBF9] sm:text-[36px]">
                 Campus feed
               </h1>
 
@@ -800,7 +800,7 @@ export default function FeedPage() {
                 <div
                   role="group"
                   aria-label="Filter by urgency"
-                  className="inline-flex items-center rounded-full border border-[#E6E2D9] bg-white p-1 dark:border-[#2A2420] dark:bg-[#171412]"
+                  className="inline-flex items-center rounded-full border border-[#E3DFD6] bg-white p-1 dark:border-[#2A2420] dark:bg-[#171412]"
                 >
                   {(["urgent", "today", "flexible"] as Urgency[]).map((key) => {
                     const active = urgencyFilter === key;
@@ -816,14 +816,14 @@ export default function FeedPage() {
                         className={`relative cursor-pointer whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold transition-colors duration-150 ${
                           active
                             ? "text-[#111111]"
-                            : "text-[#635E59] hover:text-[#111111] dark:text-[#A8A29C] dark:hover:text-[#F8F7F3]"
+                            : "text-[#635E59] hover:text-[#111111] dark:text-[#A8A29C] dark:hover:text-[#FCFBF9]"
                         }`}
                       >
                         {active && (
                           <motion.span
                             layoutId="feed-urgency-pill"
                             transition={{ duration: 0.2, ease: EASE_OUT }}
-                            className="absolute inset-0 rounded-full bg-[#D8F944]"
+                            className="absolute inset-0 rounded-full bg-[#D8FF3E]"
                           />
                         )}
                         <span className="relative z-10">
@@ -843,14 +843,14 @@ export default function FeedPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.22, ease: EASE_OUT }}
                 onClick={() => setHandoffsModalOpen(true)}
-                className="mb-7 flex w-full cursor-pointer items-center justify-between gap-4 rounded-[24px] border border-[#E6E2D9] bg-white p-4 text-left shadow-[0_14px_38px_-24px_rgba(17,17,17,0.18)] transition-[border-color,background-color,transform] duration-150 hover:border-[#CFC9BE] hover:bg-[#FAF9F5] active:scale-[0.995] dark:border-[#2A2420] dark:bg-[#171412] dark:hover:border-[#3A322D] dark:hover:bg-[#1D1916]"
+                className="mb-7 flex w-full cursor-pointer items-center justify-between gap-4 rounded-[24px] border border-[#E3DFD6] bg-white p-4 text-left shadow-[0_14px_38px_-24px_rgba(17,17,17,0.18)] transition-[border-color,background-color,transform] duration-150 hover:border-[#CFC9BE] hover:bg-[#FAF9F5] active:scale-[0.995] dark:border-[#2A2420] dark:bg-[#171412] dark:hover:border-[#3A322D] dark:hover:bg-[#1D1916]"
               >
                 <div className="flex min-w-0 items-center gap-3.5">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#D8F944] text-[#111111]">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#D8FF3E] text-[#111111]">
                     <ShieldCheck className="h-5 w-5" />
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-[13.5px] font-bold text-[#0D0D0D] tabular-nums dark:text-[#F8F7F3]">
+                    <p className="truncate text-[13.5px] font-bold text-[#0D0D0D] tabular-nums dark:text-[#FCFBF9]">
                       {claimedRequests.length}{" "}
                       {claimedRequests.length === 1
                         ? "active handoff"
@@ -863,7 +863,7 @@ export default function FeedPage() {
                     </p>
                   </div>
                 </div>
-                <span className="inline-flex shrink-0 items-center rounded-full bg-[#F4F1EA] px-3 py-1.5 text-[12px] font-semibold text-[#0D0D0D] dark:bg-[#24201C] dark:text-[#F8F7F3]">
+                <span className="inline-flex shrink-0 items-center rounded-full bg-[#F4F1EA] px-3 py-1.5 text-[12px] font-semibold text-[#0D0D0D] dark:bg-[#24201C] dark:text-[#FCFBF9]">
                   <span>View all</span>
                 </span>
               </motion.button>
@@ -879,10 +879,10 @@ export default function FeedPage() {
                 className="flex flex-col items-center justify-center px-6 py-20 text-center"
               >
                 <EmptyFeedArtwork />
-                <h2 className="mt-5 text-[21px] font-extrabold tracking-[-0.025em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                <h2 className="mt-5 text-[21px] font-extrabold tracking-[-0.025em] text-[#0D0D0D] dark:text-[#FCFBF9]">
                   Nothing brewing
                 </h2>
-                <p className="mt-1.5 max-w-[310px] text-[14px] leading-relaxed text-[#59534E] dark:text-[#B8B1A9]">
+                <p className="mt-1.5 max-w-[310px] text-[14px] leading-relaxed text-[#4B4743] dark:text-[#B8B1A9]">
                   {urgencyFilter
                     ? "No matching requests in this filter right now."
                     : "Nobody needs a charger right now. Suspiciously peaceful."}
@@ -891,7 +891,7 @@ export default function FeedPage() {
                   <button
                     type="button"
                     onClick={() => setUrgencyFilter(null)}
-                    className="mt-6 cursor-pointer rounded-full bg-[#D6360D] px-6 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.97]"
+                    className="mt-6 cursor-pointer rounded-full bg-[#E5390D] px-6 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(229,57,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#C9300A] active:scale-[0.97]"
                   >
                     Show all requests
                   </button>
@@ -910,7 +910,7 @@ export default function FeedPage() {
                         setLoadingMore(false);
                       }
                     }}
-                    className="mt-3 cursor-pointer rounded-full border border-[#E6E2D9] bg-white px-5 py-2 text-[13px] font-semibold text-[#0D0D0D] transition-colors hover:bg-[#F3F0E9] disabled:opacity-60 dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#F8F7F3] dark:hover:bg-[#221D1A]"
+                    className="mt-3 cursor-pointer rounded-full border border-[#E3DFD6] bg-white px-5 py-2 text-[13px] font-semibold text-[#0D0D0D] transition-colors hover:bg-[#F3F0E9] disabled:opacity-60 dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#FCFBF9] dark:hover:bg-[#221D1A]"
                   >
                     {loadingMore ? "Loading" : "Load more requests"}
                   </button>
@@ -924,10 +924,10 @@ export default function FeedPage() {
                       <span className="text-[12px] font-bold tracking-[0.02em] text-[#7D7873] dark:text-[#9A938C]">
                         {group.label.charAt(0) + group.label.slice(1).toLowerCase()}
                       </span>
-                      <div className="h-px flex-1 bg-[#E6E2D9] dark:bg-[#2A2420]" />
+                      <div className="h-px flex-1 bg-[#E3DFD6] dark:bg-[#2A2420]" />
                     </div>
 
-                    <div className="overflow-hidden rounded-[26px] border border-[#E6E2D9] bg-white divide-y divide-[#F0ECE4] dark:border-[#2A2420] dark:bg-[#171412] dark:divide-[#241F1C]">
+                    <div className="overflow-hidden rounded-[26px] border border-[#E3DFD6] bg-white divide-y divide-[#F0ECE4] dark:border-[#2A2420] dark:bg-[#171412] dark:divide-[#241F1C]">
                       {group.rows.map((item) => {
                         const isHovered = hoveredId === item.id;
                         const isActive = selectedId === item.id;
@@ -992,12 +992,12 @@ export default function FeedPage() {
                                     }
                                     onClick={(e) => e.stopPropagation()}
                                     onKeyDown={(e) => e.stopPropagation()}
-                                    className="font-bold text-[#0D0D0D] underline-offset-2 hover:underline dark:text-[#F8F7F3]"
+                                    className="font-bold text-[#0D0D0D] underline-offset-2 hover:underline dark:text-[#FCFBF9]"
                                   >
                                     {item.requesterName}
                                   </Link>{" "}
                                   <span>{item.actionVerb}</span>{" "}
-                                  <span className="font-semibold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                                  <span className="font-semibold text-[#0D0D0D] dark:text-[#FCFBF9]">
                                     {item.title}
                                   </span>
                                 </p>
@@ -1013,7 +1013,7 @@ export default function FeedPage() {
                                   <div className="overflow-hidden">
                                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-[#7D7873] dark:text-[#9A938C]">
                                       <span className="inline-flex min-w-0 items-center gap-1">
-                                        <MapPin className="h-3 w-3 shrink-0 text-[#D6360D]" />
+                                        <MapPin className="h-3 w-3 shrink-0 text-[#E5390D]" />
                                         <span className="max-w-[220px] truncate">
                                           {item.roughLocation}
                                         </span>
@@ -1070,7 +1070,7 @@ export default function FeedPage() {
                                       e.stopPropagation();
                                       void handleActionClick(item);
                                     }}
-                                    className="cursor-pointer whitespace-nowrap rounded-full border-[1.5px] border-[#111111] bg-white px-4 py-1.5 text-[12.5px] font-semibold text-[#111111] transition-[background-color,transform] duration-150 hover:bg-[#F3F0E9] active:scale-[0.96] dark:border-[#F8F7F3]/50 dark:bg-[#211D1A] dark:text-[#F8F7F3] dark:hover:bg-[#2B2521]"
+                                    className="cursor-pointer whitespace-nowrap rounded-full border-[1.5px] border-[#111111] bg-white px-4 py-1.5 text-[12.5px] font-semibold text-[#111111] transition-[background-color,transform] duration-150 hover:bg-[#F3F0E9] active:scale-[0.96] dark:border-[#FCFBF9]/50 dark:bg-[#211D1A] dark:text-[#FCFBF9] dark:hover:bg-[#2B2521]"
                                   >
                                     Manage
                                   </button>
@@ -1093,7 +1093,7 @@ export default function FeedPage() {
                                       e.stopPropagation();
                                       void handleActionClick(item);
                                     }}
-                                    className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#D6360D] px-4 py-1.5 text-[12.5px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.96] disabled:opacity-70"
+                                    className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#E5390D] px-4 py-1.5 text-[12.5px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#C9300A] active:scale-[0.96] disabled:opacity-70"
                                   >
                                     <span>
                                       {busyAction === `claim-${item.id}`
@@ -1126,7 +1126,7 @@ export default function FeedPage() {
                           setLoadingMore(false);
                         }
                       }}
-                      className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#E6E2D9] bg-white px-5 py-2 text-[13px] font-semibold text-[#0D0D0D] transition-colors hover:border-[#111111] disabled:opacity-50 dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#F8F7F3] dark:hover:border-[#D8F944]"
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#E3DFD6] bg-white px-5 py-2 text-[13px] font-semibold text-[#0D0D0D] transition-colors hover:border-[#111111] disabled:opacity-50 dark:border-[#2A2420] dark:bg-[#171412] dark:text-[#FCFBF9] dark:hover:border-[#D8FF3E]"
                     >
                       <span>{loadingMore ? "Loading" : "Load more requests"}</span>
                     </button>
@@ -1154,11 +1154,11 @@ export default function FeedPage() {
                   /* Requester Manage Preview right inside /feed */
                   <div
                     onClick={(e) => e.stopPropagation()}
-                    className="max-h-[85vh] w-full max-w-[460px] min-w-0 overflow-y-auto rounded-[28px] border border-[#E6E2D9] bg-white p-6 shadow-[0_28px_80px_-20px_rgba(17,17,17,0.32)] dark:border-[#2A2420] dark:bg-[#171412] lg:max-h-[calc(100vh-6.5rem)] lg:max-w-none lg:shadow-[0_22px_54px_-28px_rgba(17,17,17,0.2)]"
+                    className="max-h-[85vh] w-full max-w-[460px] min-w-0 overflow-y-auto rounded-[28px] border border-[#E3DFD6] bg-white p-6 shadow-[0_28px_80px_-20px_rgba(17,17,17,0.32)] dark:border-[#2A2420] dark:bg-[#171412] lg:max-h-[calc(100vh-6.5rem)] lg:max-w-none lg:shadow-[0_22px_54px_-28px_rgba(17,17,17,0.2)]"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5 text-[12.5px] font-semibold">
-                        <span className="inline-flex items-center gap-1.5 text-[#0D0D0D] dark:text-[#F8F7F3]">
+                        <span className="inline-flex items-center gap-1.5 text-[#0D0D0D] dark:text-[#FCFBF9]">
                           <span
                             className={`h-2 w-2 rounded-full ${STATUS_DOT[activeRequest.status].dot}`}
                           />
@@ -1173,13 +1173,13 @@ export default function FeedPage() {
                         type="button"
                         onClick={handleClosePanel}
                         aria-label="Close preview"
-                        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#7D7873] transition-colors hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#F8F7F3]"
+                        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#7D7873] transition-colors hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#FCFBF9]"
                       >
                         <X className="h-4 w-4" />
                       </button>
                     </div>
 
-                    <h2 className="mt-4 break-words [overflow-wrap:anywhere] text-[20px] font-extrabold leading-snug tracking-[-0.025em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                    <h2 className="mt-4 break-words [overflow-wrap:anywhere] text-[20px] font-extrabold leading-snug tracking-[-0.025em] text-[#0D0D0D] dark:text-[#FCFBF9]">
                       {activeRequest.title}
                     </h2>
 
@@ -1196,15 +1196,15 @@ export default function FeedPage() {
                     </div>
 
                     <div className="mt-4 flex items-start gap-2 text-[13.5px] font-medium text-[#4A4642] dark:text-[#D1CAC2]">
-                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#D6360D]" />
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#E5390D]" />
                       <span className="min-w-0 break-words [overflow-wrap:anywhere]">
                         {activeRequest.roughLocation}
                       </span>
                     </div>
 
-                    <div className="mt-3 rounded-2xl bg-[#F8F7F3] p-3.5 dark:bg-[#211D1A]">
+                    <div className="mt-3 rounded-2xl bg-[#FCFBF9] p-3.5 dark:bg-[#211D1A]">
                       <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#4A4642] dark:text-[#D1CAC2]">
-                        <Lock className="h-3.5 w-3.5 text-[#111111] dark:text-[#D8F944]" />
+                        <Lock className="h-3.5 w-3.5 text-[#111111] dark:text-[#D8FF3E]" />
                         <span>Private meetup note</span>
                       </div>
                       <p className="mt-1.5 break-words [overflow-wrap:anywhere] text-[13px] leading-relaxed text-[#4A4642] dark:text-[#D1CAC2]">
@@ -1217,7 +1217,7 @@ export default function FeedPage() {
                         <p className="text-[11px] font-medium text-[#A8A29C]">
                           Your Safety PIN
                         </p>
-                        <p className="font-mono text-[24px] font-bold leading-tight tracking-[0.22em] text-[#D8F944] tabular-nums">
+                        <p className="font-mono text-[24px] font-bold leading-tight tracking-[0.22em] text-[#D8FF3E] tabular-nums">
                           {activeRequest.pinCode}
                         </p>
                       </div>
@@ -1228,7 +1228,7 @@ export default function FeedPage() {
                       >
                         {copiedId === activeRequest.id ? (
                           <>
-                            <Check className="h-3.5 w-3.5 text-[#D8F944]" />
+                            <Check className="h-3.5 w-3.5 text-[#D8FF3E]" />
                             <span>Copied</span>
                           </>
                         ) : (
@@ -1243,7 +1243,7 @@ export default function FeedPage() {
                     {activeRequest.claimedBy && (
                       <Link
                         href={`/chat?request=${activeRequest.id}`}
-                        className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#D6360D] text-[13.5px] font-semibold text-white transition-colors hover:bg-[#BD2E0A]"
+                        className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#E5390D] text-[13.5px] font-semibold text-white transition-colors hover:bg-[#C9300A]"
                       >
                         <MessageCircle className="h-4 w-4" />
                         <span>Chat with {activeRequest.claimedBy}</span>
@@ -1263,7 +1263,7 @@ export default function FeedPage() {
                                     activeRequest.helperId
                                   )
                             }
-                            className="font-semibold text-[#0D0D0D] underline-offset-2 hover:underline dark:text-[#F8F7F3]"
+                            className="font-semibold text-[#0D0D0D] underline-offset-2 hover:underline dark:text-[#FCFBF9]"
                           >
                             {activeRequest.claimedBy}
                           </Link>{" "}
@@ -1281,11 +1281,11 @@ export default function FeedPage() {
                   /* Classmate request detail preview (tap-friendly for mobile & desktop) */
                   <div
                     onClick={(e) => e.stopPropagation()}
-                    className="max-h-[85vh] w-full max-w-[460px] min-w-0 overflow-y-auto rounded-[28px] border border-[#E6E2D9] bg-white p-6 shadow-[0_28px_80px_-20px_rgba(17,17,17,0.32)] dark:border-[#2A2420] dark:bg-[#171412] lg:max-h-[calc(100vh-6.5rem)] lg:max-w-none lg:shadow-[0_22px_54px_-28px_rgba(17,17,17,0.2)]"
+                    className="max-h-[85vh] w-full max-w-[460px] min-w-0 overflow-y-auto rounded-[28px] border border-[#E3DFD6] bg-white p-6 shadow-[0_28px_80px_-20px_rgba(17,17,17,0.32)] dark:border-[#2A2420] dark:bg-[#171412] lg:max-h-[calc(100vh-6.5rem)] lg:max-w-none lg:shadow-[0_22px_54px_-28px_rgba(17,17,17,0.2)]"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5 text-[12.5px] font-semibold">
-                        <span className="inline-flex items-center gap-1.5 text-[#0D0D0D] dark:text-[#F8F7F3]">
+                        <span className="inline-flex items-center gap-1.5 text-[#0D0D0D] dark:text-[#FCFBF9]">
                           <span
                             className={`h-2 w-2 rounded-full ${STATUS_DOT[activeRequest.status].dot}`}
                           />
@@ -1298,7 +1298,7 @@ export default function FeedPage() {
                         {activeRequest.status === "open" && nowMs !== undefined && (
                           <>
                             <span className="text-[#D5D0C5] dark:text-[#3A322D]">·</span>
-                            <span className="text-[#59534E] tabular-nums dark:text-[#B8B1A9]">
+                            <span className="text-[#4B4743] tabular-nums dark:text-[#B8B1A9]">
                               {formatExpiryRemaining(
                                 activeRequest.createdAt,
                                 nowMs,
@@ -1312,23 +1312,23 @@ export default function FeedPage() {
                         type="button"
                         onClick={handleClosePanel}
                         aria-label="Close preview"
-                        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#7D7873] transition-colors hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#F8F7F3]"
+                        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#7D7873] transition-colors hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#FCFBF9]"
                       >
                         <X className="h-4 w-4" />
                       </button>
                     </div>
 
-                    <h2 className="mt-4 break-words [overflow-wrap:anywhere] text-[20px] font-extrabold leading-snug tracking-[-0.025em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                    <h2 className="mt-4 break-words [overflow-wrap:anywhere] text-[20px] font-extrabold leading-snug tracking-[-0.025em] text-[#0D0D0D] dark:text-[#FCFBF9]">
                       {activeRequest.title}
                     </h2>
-                    <p className="mt-1 text-[13px] text-[#59534E] dark:text-[#B8B1A9]">
+                    <p className="mt-1 text-[13px] text-[#4B4743] dark:text-[#B8B1A9]">
                       Posted by{" "}
                       <Link
                         href={getPeerProfileHref(
                           activeRequest.requesterName,
                           activeRequest.requesterId
                         )}
-                        className="font-semibold text-[#0D0D0D] underline-offset-2 hover:underline dark:text-[#F8F7F3]"
+                        className="font-semibold text-[#0D0D0D] underline-offset-2 hover:underline dark:text-[#FCFBF9]"
                       >
                         {activeRequest.requesterName}
                       </Link>{" "}
@@ -1348,7 +1348,7 @@ export default function FeedPage() {
                     </div>
 
                     <div className="mt-4 flex items-start gap-2 text-[13.5px] font-medium text-[#4A4642] dark:text-[#D1CAC2]">
-                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#D6360D]" />
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#E5390D]" />
                       <span className="min-w-0 break-words [overflow-wrap:anywhere]">
                         {activeRequest.roughLocation}
                       </span>
@@ -1360,7 +1360,7 @@ export default function FeedPage() {
                           type="button"
                           disabled={busyAction === `claim-${activeRequest.id}`}
                           onClick={() => void handleActionClick(activeRequest)}
-                          className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#D6360D] text-[14.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.985] disabled:opacity-70"
+                          className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#E5390D] text-[14.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(229,57,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#C9300A] active:scale-[0.985] disabled:opacity-70"
                         >
                           <span>
                             {busyAction === `claim-${activeRequest.id}`
@@ -1368,12 +1368,12 @@ export default function FeedPage() {
                               : "Claim request"}
                           </span>
                         </button>
-                        <p className="text-center text-[12px] text-[#59534E] dark:text-[#B8B1A9]">
+                        <p className="text-center text-[12px] text-[#4B4743] dark:text-[#B8B1A9]">
                           Claiming unlocks the private meetup note & chat for 4 hours.
                         </p>
                       </div>
                     ) : (
-                      <div className="mt-5 flex items-center gap-2 rounded-2xl bg-[#F8F7F3] px-3.5 py-3 text-[12.5px] text-[#59534E] dark:bg-[#211D1A] dark:text-[#B8B1A9]">
+                      <div className="mt-5 flex items-center gap-2 rounded-2xl bg-[#FCFBF9] px-3.5 py-3 text-[12.5px] text-[#4B4743] dark:bg-[#211D1A] dark:text-[#B8B1A9]">
                         {activeRequest.status === "completed" ? (
                           <>
                             <CheckCircle2 className="h-4 w-4 shrink-0 text-[#16A34A] dark:text-[#22C55E]" />
@@ -1394,11 +1394,11 @@ export default function FeedPage() {
                   /* Helper OTP Verification Panel */
                   <div
                     onClick={(e) => e.stopPropagation()}
-                    className="max-h-[85vh] w-full max-w-[460px] min-w-0 overflow-y-auto rounded-[28px] border border-[#E6E2D9] bg-white p-7 shadow-[0_28px_80px_-20px_rgba(17,17,17,0.32)] dark:border-[#2A2420] dark:bg-[#171412] lg:max-h-[calc(100vh-6.5rem)] lg:max-w-none lg:shadow-[0_22px_54px_-28px_rgba(17,17,17,0.2)]"
+                    className="max-h-[85vh] w-full max-w-[460px] min-w-0 overflow-y-auto rounded-[28px] border border-[#E3DFD6] bg-white p-7 shadow-[0_28px_80px_-20px_rgba(17,17,17,0.32)] dark:border-[#2A2420] dark:bg-[#171412] lg:max-h-[calc(100vh-6.5rem)] lg:max-w-none lg:shadow-[0_22px_54px_-28px_rgba(17,17,17,0.2)]"
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <h2 className="text-[22px] font-extrabold tracking-[-0.03em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                        <h2 className="text-[22px] font-extrabold tracking-[-0.03em] text-[#0D0D0D] dark:text-[#FCFBF9]">
                           PIN verification
                         </h2>
                         <p className="mt-1 text-[13.5px] leading-relaxed text-[#635E59] dark:text-[#A8A29C]">
@@ -1408,7 +1408,7 @@ export default function FeedPage() {
                               activeRequest.requesterName,
                               activeRequest.requesterId
                             )}
-                            className="font-semibold text-[#0D0D0D] underline-offset-2 hover:underline dark:text-[#F8F7F3]"
+                            className="font-semibold text-[#0D0D0D] underline-offset-2 hover:underline dark:text-[#FCFBF9]"
                           >
                             {activeRequest.requesterName}
                           </Link>
@@ -1419,7 +1419,7 @@ export default function FeedPage() {
                         type="button"
                         onClick={handleClosePanel}
                         aria-label="Close verification panel"
-                        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#7D7873] transition-colors hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#F8F7F3]"
+                        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#7D7873] transition-colors hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#FCFBF9]"
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -1458,7 +1458,7 @@ export default function FeedPage() {
                         className={`mt-4 text-center text-[12.5px] ${
                           pinError
                             ? "font-semibold text-[#DC2626] dark:text-[#F87171]"
-                            : "text-[#59534E] dark:text-[#B8B1A9]"
+                            : "text-[#4B4743] dark:text-[#B8B1A9]"
                         }`}
                       >
                         {pinError ? (
@@ -1466,7 +1466,7 @@ export default function FeedPage() {
                         ) : !liveUserId && activeRequest.pinCode ? (
                           <>
                             Preview PIN for testing:{" "}
-                            <span className="font-mono font-bold text-[#0D0D0D] tabular-nums dark:text-[#D8F944]">
+                            <span className="font-mono font-bold text-[#0D0D0D] tabular-nums dark:text-[#D8FF3E]">
                               {activeRequest.pinCode}
                             </span>
                           </>
@@ -1479,7 +1479,7 @@ export default function FeedPage() {
                         <button
                           type="submit"
                           disabled={actionBusy}
-                          className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#D6360D] text-[14.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.985] disabled:opacity-70"
+                          className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#E5390D] text-[14.5px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(229,57,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#C9300A] active:scale-[0.985] disabled:opacity-70"
                         >
                           <span>
                             {busyAction === "verify" ? "Verified" : "Verify PIN"}
@@ -1488,7 +1488,7 @@ export default function FeedPage() {
 
                         <Link
                           href={`/chat?request=${activeRequest.id}`}
-                          className="flex h-11 w-full items-center justify-center gap-2 rounded-full border-[1.5px] border-[#111111] bg-white text-[13.5px] font-semibold text-[#111111] transition-colors hover:bg-[#F3F0E9] dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#F8F7F3] dark:hover:bg-[#2B2521]"
+                          className="flex h-11 w-full items-center justify-center gap-2 rounded-full border-[1.5px] border-[#111111] bg-white text-[13.5px] font-semibold text-[#111111] transition-colors hover:bg-[#F3F0E9] dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#FCFBF9] dark:hover:bg-[#2B2521]"
                         >
                           <MessageCircle className="h-4 w-4" />
                           <span>Message {activeRequest.requesterName}</span>
@@ -1498,14 +1498,14 @@ export default function FeedPage() {
                           type="button"
                           disabled={actionBusy}
                           onClick={handleReleaseClaim}
-                          className="flex h-10 w-full cursor-pointer items-center justify-between rounded-full bg-[#F8F7F3] px-4 text-[12.5px] font-medium text-[#59534E] transition-colors hover:bg-[#EFECE4] hover:text-[#111111] disabled:opacity-60 dark:bg-[#211D1A] dark:text-[#B8B1A9] dark:hover:bg-[#2B2521] dark:hover:text-[#F8F7F3]"
+                          className="flex h-10 w-full cursor-pointer items-center justify-between rounded-full bg-[#FCFBF9] px-4 text-[12.5px] font-medium text-[#4B4743] transition-colors hover:bg-[#EFECE4] hover:text-[#111111] disabled:opacity-60 dark:bg-[#211D1A] dark:text-[#B8B1A9] dark:hover:bg-[#2B2521] dark:hover:text-[#FCFBF9]"
                         >
                           <span className="inline-flex items-center gap-1.5">
                             <span>
                               {busyAction === "release" ? "Released" : "Release claim"}
                             </span>
                           </span>
-                          <span className="text-[11.5px] text-[#59534E] tabular-nums dark:text-[#B8B1A9]">
+                          <span className="text-[11.5px] text-[#4B4743] tabular-nums dark:text-[#B8B1A9]">
                             4h window
                           </span>
                         </button>
@@ -1517,7 +1517,7 @@ export default function FeedPage() {
                         <p className="text-[11.5px] font-semibold text-[#7D7873] dark:text-[#9A938C]">
                           Request
                         </p>
-                        <p className="mt-1 break-words [overflow-wrap:anywhere] text-[14.5px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                        <p className="mt-1 break-words [overflow-wrap:anywhere] text-[14.5px] font-bold text-[#0D0D0D] dark:text-[#FCFBF9]">
                           {activeRequest.title}
                         </p>
                         <div
@@ -1530,9 +1530,9 @@ export default function FeedPage() {
                         />
                       </div>
 
-                      <div className="rounded-2xl bg-[#F8F7F3] p-3.5 dark:bg-[#211D1A]">
+                      <div className="rounded-2xl bg-[#FCFBF9] p-3.5 dark:bg-[#211D1A]">
                         <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#4A4642] dark:text-[#D1CAC2]">
-                          <Lock className="h-3.5 w-3.5 text-[#111111] dark:text-[#D8F944]" />
+                          <Lock className="h-3.5 w-3.5 text-[#111111] dark:text-[#D8FF3E]" />
                           <span>Private meetup note</span>
                         </div>
                         <p className="mt-1.5 break-words [overflow-wrap:anywhere] text-[13px] leading-relaxed text-[#4A4642] dark:text-[#D1CAC2]">
@@ -1540,9 +1540,9 @@ export default function FeedPage() {
                         </p>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 text-[12.5px] text-[#59534E] dark:text-[#B8B1A9]">
+                      <div className="flex items-center justify-between gap-2 text-[12.5px] text-[#4B4743] dark:text-[#B8B1A9]">
                         <span className="inline-flex min-w-0 items-center gap-1.5">
-                          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#D6360D]" />
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#E5390D]" />
                           <span className="truncate">
                             {activeRequest.roughLocation}
                           </span>
@@ -1581,21 +1581,21 @@ export default function FeedPage() {
               exit={{ opacity: 0, y: 8, scale: 0.98 }}
               transition={{ duration: 0.22, ease: EASE_OUT }}
               onClick={(e) => e.stopPropagation()}
-              className="flex max-h-[min(82vh,640px)] w-full max-w-[540px] flex-col overflow-hidden rounded-[28px] border border-[#E6E2D9] bg-white shadow-[0_28px_80px_-20px_rgba(17,17,17,0.3)] dark:border-[#2A2420] dark:bg-[#171412]"
+              className="flex max-h-[min(82vh,640px)] w-full max-w-[540px] flex-col overflow-hidden rounded-[28px] border border-[#E3DFD6] bg-white shadow-[0_28px_80px_-20px_rgba(17,17,17,0.3)] dark:border-[#2A2420] dark:bg-[#171412]"
             >
               <div className="flex shrink-0 items-center justify-between gap-4 border-b border-[#EFECE4] px-6 py-4 dark:border-[#2A2420]">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#D8F944] text-[#111111]">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#D8FF3E] text-[#111111]">
                     <ShieldCheck className="h-4.5 w-4.5" />
                   </span>
                   <div>
                     <h2
                       id="active-handoffs-title"
-                      className="text-[18px] font-extrabold tracking-[-0.025em] text-[#0D0D0D] dark:text-[#F8F7F3]"
+                      className="text-[18px] font-extrabold tracking-[-0.025em] text-[#0D0D0D] dark:text-[#FCFBF9]"
                     >
                       Active handoffs ({claimedRequests.length})
                     </h2>
-                    <p className="text-[12px] text-[#59534E] dark:text-[#B8B1A9]">
+                    <p className="text-[12px] text-[#4B4743] dark:text-[#B8B1A9]">
                       All currently claimed requests across your feed
                     </p>
                   </div>
@@ -1604,7 +1604,7 @@ export default function FeedPage() {
                   type="button"
                   onClick={() => setHandoffsModalOpen(false)}
                   aria-label="Close active handoffs modal"
-                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#7D7873] transition-colors hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#F8F7F3]"
+                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#7D7873] transition-colors hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#FCFBF9]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1633,12 +1633,12 @@ export default function FeedPage() {
                             <span className="text-[#D5D0C5] dark:text-[#3A322D]">·</span>
                             <span className={urgency.textClass}>{urgency.label}</span>
                           </div>
-                          <p className="mt-1 text-[14.5px] font-bold leading-snug text-[#0D0D0D] dark:text-[#F8F7F3]">
+                          <p className="mt-1 text-[14.5px] font-bold leading-snug text-[#0D0D0D] dark:text-[#FCFBF9]">
                             {item.title}
                           </p>
-                          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-[#59534E] dark:text-[#B8B1A9]">
+                          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-[#4B4743] dark:text-[#B8B1A9]">
                             <span className="inline-flex items-center gap-1">
-                              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#D6360D]" />
+                              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#E5390D]" />
                               {item.roughLocation}
                             </span>
                             <span>·</span>
@@ -1654,7 +1654,7 @@ export default function FeedPage() {
                           <Link
                             href={`/chat?request=${item.id}`}
                             onClick={() => setHandoffsModalOpen(false)}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-full border-[1.5px] border-[#111111] bg-white px-3.5 text-[12px] font-semibold text-[#111111] transition-colors hover:bg-[#F3F0E9] dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#F8F7F3] dark:hover:bg-[#2A2420]"
+                            className="inline-flex h-8 items-center gap-1.5 rounded-full border-[1.5px] border-[#111111] bg-white px-3.5 text-[12px] font-semibold text-[#111111] transition-colors hover:bg-[#F3F0E9] dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#FCFBF9] dark:hover:bg-[#2A2420]"
                           >
                             <MessageCircle className="h-3.5 w-3.5" />
                             <span>Chat</span>
@@ -1668,7 +1668,7 @@ export default function FeedPage() {
                             setPinValue("");
                             setPinError(null);
                           }}
-                          className="inline-flex h-8 cursor-pointer items-center rounded-full bg-[#D6360D] px-3.5 text-[12px] font-semibold text-white transition-colors hover:bg-[#BD2E0A]"
+                          className="inline-flex h-8 cursor-pointer items-center rounded-full bg-[#E5390D] px-3.5 text-[12px] font-semibold text-white transition-colors hover:bg-[#C9300A]"
                         >
                           {item.isOwn
                             ? "View PIN"

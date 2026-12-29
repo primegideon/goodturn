@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 declare global {
   interface Window {
@@ -28,8 +28,18 @@ interface TurnstileWidgetProps {
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
 
+const AI_STUDIO_PREVIEW_HOST_RE =
+  /^ais-(dev|pre)-[a-z0-9-]+\.[a-z0-9-]+\.run\.app$/i;
+
+const NOOP_SUBSCRIBE = () => () => {};
+
+export function isAiStudioPreviewHost(): boolean {
+  if (typeof window === "undefined") return false;
+  return AI_STUDIO_PREVIEW_HOST_RE.test(window.location.hostname);
+}
+
 export function hasTurnstileEnabled(): boolean {
-  return Boolean(SITE_KEY);
+  return Boolean(SITE_KEY) && !isAiStudioPreviewHost();
 }
 
 export function TurnstileWidget({
@@ -39,13 +49,18 @@ export function TurnstileWidget({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<string | null>(null);
   const onTokenRef = useRef(onTokenChange);
+  const canRender = useSyncExternalStore(
+    NOOP_SUBSCRIBE,
+    () => Boolean(SITE_KEY) && !isAiStudioPreviewHost(),
+    () => false
+  );
 
   useEffect(() => {
     onTokenRef.current = onTokenChange;
   }, [onTokenChange]);
 
   useEffect(() => {
-    if (!SITE_KEY) return;
+    if (!canRender) return;
     let cancelled = false;
 
     function mountWidget() {
@@ -97,9 +112,9 @@ export function TurnstileWidget({
         widgetIdRef.current = null;
       }
     };
-  }, [resetKey]);
+  }, [canRender, resetKey]);
 
-  if (!SITE_KEY) {
+  if (!canRender) {
     return null;
   }
 

@@ -142,7 +142,7 @@ function LegalHeaderInner({ docKey }: { docKey: LegalDocKey }) {
       <div
         role="status"
         aria-live="polite"
-        className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#F8F7F3] dark:bg-[#0F0D0C]"
+        className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#FCFBF9] dark:bg-[#0F0D0C]"
       >
         <UTurnSpinner size="lg" label="Opening your campus feed" />
       </div>
@@ -167,13 +167,13 @@ function LegalHeaderInner({ docKey }: { docKey: LegalDocKey }) {
         <div className="flex min-w-0 shrink-0 items-center gap-2.5 text-[12px] font-semibold sm:gap-4 sm:text-[13px]">
           <Link
             href={preservedOtherHref}
-            className="hidden whitespace-nowrap text-[#59534E] transition-colors hover:text-[#0D0D0D] sm:inline"
+            className="hidden whitespace-nowrap text-[#4B4743] transition-colors hover:text-[#0D0D0D] sm:inline"
           >
             {otherDoc.title}
           </Link>
           <Link
             href={backHref}
-            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#D6360D] px-3 text-[12px] font-semibold text-white transition-colors hover:bg-[#BD2E0A] sm:h-9 sm:px-3.5 sm:text-[12.5px]"
+            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#E5390D] px-3 text-[12px] font-semibold text-white transition-colors hover:bg-[#C9300A] sm:h-9 sm:px-3.5 sm:text-[12.5px]"
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
             <span>{backLabel}</span>
@@ -241,19 +241,19 @@ export function LegalDocumentPage({ docKey }: { docKey: LegalDocKey }) {
           ))}
         </div>
 
-        <footer className="mt-14 border-t border-[#E6D5BD] pt-6 flex flex-wrap items-center justify-between gap-4 text-[13.5px] text-[#59534E]">
+        <footer className="mt-14 border-t border-[#E6D5BD] pt-6 flex flex-wrap items-center justify-between gap-4 text-[13.5px] text-[#4B4743]">
           <span>
             Questions? Email{" "}
             <a
               href="mailto:support@goodturn.app"
-              className="font-semibold text-[#D6360D] underline underline-offset-2 hover:text-[#BD2E0A]"
+              className="font-semibold text-[#E5390D] underline underline-offset-2 hover:text-[#C9300A]"
             >
               support@goodturn.app
             </a>
           </span>
           <Link
             href={otherDoc.href}
-            className="font-semibold text-[#0D0D0D] underline underline-offset-2 hover:text-[#D6360D]"
+            className="font-semibold text-[#0D0D0D] underline underline-offset-2 hover:text-[#E5390D]"
           >
             Read {otherDoc.title}
           </Link>
