@@ -129,6 +129,15 @@ export async function POST(request: Request) {
       );
     }
 
+    // Atomically claim the one-time email alert so repeated POSTs cannot spam support.
+    const { data: claimed, error: claimErr } = await userClient.rpc(
+      "claim_report_alert",
+      { p_request_id: requestId }
+    );
+    if (claimErr || claimed !== true) {
+      return NextResponse.json({ ok: true, skipped: true });
+    }
+
     const { data: reqRow } = await userClient
       .from("requests")
       .select("id, title, status, rough_location, requester_id, school_id")

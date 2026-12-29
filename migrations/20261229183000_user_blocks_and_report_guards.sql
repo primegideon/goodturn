@@ -1,7 +1,7 @@
 -- User blocking & report-aware claiming guard
 
 create table if not exists public.user_blocks (
-  blocker_id text not null default (select auth.uid()) references public.profiles(user_id) on delete cascade,
+  blocker_id text not null default auth.uid() references public.profiles(user_id) on delete cascade,
   blocked_id text not null references public.profiles(user_id) on delete cascade,
   created_at timestamptz not null default now(),
   primary key (blocker_id, blocked_id),
@@ -127,3 +127,35 @@ $$;
 
 revoke execute on function public.claim_request(bigint) from public, anon;
 grant execute on function public.claim_request(bigint) to authenticated;
+
+-- Atomic once-only claim for internal report email alerts.
+alter table public.reports
+  add column if not exists alert_sent_at timestamptz null;
+
+create or replace function public.claim_report_alert(p_request_id bigint)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid     text := (select auth.uid());
+  v_updated int;
+begin
+  if v_uid is null or not private.is_email_verified() then
+    return false;
+  end if;
+
+  update public.reports
+  set alert_sent_at = now()
+  where request_id = p_request_id
+    and reporter_id = v_uid
+    and alert_sent_at is null;
+
+  get diagnostics v_updated = row_count;
+  return v_updated = 1;
+end;
+$$;
+
+revoke execute on function public.claim_report_alert(bigint) from public, anon;
+grant execute on function public.claim_report_alert(bigint) to authenticated;

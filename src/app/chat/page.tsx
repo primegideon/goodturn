@@ -448,7 +448,33 @@ export default function ChatPage() {
       }
       return [];
     }
-    const mapped: PreviewRequestItem[] = (data as ChatDbRequestRow[]).map(
+
+    const [{ data: myReports }, { data: hiddenPeers }] = await Promise.all([
+      backend
+        .from("reports")
+        .select("request_id")
+        .eq("reporter_id", userId),
+      backend.rpc("get_hidden_user_ids"),
+    ]);
+
+    const reportedIds = new Set<number>(
+      ((myReports as { request_id: number }[] | null) ?? []).map(
+        (row) => row.request_id
+      )
+    );
+    const hiddenUserIds = new Set<string>(
+      ((hiddenPeers as { user_id: string }[] | null) ?? []).map(
+        (row) => row.user_id
+      )
+    );
+
+    const mapped: PreviewRequestItem[] = (data as ChatDbRequestRow[])
+      .filter((r) => !reportedIds.has(r.id))
+      .filter((r) => {
+        const peerId = r.requester_id === userId ? r.helper_id : r.requester_id;
+        return !peerId || !hiddenUserIds.has(peerId);
+      })
+      .map(
       (r) => {
         const requesterName = readJoinedName(r.profiles, "Classmate");
         const status = r.status === "completed" ? "completed" : "claimed";
