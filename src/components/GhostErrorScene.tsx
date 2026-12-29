@@ -147,7 +147,7 @@ function InteractiveGhost({ paused = false }: { paused?: boolean }) {
             : { opacity: 0.22, scale: 0.92 }
         }
         transition={{ duration: 0.3, ease: EASE_OUT }}
-        className="pointer-events-none absolute inset-4 rounded-full bg-[#d8f944] blur-[22px]"
+        className="pointer-events-none absolute inset-4 rounded-full bg-[#d8ff3e] blur-[22px]"
       />
 
       {/* Soft grounded shadow that breathes opposite the float */}
@@ -199,7 +199,7 @@ function InteractiveGhost({ paused = false }: { paused?: boolean }) {
           <svg
             viewBox="0 0 180 200"
             fill="none"
-            className="h-full w-full overflow-visible drop-shadow-[0_14px_22px_rgba(214,54,13,0.14)] dark:drop-shadow-[0_18px_28px_rgba(0,0,0,0.45)]"
+            className="h-full w-full overflow-visible drop-shadow-[0_14px_22px_rgba(229,57,13,0.14)] dark:drop-shadow-[0_18px_28px_rgba(0,0,0,0.45)]"
           >
             {/* Hover sparkles matching GoodTurn lime & vermilion vibe */}
             <motion.g
@@ -213,13 +213,13 @@ function InteractiveGhost({ paused = false }: { paused?: boolean }) {
             >
               <path
                 d="M28 48 L31 56 L39 59 L31 62 L28 70 L25 62 L17 59 L25 56 Z"
-                fill="#d8f944"
+                fill="#d8ff3e"
                 stroke="#2c2420"
                 strokeWidth="2"
                 strokeLinejoin="round"
               />
-              <circle cx="152" cy="48" r="5" fill="#d6360d" />
-              <circle cx="160" cy="64" r="3" fill="#d8f944" />
+              <circle cx="152" cy="48" r="5" fill="#e5390d" />
+              <circle cx="160" cy="64" r="3" fill="#d8ff3e" />
             </motion.g>
 
             {/* Inner shadowed underside of the flowing sheet */}
@@ -379,7 +379,7 @@ function InteractiveGhost({ paused = false }: { paused?: boolean }) {
               cy="84"
               rx="6.5"
               ry="3.6"
-              fill="#d6360d"
+              fill="#e5390d"
               animate={{ opacity: hovered ? 0.34 : 0.16 }}
               transition={{ duration: 0.2 }}
             />
@@ -388,7 +388,7 @@ function InteractiveGhost({ paused = false }: { paused?: boolean }) {
               cy="84"
               rx="6.5"
               ry="3.6"
-              fill="#d6360d"
+              fill="#e5390d"
               animate={{ opacity: hovered ? 0.34 : 0.16 }}
               transition={{ duration: 0.2 }}
             />
@@ -513,13 +513,13 @@ export function GhostErrorScene({
           className="mb-3 flex items-center justify-center gap-3.5 sm:gap-5"
           aria-label={`${leftGlyph}0${rightGlyph}`}
         >
-          <span className="select-none font-[family-name:var(--font-display)] text-[clamp(4.2rem,14vw,8.6rem)] leading-none tracking-[-0.04em] text-[#d6360d] dark:text-[#e64b22]">
+          <span className="select-none font-[family-name:var(--font-display)] text-[clamp(4.2rem,14vw,8.6rem)] leading-none tracking-[-0.04em] text-[#e5390d] dark:text-[#e64b22]">
             {leftGlyph}
           </span>
 
           <InteractiveGhost paused={modalOpen} />
 
-          <span className="select-none font-[family-name:var(--font-display)] text-[clamp(4.2rem,14vw,8.6rem)] leading-none tracking-[-0.04em] text-[#d6360d] dark:text-[#e64b22]">
+          <span className="select-none font-[family-name:var(--font-display)] text-[clamp(4.2rem,14vw,8.6rem)] leading-none tracking-[-0.04em] text-[#e5390d] dark:text-[#e64b22]">
             {rightGlyph}
           </span>
         </div>
@@ -537,7 +537,7 @@ export function GhostErrorScene({
             <button
               type="button"
               onClick={onPrimaryAction}
-              className="inline-flex h-[50px] cursor-pointer items-center justify-center gap-2 rounded-full bg-[#d6360d] px-9 text-[15.5px] font-semibold text-white shadow-[0_12px_28px_-12px_rgba(214,54,13,0.65)] transition-[background-color,transform] duration-150 hover:bg-[#bd2e0a] active:scale-[0.97]"
+              className="inline-flex h-[50px] cursor-pointer items-center justify-center gap-2 rounded-full bg-[#e5390d] px-9 text-[15.5px] font-semibold text-white shadow-[0_12px_28px_-12px_rgba(229,57,13,0.65)] transition-[background-color,transform] duration-150 hover:bg-[#c9300a] active:scale-[0.97]"
             >
               {primaryIcon === "retry" && (
                 <RotateCw className="h-4 w-4" aria-hidden="true" />
@@ -547,7 +547,7 @@ export function GhostErrorScene({
           ) : (
             <Link
               href={primaryHref ?? "/feed"}
-              className="inline-flex h-[50px] items-center justify-center gap-2 rounded-full bg-[#d6360d] px-9 text-[15.5px] font-semibold text-white shadow-[0_12px_28px_-12px_rgba(214,54,13,0.65)] transition-[background-color,transform] duration-150 hover:bg-[#bd2e0a] active:scale-[0.97]"
+              className="inline-flex h-[50px] items-center justify-center gap-2 rounded-full bg-[#e5390d] px-9 text-[15.5px] font-semibold text-white shadow-[0_12px_28px_-12px_rgba(229,57,13,0.65)] transition-[background-color,transform] duration-150 hover:bg-[#c9300a] active:scale-[0.97]"
             >
               <span>{primaryLabel}</span>
             </Link>
@@ -566,7 +566,7 @@ export function GhostErrorScene({
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="mt-6 cursor-pointer text-[14px] font-medium text-[var(--muted)] underline decoration-[var(--border)] underline-offset-4 transition-colors hover:text-[var(--foreground)] hover:decoration-[#d6360d]"
+          className="mt-6 cursor-pointer text-[14px] font-medium text-[var(--muted)] underline decoration-[var(--border)] underline-offset-4 transition-colors hover:text-[var(--foreground)] hover:decoration-[#e5390d]"
         >
           {infoLinkLabel}
         </button>
@@ -624,7 +624,7 @@ export function GhostErrorScene({
               <div className="flex shrink-0 items-center justify-between gap-4 border-b border-[#2C2825] px-5 py-3.5 sm:px-6">
                 <h2
                   id="ghost-info-modal-title"
-                  className="truncate font-[family-name:var(--font-display)] text-[16px] font-bold tracking-[-0.02em] text-[#F8F7F3]"
+                  className="truncate font-[family-name:var(--font-display)] text-[16px] font-bold tracking-[-0.02em] text-[#FCFBF9]"
                 >
                   {modal.headerTitle}
                 </h2>
@@ -632,7 +632,7 @@ export function GhostErrorScene({
                   type="button"
                   onClick={() => setModalOpen(false)}
                   aria-label="Close modal"
-                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/10 bg-white/5 text-[#D4CEC7] transition-colors hover:bg-white/12 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8F944]"
+                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/10 bg-white/5 text-[#D4CEC7] transition-colors hover:bg-white/12 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8FF3E]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -641,7 +641,7 @@ export function GhostErrorScene({
               {/* Warm cream scrollable sheet matching LegalModal */}
               <div className="flex-1 overflow-y-auto bg-[#FFF4E4] text-[#111111]">
                 <article className="mx-auto max-w-[60ch] px-6 py-10 sm:px-12 sm:py-12">
-                  <span className="inline-flex items-center rounded-full bg-[#d8f944] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#111111]">
+                  <span className="inline-flex items-center rounded-full bg-[#d8ff3e] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#111111]">
                     {modal.eyebrow}
                   </span>
 
@@ -681,12 +681,12 @@ export function GhostErrorScene({
                     ))}
                   </div>
 
-                  <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[#E6D5BD] pt-6 text-[13.5px] text-[#59534E]">
+                  <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[#E6D5BD] pt-6 text-[13.5px] text-[#4B4743]">
                     <span>
                       Still stuck? Reach us at{" "}
                       <a
                         href="mailto:support@goodturn.app"
-                        className="font-semibold text-[#D6360D] underline underline-offset-2 hover:text-[#BD2E0A]"
+                        className="font-semibold text-[#E5390D] underline underline-offset-2 hover:text-[#C9300A]"
                       >
                         support@goodturn.app
                       </a>
@@ -695,7 +695,7 @@ export function GhostErrorScene({
                     <button
                       type="button"
                       onClick={() => setModalOpen(false)}
-                      className="cursor-pointer rounded-full bg-[#161412] px-5 py-2 text-[13.5px] font-semibold text-[#F8F7F3] transition-opacity hover:opacity-90"
+                      className="cursor-pointer rounded-full bg-[#161412] px-5 py-2 text-[13.5px] font-semibold text-[#FCFBF9] transition-opacity hover:opacity-90"
                     >
                       Got it
                     </button>

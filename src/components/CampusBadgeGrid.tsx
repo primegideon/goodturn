@@ -19,9 +19,9 @@ export function CampusBadgeGrid({
 
   return (
     <section aria-label={heading} className="mt-8">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E6E2D9] pb-3 dark:border-[#2A2420]">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E3DFD6] pb-3 dark:border-[#2A2420]">
         <div>
-          <h2 className="text-[19px] font-extrabold tracking-[-0.025em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+          <h2 className="text-[19px] font-extrabold tracking-[-0.025em] text-[#0D0D0D] dark:text-[#FCFBF9]">
             {heading}
           </h2>
           {subtitle && (
@@ -30,7 +30,7 @@ export function CampusBadgeGrid({
             </p>
           )}
         </div>
-        <span className="text-[12.5px] font-bold text-[#59534E] tabular-nums dark:text-[#B8B1A9]">
+        <span className="text-[12.5px] font-bold text-[#4B4743] tabular-nums dark:text-[#B8B1A9]">
           {earnedCount} / {badges.length} earned
         </span>
       </div>
@@ -49,8 +49,8 @@ export function CampusBadgeGrid({
             <div
               className={`relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full ${
                 badge.earned
-                  ? "ring-2 ring-[#D8F944] shadow-sm"
-                  : "grayscale opacity-75 ring-1 ring-[#E6E2D9] dark:ring-[#2A2420]"
+                  ? "ring-2 ring-[#D8FF3E] shadow-sm"
+                  : "grayscale opacity-75 ring-1 ring-[#E3DFD6] dark:ring-[#2A2420]"
               }`}
             >
               <img
@@ -70,7 +70,7 @@ export function CampusBadgeGrid({
 
             <div className="min-w-0 flex-1 pt-0.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[15px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                <p className="text-[15px] font-bold text-[#0D0D0D] dark:text-[#FCFBF9]">
                   {badge.name}
                 </p>
                 <span

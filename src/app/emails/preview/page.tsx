@@ -59,8 +59,8 @@ function EmailPreviewWorkspace() {
   const iframeSrc = `/api/email/preview?template=${activeEmail.id}&theme=${theme}`;
 
   return (
-    <div className="min-h-dvh w-full bg-[#F8F7F3] text-[#111111] font-[family-name:var(--font-body)]">
-      <header className="sticky top-0 z-20 border-b border-[#E6E2D9] bg-[#F8F7F3]/95 backdrop-blur-md">
+    <div className="min-h-dvh w-full bg-[#FCFBF9] text-[#111111] font-[family-name:var(--font-body)]">
+      <header className="sticky top-0 z-20 border-b border-[#E3DFD6] bg-[#FCFBF9]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1100px] flex-wrap items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
           <div className="flex items-center gap-3.5">
             <Link
@@ -78,7 +78,7 @@ function EmailPreviewWorkspace() {
               />
             </Link>
             <span className="h-4 w-px bg-[#D7D2C8]" aria-hidden="true" />
-            <h1 className="text-[14px] font-semibold tracking-[-0.01em] text-[#59534E]">
+            <h1 className="text-[14px] font-semibold tracking-[-0.01em] text-[#4B4743]">
               Email Previews
             </h1>
           </div>
@@ -96,7 +96,7 @@ function EmailPreviewWorkspace() {
                 className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold transition-colors ${
                   viewport === "desktop"
                     ? "bg-[#111111] text-white"
-                    : "text-[#59534E] hover:text-[#111111]"
+                    : "text-[#4B4743] hover:text-[#111111]"
                 }`}
               >
                 <Monitor className="h-3.5 w-3.5" />
@@ -109,7 +109,7 @@ function EmailPreviewWorkspace() {
                 className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold transition-colors ${
                   viewport === "mobile"
                     ? "bg-[#111111] text-white"
-                    : "text-[#59534E] hover:text-[#111111]"
+                    : "text-[#4B4743] hover:text-[#111111]"
                 }`}
               >
                 <Smartphone className="h-3.5 w-3.5" />
@@ -129,8 +129,8 @@ function EmailPreviewWorkspace() {
                 aria-label="Light mode preview"
                 className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-colors ${
                   theme === "light"
-                    ? "bg-[#D8F944] text-[#111111]"
-                    : "text-[#59534E] hover:text-[#111111]"
+                    ? "bg-[#D8FF3E] text-[#111111]"
+                    : "text-[#4B4743] hover:text-[#111111]"
                 }`}
               >
                 <Sun className="h-4 w-4" />
@@ -142,8 +142,8 @@ function EmailPreviewWorkspace() {
                 aria-label="Dark mode preview"
                 className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-colors ${
                   theme === "dark"
-                    ? "bg-[#111111] text-[#D8F944]"
-                    : "text-[#59534E] hover:text-[#111111]"
+                    ? "bg-[#111111] text-[#D8FF3E]"
+                    : "text-[#4B4743] hover:text-[#111111]"
                 }`}
               >
                 <Moon className="h-4 w-4" />
@@ -166,8 +166,8 @@ function EmailPreviewWorkspace() {
                 aria-pressed={isActive}
                 className={`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${
                   isActive
-                    ? "bg-[#D6360D] text-white"
-                    : "border border-[#E0DBD0] bg-white text-[#59534E] hover:border-[#111111] hover:text-[#111111]"
+                    ? "bg-[#E5390D] text-white"
+                    : "border border-[#E0DBD0] bg-white text-[#4B4743] hover:border-[#111111] hover:text-[#111111]"
                 }`}
               >
                 {email.label}
@@ -179,7 +179,7 @@ function EmailPreviewWorkspace() {
 
       <main className="mx-auto flex max-w-[1100px] flex-col items-center px-5 py-8 sm:px-8">
         <div
-          className={`w-full overflow-hidden rounded-[22px] border border-[#E6E2D9] shadow-[0_22px_54px_-28px_rgba(17,17,17,0.16)] transition-[max-width] duration-200 ${
+          className={`w-full overflow-hidden rounded-[22px] border border-[#E3DFD6] shadow-[0_22px_54px_-28px_rgba(17,17,17,0.16)] transition-[max-width] duration-200 ${
             viewport === "mobile" ? "max-w-[390px]" : "max-w-[820px]"
           } ${theme === "dark" ? "bg-[#11100F]" : "bg-white"}`}
         >
@@ -187,7 +187,7 @@ function EmailPreviewWorkspace() {
             className={`flex flex-wrap items-center gap-x-2 gap-y-1 border-b px-5 py-3 text-[13px] ${
               theme === "dark"
                 ? "border-[#2E2925] bg-[#1C1917] text-[#B8B1A9]"
-                : "border-[#ECE8DF] bg-[#FCFBFA] text-[#59534E]"
+                : "border-[#ECE8DF] bg-[#FCFBFA] text-[#4B4743]"
             }`}
           >
             <span className="font-semibold uppercase tracking-[0.06em] text-[10.5px] opacity-75">
@@ -195,7 +195,7 @@ function EmailPreviewWorkspace() {
             </span>
             <span
               className={`font-semibold ${
-                theme === "dark" ? "text-[#F8F7F3]" : "text-[#111111]"
+                theme === "dark" ? "text-[#FCFBF9]" : "text-[#111111]"
               }`}
             >
               {activeEmail.subject}
@@ -218,7 +218,7 @@ export default function EmailPreviewPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-dvh items-center justify-center bg-[#F8F7F3]">
+        <div className="flex min-h-dvh items-center justify-center bg-[#FCFBF9]">
           <UTurnSpinner size="lg" label="Loading email previews" />
         </div>
       }

@@ -53,14 +53,14 @@ const STATUS_DOT = {
 const URGENCY_TEXT = {
   urgent: { label: "Urgent", className: "text-[#DC2626] dark:text-[#F87171]" },
   today: { label: "Today", className: "text-[#B45309] dark:text-[#F59E0B]" },
-  flexible: { label: "Flexible", className: "text-[#59534E] dark:text-[#B8B1A9]" },
+  flexible: { label: "Flexible", className: "text-[#4B4743] dark:text-[#B8B1A9]" },
 } as const;
 
 function EmptyProfileTabArt({ tab }: { tab: ProfileTab }) {
   return (
     <div className="mt-5 flex flex-col items-center justify-center px-6 py-16 text-center">
       <EmptyProfileArtwork tab={tab} />
-      <h2 className="mt-5 text-[20px] font-extrabold tracking-[-0.03em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+      <h2 className="mt-5 text-[20px] font-extrabold tracking-[-0.03em] text-[#0D0D0D] dark:text-[#FCFBF9]">
         {tab === "posted"
           ? "No requests posted yet"
           : tab === "helped"
@@ -559,15 +559,15 @@ export default function ProfilePage() {
                 className="min-w-0 flex-1"
               >
           {/* Profile Header Card */}
-          <header className="flex flex-col gap-6 rounded-[28px] border border-[#E6E2D9] bg-white p-6 sm:flex-row sm:items-start sm:p-8 dark:border-[#2A2420] dark:bg-[#171412]">
-            <div className="flex h-[88px] w-[88px] shrink-0 items-center justify-center rounded-full bg-[#111111] text-[28px] font-extrabold tracking-[-0.03em] text-[#D8F944] ring-4 ring-[#D8F944]/40 dark:bg-[#D8F944] dark:text-[#111111] dark:ring-[#D8F944]/20">
+          <header className="flex flex-col gap-6 rounded-[28px] border border-[#E3DFD6] bg-white p-6 sm:flex-row sm:items-start sm:p-8 dark:border-[#2A2420] dark:bg-[#171412]">
+            <div className="flex h-[88px] w-[88px] shrink-0 items-center justify-center rounded-full bg-[#111111] text-[28px] font-extrabold tracking-[-0.03em] text-[#D8FF3E] ring-4 ring-[#D8FF3E]/40 dark:bg-[#D8FF3E] dark:text-[#111111] dark:ring-[#D8FF3E]/20">
               {getInitials(profile.fullName)}
             </div>
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-[28px] font-extrabold tracking-[-0.035em] text-[#0D0D0D] dark:text-[#F8F7F3] leading-tight">
+                  <h1 className="text-[28px] font-extrabold tracking-[-0.035em] text-[#0D0D0D] dark:text-[#FCFBF9] leading-tight">
                     {profile.fullName}
                   </h1>
                   {!profile.isSandbox && (
@@ -579,7 +579,7 @@ export default function ProfilePage() {
                   <button
                     type="button"
                     onClick={openEditModal}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E6E2D9] bg-[#F8F7F3] px-4 text-[12.5px] font-bold text-[#0D0D0D] transition-colors hover:bg-[#EFECE4] dark:border-[#2A2420] dark:bg-[#211D1A] dark:text-[#F8F7F3] dark:hover:bg-[#2B2622] cursor-pointer"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E3DFD6] bg-[#FCFBF9] px-4 text-[12.5px] font-bold text-[#0D0D0D] transition-colors hover:bg-[#EFECE4] dark:border-[#2A2420] dark:bg-[#211D1A] dark:text-[#FCFBF9] dark:hover:bg-[#2B2622] cursor-pointer"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                     <span>Edit profile</span>
@@ -596,7 +596,7 @@ export default function ProfilePage() {
               {/* Clean Unboxed Stats Row */}
               <div className="mt-5 flex flex-wrap items-center gap-6 sm:gap-8 text-[14px] tabular-nums">
                 <div className="flex items-center gap-2">
-                  <span className="font-extrabold text-[18px] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                  <span className="font-extrabold text-[18px] text-[#0D0D0D] dark:text-[#FCFBF9]">
                     {posted.length}
                   </span>
                   <span className="text-[13px] font-medium text-[#635E59] dark:text-[#A8A29C]">
@@ -604,10 +604,10 @@ export default function ProfilePage() {
                   </span>
                 </div>
 
-                <div className="h-4 w-px bg-[#E6E2D9] dark:bg-[#2A2420]" />
+                <div className="h-4 w-px bg-[#E3DFD6] dark:bg-[#2A2420]" />
 
                 <div className="flex items-center gap-2">
-                  <span className="font-extrabold text-[18px] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                  <span className="font-extrabold text-[18px] text-[#0D0D0D] dark:text-[#FCFBF9]">
                     {helped.length}
                   </span>
                   <span className="text-[13px] font-medium text-[#635E59] dark:text-[#A8A29C]">
@@ -615,10 +615,10 @@ export default function ProfilePage() {
                   </span>
                 </div>
 
-                <div className="h-4 w-px bg-[#E6E2D9] dark:bg-[#2A2420]" />
+                <div className="h-4 w-px bg-[#E3DFD6] dark:bg-[#2A2420]" />
 
                 <div className="flex items-center gap-2">
-                  <span className="font-extrabold text-[18px] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                  <span className="font-extrabold text-[18px] text-[#0D0D0D] dark:text-[#FCFBF9]">
                     {completed.length}
                   </span>
                   <span className="text-[13px] font-medium text-[#635E59] dark:text-[#A8A29C]">
@@ -640,7 +640,7 @@ export default function ProfilePage() {
           />
 
           {/* Underline Tabs */}
-          <div className="mt-8 flex items-center justify-between border-b border-[#E6E2D9] dark:border-[#2A2420]">
+          <div className="mt-8 flex items-center justify-between border-b border-[#E3DFD6] dark:border-[#2A2420]">
             <div className="flex items-center gap-7">
               {tabs.map((t) => {
                 const active = tab === t.key;
@@ -654,8 +654,8 @@ export default function ProfilePage() {
                     }}
                     className={`relative pb-3 text-[14.5px] font-bold transition-colors cursor-pointer ${
                       active
-                        ? "text-[#0D0D0D] dark:text-[#F8F7F3]"
-                        : "text-[#7A736B] hover:text-[#0D0D0D] dark:text-[#9A938C] dark:hover:text-[#F8F7F3]"
+                        ? "text-[#0D0D0D] dark:text-[#FCFBF9]"
+                        : "text-[#7A736B] hover:text-[#0D0D0D] dark:text-[#9A938C] dark:hover:text-[#FCFBF9]"
                     }`}
                   >
                     <span>{t.label}</span>
@@ -663,7 +663,7 @@ export default function ProfilePage() {
                       <motion.span
                         layoutId="profile-tab-underline"
                         transition={{ duration: 0.2, ease: EASE_OUT }}
-                        className="absolute inset-x-0 bottom-[-1px] h-[2.5px] rounded-full bg-[#D6360D]"
+                        className="absolute inset-x-0 bottom-[-1px] h-[2.5px] rounded-full bg-[#E5390D]"
                       />
                     )}
                   </button>
@@ -676,7 +676,7 @@ export default function ProfilePage() {
           {activeList.length === 0 ? (
             <EmptyProfileTabArt tab={tab} />
           ) : (
-            <div className="mt-5 overflow-hidden rounded-[26px] border border-[#E6E2D9] bg-white divide-y divide-[#EFECE4] dark:border-[#2A2420] dark:bg-[#171412] dark:divide-[#24201C]">
+            <div className="mt-5 overflow-hidden rounded-[26px] border border-[#E3DFD6] bg-white divide-y divide-[#EFECE4] dark:border-[#2A2420] dark:bg-[#171412] dark:divide-[#24201C]">
               {activeList.map((item) => {
                 const status = STATUS_DOT[item.status];
                 const isSelected = selectedId === item.id;
@@ -694,7 +694,7 @@ export default function ProfilePage() {
                     }`}
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[14.5px] font-bold tracking-[-0.01em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                      <p className="truncate text-[14.5px] font-bold tracking-[-0.01em] text-[#0D0D0D] dark:text-[#FCFBF9]">
                         {item.title}
                       </p>
                       <div
@@ -705,7 +705,7 @@ export default function ProfilePage() {
                         }`}
                       >
                         <p className="flex items-center gap-1.5 overflow-hidden text-[12.5px] text-[#635E59] dark:text-[#A8A29C]">
-                          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#D6360D]" />
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#E5390D]" />
                           <span className="truncate">{item.roughLocation}</span>
                           <span>·</span>
                           <span className="tabular-nums">
@@ -715,7 +715,7 @@ export default function ProfilePage() {
                       </div>
                     </div>
 
-                    <span className="inline-flex shrink-0 items-center gap-1.5 text-[12.5px] font-semibold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                    <span className="inline-flex shrink-0 items-center gap-1.5 text-[12.5px] font-semibold text-[#0D0D0D] dark:text-[#FCFBF9]">
                       <span className={`h-2 w-2 rounded-full ${status.dot}`} />
                       {status.label}
                     </span>
@@ -742,11 +742,11 @@ export default function ProfilePage() {
                   >
                     <div
                       onClick={(e) => e.stopPropagation()}
-                      className="max-h-[85vh] w-full max-w-[460px] min-w-0 overflow-y-auto rounded-[28px] border border-[#E6E2D9] bg-white p-6 shadow-[0_28px_80px_-20px_rgba(17,17,17,0.32)] dark:border-[#2A2420] dark:bg-[#171412] lg:max-h-[calc(100vh-6.5rem)] lg:max-w-none lg:shadow-[0_22px_54px_-28px_rgba(17,17,17,0.2)]"
+                      className="max-h-[85vh] w-full max-w-[460px] min-w-0 overflow-y-auto rounded-[28px] border border-[#E3DFD6] bg-white p-6 shadow-[0_28px_80px_-20px_rgba(17,17,17,0.32)] dark:border-[#2A2420] dark:bg-[#171412] lg:max-h-[calc(100vh-6.5rem)] lg:max-w-none lg:shadow-[0_22px_54px_-28px_rgba(17,17,17,0.2)]"
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2.5 text-[12.5px] font-semibold">
-                          <span className="inline-flex items-center gap-1.5 text-[#0D0D0D] dark:text-[#F8F7F3]">
+                          <span className="inline-flex items-center gap-1.5 text-[#0D0D0D] dark:text-[#FCFBF9]">
                             <span
                               className={`h-2 w-2 rounded-full ${STATUS_DOT[selectedRequest.status].dot}`}
                             />
@@ -761,16 +761,16 @@ export default function ProfilePage() {
                           type="button"
                           onClick={() => setSelectedId(null)}
                           aria-label="Close preview"
-                          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#7D7873] transition-colors hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#F8F7F3]"
+                          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#7D7873] transition-colors hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#FCFBF9]"
                         >
                           <X className="h-4 w-4" />
                         </button>
                       </div>
 
-                      <h2 className="mt-4 break-words [overflow-wrap:anywhere] text-[20px] font-extrabold leading-snug tracking-[-0.025em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                      <h2 className="mt-4 break-words [overflow-wrap:anywhere] text-[20px] font-extrabold leading-snug tracking-[-0.025em] text-[#0D0D0D] dark:text-[#FCFBF9]">
                         {selectedRequest.title}
                       </h2>
-                      <p className="mt-1 text-[13px] text-[#59534E] dark:text-[#B8B1A9]">
+                      <p className="mt-1 text-[13px] text-[#4B4743] dark:text-[#B8B1A9]">
                         {selectedRequest.isOwn
                           ? selectedRequest.claimedBy
                             ? `Posted by you · Claimed by ${selectedRequest.claimedBy}`
@@ -791,7 +791,7 @@ export default function ProfilePage() {
                       </div>
 
                       <div className="mt-4 flex items-start gap-2 text-[13.5px] font-medium text-[#4A4642] dark:text-[#D1CAC2]">
-                        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#D6360D]" />
+                        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#E5390D]" />
                         <span className="min-w-0 break-words [overflow-wrap:anywhere]">
                           {selectedRequest.roughLocation}
                         </span>
@@ -799,9 +799,9 @@ export default function ProfilePage() {
 
                       {selectedRequest.meetupNote &&
                         (selectedRequest.isOwn || selectedRequest.claimedBy === "You") && (
-                          <div className="mt-3 rounded-2xl bg-[#F8F7F3] p-3.5 dark:bg-[#211D1A]">
+                          <div className="mt-3 rounded-2xl bg-[#FCFBF9] p-3.5 dark:bg-[#211D1A]">
                             <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#4A4642] dark:text-[#D1CAC2]">
-                              <Lock className="h-3.5 w-3.5 text-[#111111] dark:text-[#D8F944]" />
+                              <Lock className="h-3.5 w-3.5 text-[#111111] dark:text-[#D8FF3E]" />
                               <span>Private meetup note</span>
                             </div>
                             <p className="mt-1.5 break-words [overflow-wrap:anywhere] text-[13px] leading-relaxed text-[#4A4642] dark:text-[#D1CAC2]">
@@ -818,7 +818,7 @@ export default function ProfilePage() {
                               <p className="text-[11px] font-medium text-[#A8A29C]">
                                 Safety PIN
                               </p>
-                              <p className="font-mono text-[24px] font-bold leading-tight tracking-[0.22em] text-[#D8F944] tabular-nums">
+                              <p className="font-mono text-[24px] font-bold leading-tight tracking-[0.22em] text-[#D8FF3E] tabular-nums">
                                 {selectedRequest.pinCode}
                               </p>
                             </div>
@@ -834,7 +834,7 @@ export default function ProfilePage() {
                             >
                               {copiedId === selectedRequest.id ? (
                                 <>
-                                  <Check className="h-3.5 w-3.5 text-[#D8F944]" />
+                                  <Check className="h-3.5 w-3.5 text-[#D8FF3E]" />
                                   <span>Copied</span>
                                 </>
                               ) : (
@@ -854,7 +854,7 @@ export default function ProfilePage() {
                             selectedRequest.claimedBy === "You") && (
                             <Link
                               href={`/chat?request=${selectedRequest.id}`}
-                              className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border-[1.5px] border-[#111111] bg-white px-4 text-[13px] font-semibold text-[#111111] transition-colors hover:bg-[#F3F0E9] dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#F8F7F3] dark:hover:bg-[#2A2420]"
+                              className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border-[1.5px] border-[#111111] bg-white px-4 text-[13px] font-semibold text-[#111111] transition-colors hover:bg-[#F3F0E9] dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#FCFBF9] dark:hover:bg-[#2A2420]"
                             >
                               <MessageCircle className="h-4 w-4" />
                               <span>
@@ -868,7 +868,7 @@ export default function ProfilePage() {
                           selectedRequest.status === "claimed" && (
                             <Link
                               href={`/requests/${selectedRequest.id}`}
-                              className="inline-flex h-10 flex-1 items-center justify-center rounded-full bg-[#D6360D] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#BD2E0A]"
+                              className="inline-flex h-10 flex-1 items-center justify-center rounded-full bg-[#E5390D] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#C9300A]"
                             >
                               View PIN & details
                             </Link>
@@ -876,7 +876,7 @@ export default function ProfilePage() {
                         {selectedRequest.isOwn && selectedRequest.status === "open" && (
                           <Link
                             href={`/create?focus=${selectedRequest.id}`}
-                            className="inline-flex h-10 flex-1 items-center justify-center rounded-full bg-[#D6360D] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#BD2E0A]"
+                            className="inline-flex h-10 flex-1 items-center justify-center rounded-full bg-[#E5390D] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#C9300A]"
                           >
                             Manage in Create
                           </Link>
@@ -886,7 +886,7 @@ export default function ProfilePage() {
                           selectedRequest.claimedBy === "You" && (
                             <Link
                               href={`/feed?focus=${selectedRequest.id}`}
-                              className="inline-flex h-10 flex-1 items-center justify-center rounded-full bg-[#D6360D] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#BD2E0A]"
+                              className="inline-flex h-10 flex-1 items-center justify-center rounded-full bg-[#E5390D] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#C9300A]"
                             >
                               Verify PIN
                             </Link>
@@ -918,17 +918,17 @@ export default function ProfilePage() {
               exit={{ opacity: 0, y: 8, scale: 0.98 }}
               transition={{ duration: 0.22, ease: EASE_OUT }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[460px] rounded-[28px] border border-[#E6E2D9] bg-white p-6 shadow-[0_28px_80px_-20px_rgba(17,17,17,0.28)] dark:border-[#2A2420] dark:bg-[#171412]"
+              className="w-full max-w-[460px] rounded-[28px] border border-[#E3DFD6] bg-white p-6 shadow-[0_28px_80px_-20px_rgba(17,17,17,0.28)] dark:border-[#2A2420] dark:bg-[#171412]"
             >
               <div className="flex items-center justify-between">
-                <h2 className="text-[20px] font-extrabold tracking-[-0.03em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                <h2 className="text-[20px] font-extrabold tracking-[-0.03em] text-[#0D0D0D] dark:text-[#FCFBF9]">
                   Edit profile
                 </h2>
                 <button
                   type="button"
                   onClick={() => setEditOpen(false)}
                   aria-label="Close modal"
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-[#7A736B] hover:bg-[#EFECE4] hover:text-[#0D0D0D] dark:hover:bg-[#24201C] dark:hover:text-[#F8F7F3] cursor-pointer"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-[#7A736B] hover:bg-[#EFECE4] hover:text-[#0D0D0D] dark:hover:bg-[#24201C] dark:hover:text-[#FCFBF9] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -936,7 +936,7 @@ export default function ProfilePage() {
 
               <form onSubmit={handleSaveProfile} className="mt-5 space-y-4">
                 <div>
-                  <label className="text-[12.5px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                  <label className="text-[12.5px] font-bold text-[#0D0D0D] dark:text-[#FCFBF9]">
                     Display name
                   </label>
                   <input
@@ -947,12 +947,12 @@ export default function ProfilePage() {
                       setDraftName(e.target.value);
                       if (formError) setFormError(null);
                     }}
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#E6E2D9] bg-[#F8F7F3] px-3 text-[14px] text-[#0D0D0D] outline-none focus:border-[#BFB8AC] focus:bg-white focus:outline-none focus-visible:outline-none dark:border-[#2A2420] dark:bg-[#211D1A] dark:text-[#F8F7F3] dark:focus:border-[#4A413A] dark:focus:bg-[#26211D]"
+                    className="mt-1.5 h-10 w-full rounded-xl border border-[#E3DFD6] bg-[#FCFBF9] px-3 text-[14px] text-[#0D0D0D] outline-none focus:border-[#BFB8AC] focus:bg-white focus:outline-none focus-visible:outline-none dark:border-[#2A2420] dark:bg-[#211D1A] dark:text-[#FCFBF9] dark:focus:border-[#4A413A] dark:focus:bg-[#26211D]"
                   />
                 </div>
 
                 <div>
-                  <label className="text-[12.5px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                  <label className="text-[12.5px] font-bold text-[#0D0D0D] dark:text-[#FCFBF9]">
                     Username
                   </label>
                   <div className="relative mt-1.5">
@@ -967,13 +967,13 @@ export default function ProfilePage() {
                         setDraftHandle(e.target.value);
                         if (formError) setFormError(null);
                       }}
-                      className="h-10 w-full rounded-xl border border-[#E6E2D9] bg-[#F8F7F3] pl-7 pr-3 text-[14px] text-[#0D0D0D] outline-none focus:border-[#BFB8AC] focus:bg-white focus:outline-none focus-visible:outline-none dark:border-[#2A2420] dark:bg-[#211D1A] dark:text-[#F8F7F3] dark:focus:border-[#4A413A] dark:focus:bg-[#26211D]"
+                      className="h-10 w-full rounded-xl border border-[#E3DFD6] bg-[#FCFBF9] pl-7 pr-3 text-[14px] text-[#0D0D0D] outline-none focus:border-[#BFB8AC] focus:bg-white focus:outline-none focus-visible:outline-none dark:border-[#2A2420] dark:bg-[#211D1A] dark:text-[#FCFBF9] dark:focus:border-[#4A413A] dark:focus:bg-[#26211D]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-[12.5px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3]">
+                  <label className="text-[12.5px] font-bold text-[#0D0D0D] dark:text-[#FCFBF9]">
                     Bio
                   </label>
                   <textarea
@@ -982,7 +982,7 @@ export default function ProfilePage() {
                     value={draftBio}
                     onChange={(e) => setDraftBio(e.target.value)}
                     placeholder="What you usually help with around campus…"
-                    className="mt-1.5 w-full resize-none rounded-xl border border-[#E6E2D9] bg-[#F8F7F3] p-3 text-[13.5px] text-[#0D0D0D] placeholder:text-[#9A938C] outline-none focus:border-[#BFB8AC] focus:bg-white focus:outline-none focus-visible:outline-none dark:border-[#2A2420] dark:bg-[#211D1A] dark:text-[#F8F7F3] dark:focus:border-[#4A413A] dark:focus:bg-[#26211D]"
+                    className="mt-1.5 w-full resize-none rounded-xl border border-[#E3DFD6] bg-[#FCFBF9] p-3 text-[13.5px] text-[#0D0D0D] placeholder:text-[#9A938C] outline-none focus:border-[#BFB8AC] focus:bg-white focus:outline-none focus-visible:outline-none dark:border-[#2A2420] dark:bg-[#211D1A] dark:text-[#FCFBF9] dark:focus:border-[#4A413A] dark:focus:bg-[#26211D]"
                   />
                   <p className="mt-1 text-right text-[11px] font-medium text-[#7A736B] tabular-nums">
                     {draftBio.length}/140
@@ -990,7 +990,7 @@ export default function ProfilePage() {
                 </div>
 
                 {/* Read-only verified campus info */}
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-[#EFECE4] bg-[#F8F7F3] px-3.5 py-2.5 text-[12.5px] font-medium text-[#635E59] dark:border-[#24201C] dark:bg-[#211D1A] dark:text-[#A8A29C]">
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-[#EFECE4] bg-[#FCFBF9] px-3.5 py-2.5 text-[12.5px] font-medium text-[#635E59] dark:border-[#24201C] dark:bg-[#211D1A] dark:text-[#A8A29C]">
                   <span className="truncate">
                     {profile.schoolName} · {profile.email}
                   </span>
@@ -1011,14 +1011,14 @@ export default function ProfilePage() {
                     type="button"
                     disabled={savingProfile}
                     onClick={() => setEditOpen(false)}
-                    className="h-10 rounded-full border border-[#E6E2D9] bg-[#F8F7F3] px-4 text-[13px] font-semibold text-[#0D0D0D] hover:bg-[#EFECE4] disabled:opacity-60 dark:border-[#2A2420] dark:bg-[#211D1A] dark:text-[#F8F7F3] dark:hover:bg-[#2B2622] cursor-pointer"
+                    className="h-10 rounded-full border border-[#E3DFD6] bg-[#FCFBF9] px-4 text-[13px] font-semibold text-[#0D0D0D] hover:bg-[#EFECE4] disabled:opacity-60 dark:border-[#2A2420] dark:bg-[#211D1A] dark:text-[#FCFBF9] dark:hover:bg-[#2B2622] cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={savingProfile}
-                    className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#D6360D] px-5 text-[13px] font-bold text-white transition-colors hover:bg-[#BD2E0A] disabled:opacity-70 cursor-pointer"
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#E5390D] px-5 text-[13px] font-bold text-white transition-colors hover:bg-[#C9300A] disabled:opacity-70 cursor-pointer"
                   >
                     <span>{savingProfile ? "Saved" : "Save"}</span>
                   </button>
@@ -1046,7 +1046,7 @@ export default function ProfilePage() {
               exit={{ opacity: 0, y: 8, scale: 0.98 }}
               transition={{ duration: 0.22, ease: EASE_OUT }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[440px] rounded-[28px] border border-[#E6E2D9] bg-white p-6 shadow-[0_28px_80px_-20px_rgba(17,17,17,0.32)] dark:border-[#2A2420] dark:bg-[#171412]"
+              className="w-full max-w-[440px] rounded-[28px] border border-[#E3DFD6] bg-white p-6 shadow-[0_28px_80px_-20px_rgba(17,17,17,0.32)] dark:border-[#2A2420] dark:bg-[#171412]"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">
@@ -1054,7 +1054,7 @@ export default function ProfilePage() {
                     <AlertTriangle className="h-5 w-5" />
                   </span>
                   <div>
-                    <h2 className="text-[19px] font-extrabold tracking-[-0.03em] text-[#0D0D0D] dark:text-[#F8F7F3]">
+                    <h2 className="text-[19px] font-extrabold tracking-[-0.03em] text-[#0D0D0D] dark:text-[#FCFBF9]">
                       Delete your account?
                     </h2>
                     <p className="text-[12.5px] text-[#635E59] dark:text-[#A8A29C]">
@@ -1067,7 +1067,7 @@ export default function ProfilePage() {
                   disabled={deletingAccount}
                   onClick={() => setDeleteOpen(false)}
                   aria-label="Close delete confirmation"
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-[#7A736B] hover:bg-[#EFECE4] hover:text-[#0D0D0D] dark:hover:bg-[#24201C] dark:hover:text-[#F8F7F3] cursor-pointer"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-[#7A736B] hover:bg-[#EFECE4] hover:text-[#0D0D0D] dark:hover:bg-[#24201C] dark:hover:text-[#FCFBF9] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1083,7 +1083,7 @@ export default function ProfilePage() {
                 <div>
                   <label
                     htmlFor="delete-confirm-input"
-                    className="block text-[12.5px] font-bold text-[#0D0D0D] dark:text-[#F8F7F3]"
+                    className="block text-[12.5px] font-bold text-[#0D0D0D] dark:text-[#FCFBF9]"
                   >
                     Type <span className="font-mono text-red-600 dark:text-red-400">DELETE</span> to confirm
                   </label>
@@ -1098,7 +1098,7 @@ export default function ProfilePage() {
                       if (deleteError) setDeleteError(null);
                     }}
                     placeholder="DELETE"
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#E6E2D9] bg-[#F8F7F3] px-3 text-[14px] font-mono text-[#0D0D0D] focus:border-red-500 focus:bg-white focus:outline-none dark:border-[#2A2420] dark:bg-[#211D1A] dark:text-[#F8F7F3] dark:focus:bg-[#26211D]"
+                    className="mt-1.5 h-10 w-full rounded-xl border border-[#E3DFD6] bg-[#FCFBF9] px-3 text-[14px] font-mono text-[#0D0D0D] focus:border-red-500 focus:bg-white focus:outline-none dark:border-[#2A2420] dark:bg-[#211D1A] dark:text-[#FCFBF9] dark:focus:bg-[#26211D]"
                   />
                 </div>
 
@@ -1116,7 +1116,7 @@ export default function ProfilePage() {
                     type="button"
                     disabled={deletingAccount}
                     onClick={() => setDeleteOpen(false)}
-                    className="h-10 rounded-full border border-[#E6E2D9] bg-[#F8F7F3] px-4 text-[13px] font-semibold text-[#0D0D0D] hover:bg-[#EFECE4] disabled:opacity-60 dark:border-[#2A2420] dark:bg-[#211D1A] dark:text-[#F8F7F3] dark:hover:bg-[#2B2622] cursor-pointer"
+                    className="h-10 rounded-full border border-[#E3DFD6] bg-[#FCFBF9] px-4 text-[13px] font-semibold text-[#0D0D0D] hover:bg-[#EFECE4] disabled:opacity-60 dark:border-[#2A2420] dark:bg-[#211D1A] dark:text-[#FCFBF9] dark:hover:bg-[#2B2622] cursor-pointer"
                   >
                     Cancel
                   </button>

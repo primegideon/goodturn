@@ -9,7 +9,7 @@ export function ResetBackdropArt() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#F8F7F3] select-none"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#FCFBF9] select-none"
     >
       {/* Left continuous unplugged cable spanning top edge to bottom edge */}
       <svg

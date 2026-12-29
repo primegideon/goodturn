@@ -17,7 +17,7 @@ export function EmptyFeedArtwork() {
         {/* Tiny lime star sparkle top-right */}
         <path
           d="M126 16C127.6 25.4 131.6 29.4 141 31C131.6 32.6 127.6 36.6 126 46C124.4 36.6 120.4 32.6 111 31C120.4 29.4 124.4 25.4 126 16Z"
-          fill="#D8F944"
+          fill="#D8FF3E"
           stroke="#111111"
           strokeWidth="3"
           strokeLinejoin="round"
@@ -61,7 +61,7 @@ export function EmptyFeedArtwork() {
           />
           {/* Ticket notch dots */}
           <circle cx="52" cy="45" r="3" fill="#FFFFFF" />
-          <circle cx="62" cy="45" r="3" fill="#D8F944" />
+          <circle cx="62" cy="45" r="3" fill="#D8FF3E" />
           {/* Relaxed winking smile */}
           <path
             d="M60 72C60 69.5 62 67.5 64.5 67.5C67 67.5 69 69.5 69 72"
@@ -77,8 +77,8 @@ export function EmptyFeedArtwork() {
             strokeLinecap="round"
           />
           {/* Little lime cheek sticker */}
-          <circle cx="55" cy="78" r="4" fill="#D8F944" />
-          <circle cx="97" cy="78" r="4" fill="#D8F944" />
+          <circle cx="55" cy="78" r="4" fill="#D8FF3E" />
+          <circle cx="97" cy="78" r="4" fill="#D8FF3E" />
         </g>
 
         {/* Bottom-right floating lime coffee cup / bolt coin */}
@@ -88,7 +88,7 @@ export function EmptyFeedArtwork() {
             cx="0"
             cy="0"
             r="20"
-            fill="#D8F944"
+            fill="#D8FF3E"
             stroke="#111111"
             strokeWidth="3"
           />
@@ -121,7 +121,7 @@ export function EmptyRequestsArtwork() {
         {/* Top-left sparkle */}
         <path
           d="M36 18C37.4 25.8 40.8 29.2 48.6 30.6C40.8 32 37.4 35.4 36 43.2C34.6 35.4 31.2 32 23.4 30.6C31.2 29.2 34.6 25.8 36 18Z"
-          fill="#D8F944"
+          fill="#D8FF3E"
           stroke="#111111"
           strokeWidth="2.8"
           strokeLinejoin="round"
@@ -154,7 +154,7 @@ export function EmptyRequestsArtwork() {
             width="28"
             height="16"
             rx="6"
-            fill="#D8F944"
+            fill="#D8FF3E"
             stroke="#111111"
             strokeWidth="3"
           />
@@ -162,7 +162,7 @@ export function EmptyRequestsArtwork() {
           <rect x="58" y="46" width="38" height="6" rx="3" fill="#111111" />
           <rect x="58" y="60" width="28" height="5" rx="2.5" fill="#D5D0C5" />
           <rect x="58" y="72" width="34" height="5" rx="2.5" fill="#D5D0C5" />
-          <rect x="58" y="86" width="20" height="8" rx="4" fill="#D8F944" stroke="#111111" strokeWidth="2.2" />
+          <rect x="58" y="86" width="20" height="8" rx="4" fill="#D8FF3E" stroke="#111111" strokeWidth="2.2" />
         </g>
 
         {/* Bold orange pencil overlapping bottom right */}
@@ -230,7 +230,7 @@ export function EmptyChatsArtwork({ variant = "active" }: { variant?: "active" |
         <g transform="rotate(8 106 48)">
           <path
             d="M72 24H128C135.7 24 142 30.3 142 38V62C142 69.7 135.7 76 128 76H118L121 90L104 76H72C64.3 76 58 69.7 58 62V38C58 30.3 64.3 24 72 24Z"
-            fill={variant === "closed" ? "#D5D0C5" : "#D8F944"}
+            fill={variant === "closed" ? "#D5D0C5" : "#D8FF3E"}
             stroke="#111111"
             strokeWidth="3.2"
             strokeLinejoin="round"
@@ -255,13 +255,13 @@ export function EmptyChatsArtwork({ variant = "active" }: { variant?: "active" |
           />
           {variant === "closed" ? (
             <>
-              <rect x="50" y="69" width="18" height="14" rx="4" fill="#D8F944" stroke="#111111" strokeWidth="2.6" />
+              <rect x="50" y="69" width="18" height="14" rx="4" fill="#D8FF3E" stroke="#111111" strokeWidth="2.6" />
               <path d="M54 69V65C54 62.2 56.2 60 59 60C61.8 60 64 62.2 64 65V69" stroke="#111111" strokeWidth="2.6" strokeLinecap="round" />
             </>
           ) : (
             <>
               <circle cx="42" cy="72" r="5" fill="#FFFFFF" stroke="#111111" strokeWidth="2.4" />
-              <circle cx="59" cy="72" r="5" fill="#D8F944" stroke="#111111" strokeWidth="2.4" />
+              <circle cx="59" cy="72" r="5" fill="#D8FF3E" stroke="#111111" strokeWidth="2.4" />
               <circle cx="76" cy="72" r="5" fill="#FFFFFF" stroke="#111111" strokeWidth="2.4" />
             </>
           )}
@@ -270,7 +270,7 @@ export function EmptyChatsArtwork({ variant = "active" }: { variant?: "active" |
         {/* Sparkle star */}
         <path
           d="M28 16C29.3 22.8 32.2 25.7 39 27C32.2 28.3 29.3 31.2 28 38C26.7 31.2 23.8 28.3 17 27C23.8 25.7 26.7 22.8 28 16Z"
-          fill={variant === "closed" ? "#FF4B1F" : "#D8F944"}
+          fill={variant === "closed" ? "#FF4B1F" : "#D8FF3E"}
           stroke="#111111"
           strokeWidth="2.6"
           strokeLinejoin="round"
@@ -318,7 +318,7 @@ export function EmptyProfileArtwork({ tab }: { tab: "posted" | "helped" | "compl
             cx="79"
             cy="56"
             r="20"
-            fill={tab === "completed" ? "#D8F944" : tab === "helped" ? "#FF4B1F" : "#D8F944"}
+            fill={tab === "completed" ? "#D8FF3E" : tab === "helped" ? "#FF4B1F" : "#D8FF3E"}
             stroke="#111111"
             strokeWidth="3"
           />
@@ -358,7 +358,7 @@ export function EmptyProfileArtwork({ tab }: { tab: "posted" | "helped" | "compl
           strokeLinejoin="round"
         />
         {/* Tiny right sparkle */}
-        <circle cx="134" cy="92" r="7" fill="#D8F944" stroke="#111111" strokeWidth="2.6" />
+        <circle cx="134" cy="92" r="7" fill="#D8FF3E" stroke="#111111" strokeWidth="2.6" />
       </svg>
     </div>
   );

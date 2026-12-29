@@ -147,7 +147,7 @@ function PasswordResetForm() {
   }
 
   return (
-    <div className="relative min-h-dvh w-full overflow-x-clip bg-[#F8F7F3] text-[#111111] font-[family-name:var(--font-body)]">
+    <div className="relative min-h-dvh w-full overflow-x-clip bg-[#FCFBF9] text-[#111111] font-[family-name:var(--font-body)]">
       {/* Crisp edge-to-edge unplugged cord & geometric line art backdrop */}
       <ResetBackdropArt />
 
@@ -174,7 +174,7 @@ function PasswordResetForm() {
             />
           </Link>
 
-          <div className="pointer-events-auto w-full rounded-[28px] border border-[#E6E2D9] bg-white/95 p-7 shadow-[0_24px_60px_-24px_rgba(17,17,17,0.14)] backdrop-blur-md sm:p-8">
+          <div className="pointer-events-auto w-full rounded-[28px] border border-[#E3DFD6] bg-white/95 p-7 shadow-[0_24px_60px_-24px_rgba(17,17,17,0.14)] backdrop-blur-md sm:p-8">
             <AnimatePresence mode="wait">
               {token ? (
                 <motion.div
@@ -185,14 +185,14 @@ function PasswordResetForm() {
                   transition={{ duration: 0.2, ease: EASE_OUT }}
                 >
                   <div className="flex justify-center">
-                    <span className="inline-flex items-center rounded-full bg-[#D8F944] px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#111111]">
+                    <span className="inline-flex items-center rounded-full bg-[#D8FF3E] px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#111111]">
                       Almost back in
                     </span>
                   </div>
                   <h1 className="mt-4 text-center text-balance text-[32px] font-extrabold leading-[1.06] tracking-[-0.035em] text-[#0D0D0D] sm:text-[36px]">
                     Pick a new password.
                   </h1>
-                  <p className="mt-2.5 text-center text-[14.5px] leading-[1.5] text-[#59534E]">
+                  <p className="mt-2.5 text-center text-[14.5px] leading-[1.5] text-[#4B4743]">
                     Use at least 8 characters—something easier to remember this time.
                   </p>
 
@@ -230,7 +230,7 @@ function PasswordResetForm() {
                           aria-label={
                             showPassword ? "Hide password" : "Show password"
                           }
-                          className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-[#59534E] transition-colors hover:bg-[#F3F1EC] hover:text-[#111111] disabled:pointer-events-none"
+                          className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-[#4B4743] transition-colors hover:bg-[#F3F1EC] hover:text-[#111111] disabled:pointer-events-none"
                         >
                           {showPassword ? (
                             <EyeOff className="h-4 w-4" />
@@ -244,7 +244,7 @@ function PasswordResetForm() {
                       type="submit"
                       disabled={submitting}
                       aria-disabled={submitting}
-                      className="mt-1 flex h-[46px] w-full cursor-pointer items-center justify-center rounded-full bg-[#D6360D] px-6 text-[14.5px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
+                      className="mt-1 flex h-[46px] w-full cursor-pointer items-center justify-center rounded-full bg-[#E5390D] px-6 text-[14.5px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(229,57,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#C9300A] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
                     >
                       <span>{submitting ? "Saved" : "Set new password"}</span>
                     </button>
@@ -281,7 +281,7 @@ function PasswordResetForm() {
                   </h1>
                   <p
                     role="status"
-                    className="mx-auto mt-2.5 max-w-[330px] text-[14.5px] leading-[1.55] text-[#59534E]"
+                    className="mx-auto mt-2.5 max-w-[330px] text-[14.5px] leading-[1.55] text-[#4B4743]"
                   >
                     If an account matches{" "}
                     <span className="font-semibold text-[#111111]">
@@ -296,7 +296,7 @@ function PasswordResetForm() {
                       disabled={submitting || resendCooldown > 0}
                       aria-disabled={submitting || resendCooldown > 0}
                       onClick={handleResend}
-                      className="flex h-[46px] w-full cursor-pointer items-center justify-center rounded-full bg-[#111111] px-6 text-[14px] font-semibold text-[#D8F944] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55 tabular-nums"
+                      className="flex h-[46px] w-full cursor-pointer items-center justify-center rounded-full bg-[#111111] px-6 text-[14px] font-semibold text-[#D8FF3E] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55 tabular-nums"
                     >
                       <span>
                         {submitting
@@ -314,7 +314,7 @@ function PasswordResetForm() {
                         setLinkSent(false);
                         setResendCooldown(0);
                       }}
-                      className="flex h-[44px] w-full cursor-pointer items-center justify-center rounded-full border border-[#DDD8D0] bg-white px-6 text-[14px] font-semibold text-[#59534E] transition-colors hover:border-[#111111] hover:text-[#111111] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="flex h-[44px] w-full cursor-pointer items-center justify-center rounded-full border border-[#DDD8D0] bg-white px-6 text-[14px] font-semibold text-[#4B4743] transition-colors hover:border-[#111111] hover:text-[#111111] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       Use a different email
                     </button>
@@ -329,14 +329,14 @@ function PasswordResetForm() {
                   transition={{ duration: 0.2, ease: EASE_OUT }}
                 >
                   <div className="flex justify-center">
-                    <span className="inline-flex items-center rounded-full bg-[#D8F944] px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#111111]">
+                    <span className="inline-flex items-center rounded-full bg-[#D8FF3E] px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#111111]">
                       Locked out?
                     </span>
                   </div>
                   <h1 className="mt-4 text-center text-balance text-[32px] font-extrabold leading-[1.06] tracking-[-0.035em] text-[#0D0D0D] sm:text-[36px]">
                     Happens to the best of us.
                   </h1>
-                  <p className="mt-2.5 text-center text-[14.5px] leading-[1.5] text-[#59534E]">
+                  <p className="mt-2.5 text-center text-[14.5px] leading-[1.5] text-[#4B4743]">
                     Drop your email and we’ll send a fresh link to get you back on campus.
                   </p>
 
@@ -368,7 +368,7 @@ function PasswordResetForm() {
                       type="submit"
                       disabled={submitting}
                       aria-disabled={submitting}
-                      className="mt-1 flex h-[46px] w-full cursor-pointer items-center justify-center rounded-full bg-[#D6360D] px-6 text-[14.5px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(214,54,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#BD2E0A] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
+                      className="mt-1 flex h-[46px] w-full cursor-pointer items-center justify-center rounded-full bg-[#E5390D] px-6 text-[14.5px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(229,57,13,0.62)] transition-[background-color,transform] duration-150 hover:bg-[#C9300A] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
                     >
                       <span>{submitting ? "Sent" : "Send my link"}</span>
                     </button>
@@ -378,7 +378,7 @@ function PasswordResetForm() {
                     Signed up with Google?{" "}
                     <Link
                       href="/auth"
-                      className="whitespace-nowrap font-semibold text-[#111111] underline underline-offset-2 hover:text-[#D6360D]"
+                      className="whitespace-nowrap font-semibold text-[#111111] underline underline-offset-2 hover:text-[#E5390D]"
                     >
                       Continue with Google
                     </Link>
@@ -388,11 +388,11 @@ function PasswordResetForm() {
               )}
             </AnimatePresence>
 
-            <p className="mt-6 border-t border-[#ECE8E0] pt-5 text-center text-[13.5px] text-[#59534E]">
+            <p className="mt-6 border-t border-[#ECE8E0] pt-5 text-center text-[13.5px] text-[#4B4743]">
               Remembered it?{" "}
               <Link
                 href="/auth"
-                className="font-semibold text-[#D6360D] underline underline-offset-2 hover:text-[#BD2E0A]"
+                className="font-semibold text-[#E5390D] underline underline-offset-2 hover:text-[#C9300A]"
               >
                 Sign in
               </Link>
@@ -408,7 +408,7 @@ export default function PasswordResetPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-dvh items-center justify-center bg-[#F8F7F3]">
+        <div className="flex min-h-dvh items-center justify-center bg-[#FCFBF9]">
           <UTurnSpinner size="lg" label="Loading password reset" />
         </div>
       }

@@ -24,12 +24,12 @@ type RGB = [number, number, number];
 // Curated GoodTurn light-mode palette:
 // acid lime -> mint -> sunny gold -> tangerine -> GoodTurn vermilion -> coral rose
 const PRISM_STOPS: RGB[] = [
-  [216, 249, 68],  // acid lime (#D8F944)
+  [216, 249, 68],  // acid lime (#D8FF3E)
   [185, 242, 72],  // bright lime-spark
   [250, 204, 21],  // sunny gold
   [251, 146, 60],  // vibrant amber
   [255, 75, 31],   // electric tangerine (#FF4B1F)
-  [214, 54, 13],   // GoodTurn vermilion (#D6360D)
+  [214, 54, 13],   // GoodTurn vermilion (#E5390D)
   [244, 63, 94],   // playful coral rose
 ];
 
@@ -115,7 +115,7 @@ export function GridPulseBackground({ className = "" }: GridPulseBackgroundProps
       gridCanvas.height = Math.round(height * dpr);
       if (gridCtx) {
         gridCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        gridCtx.fillStyle = "#F8F7F3";
+        gridCtx.fillStyle = "#FCFBF9";
         gridCtx.fillRect(0, 0, width, height);
 
         // Crisp subtle warm-stone hairline gridlines

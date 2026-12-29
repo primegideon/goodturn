@@ -67,7 +67,7 @@ export function UTurnSpinner({
       >
         <defs>
           <linearGradient id={`uturn-ring-${gradId}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#D6360D" />
+            <stop offset="0%" stopColor="#E5390D" />
             <stop offset="55%" stopColor="#FF7A2F" />
             <stop offset="100%" stopColor="#C8F02C" />
           </linearGradient>

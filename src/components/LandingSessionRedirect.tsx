@@ -131,7 +131,7 @@ export function LandingSessionRedirect() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#F8F7F3] dark:bg-[#0F0D0C]"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#FCFBF9] dark:bg-[#0F0D0C]"
     >
       <UTurnSpinner size="lg" label="Opening your campus feed" />
     </div>

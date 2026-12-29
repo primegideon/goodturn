@@ -11,7 +11,7 @@ interface GlobalErrorProps {
 export default function GlobalError({ error, reset }: GlobalErrorProps) {
   return (
     <html lang="en">
-      <body className="min-h-dvh bg-[#F8F7F3] text-[#111111] antialiased">
+      <body className="min-h-dvh bg-[#FCFBF9] text-[#111111] antialiased">
         <ErrorPageScene
           variant="500"
           heading="Our servers hit 1%."

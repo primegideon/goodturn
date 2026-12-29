@@ -58,7 +58,7 @@ export function LegalModal({ docKey, onClose }: LegalModalProps) {
               <div className="flex min-w-0 items-center gap-2">
                 <h2
                   id="legal-modal-title"
-                  className="truncate text-[16px] font-bold tracking-[-0.02em] text-[#F8F7F3] font-[family-name:var(--font-display)]"
+                  className="truncate text-[16px] font-bold tracking-[-0.02em] text-[#FCFBF9] font-[family-name:var(--font-display)]"
                 >
                   {doc.headerTitle}
                 </h2>
@@ -68,7 +68,7 @@ export function LegalModal({ docKey, onClose }: LegalModalProps) {
                   rel="noopener noreferrer"
                   aria-label={`Open ${doc.headerTitle} in new tab`}
                   title={`Open ${doc.headerTitle} in new tab`}
-                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#B8B1A9] transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8F944]"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#B8B1A9] transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8FF3E]"
                 >
                   <ExternalLink className="h-4 w-4" />
                 </a>
@@ -78,7 +78,7 @@ export function LegalModal({ docKey, onClose }: LegalModalProps) {
                 type="button"
                 onClick={onClose}
                 aria-label="Close document preview"
-                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/10 bg-white/5 text-[#D4CEC7] transition-colors hover:bg-white/12 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8F944]"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/10 bg-white/5 text-[#D4CEC7] transition-colors hover:bg-white/12 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8FF3E]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -120,11 +120,11 @@ export function LegalModal({ docKey, onClose }: LegalModalProps) {
                   ))}
                 </div>
 
-                <div className="mt-12 border-t border-[#E6D5BD] pt-6 text-[13.5px] text-[#59534E]">
+                <div className="mt-12 border-t border-[#E6D5BD] pt-6 text-[13.5px] text-[#4B4743]">
                   Questions? Contact{" "}
                   <a
                     href="mailto:support@goodturn.app"
-                    className="font-semibold text-[#D6360D] underline underline-offset-2 hover:text-[#BD2E0A]"
+                    className="font-semibold text-[#E5390D] underline underline-offset-2 hover:text-[#C9300A]"
                   >
                     support@goodturn.app
                   </a>
