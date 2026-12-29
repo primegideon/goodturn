@@ -13,6 +13,7 @@ interface ReportRequestModalProps {
   requestId: number | null;
   requestTitle?: string;
   onClose: () => void;
+  onReported?: (requestId: number) => void;
 }
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
@@ -22,6 +23,7 @@ export function ReportRequestModal({
   requestId,
   requestTitle,
   onClose,
+  onReported,
 }: ReportRequestModalProps) {
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -98,7 +100,8 @@ export function ReportRequestModal({
     try {
       if (!hasLiveBackend()) {
         await previewDelay(450);
-        toast.success("Report submitted. Thank you for helping keep campus safe.");
+        toast.success("Report submitted and hidden from your feed.");
+        onReported?.(requestId);
         handleClose();
         return;
       }
@@ -121,7 +124,14 @@ export function ReportRequestModal({
         return;
       }
 
-      toast.success("Report submitted. Thank you for keeping campus safe.");
+      void fetch("/api/email/report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestId }),
+      }).catch(() => undefined);
+
+      toast.success("Report submitted and hidden from your feed.");
+      onReported?.(requestId);
       handleClose();
     } catch (err) {
       setError(getFriendlyErrorMessage(err, "Could not submit your report."));

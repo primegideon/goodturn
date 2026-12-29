@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import {
   ArrowLeft,
   ArrowUp,
+  Ban,
   Check,
   CheckCheck,
   ChevronDown,
@@ -403,6 +404,7 @@ export default function ChatPage() {
   const [sending, setSending] = useState(false);
   const [sendingAudio, setSendingAudio] = useState(false);
   const [deletingMsgId, setDeletingMsgId] = useState<string | null>(null);
+  const [blockingPartner, setBlockingPartner] = useState(false);
   const [liveUserId, setLiveUserId] = useState<string | null>(null);
   const [loadingLive, setLoadingLive] = useState(false);
   const hydrating = loadingLive;
@@ -446,7 +448,33 @@ export default function ChatPage() {
       }
       return [];
     }
-    const mapped: PreviewRequestItem[] = (data as ChatDbRequestRow[]).map(
+
+    const [{ data: myReports }, { data: hiddenPeers }] = await Promise.all([
+      backend
+        .from("reports")
+        .select("request_id")
+        .eq("reporter_id", userId),
+      backend.rpc("get_hidden_user_ids"),
+    ]);
+
+    const reportedIds = new Set<number>(
+      ((myReports as { request_id: number }[] | null) ?? []).map(
+        (row) => row.request_id
+      )
+    );
+    const hiddenUserIds = new Set<string>(
+      ((hiddenPeers as { user_id: string }[] | null) ?? []).map(
+        (row) => row.user_id
+      )
+    );
+
+    const mapped: PreviewRequestItem[] = (data as ChatDbRequestRow[])
+      .filter((r) => !reportedIds.has(r.id))
+      .filter((r) => {
+        const peerId = r.requester_id === userId ? r.helper_id : r.requester_id;
+        return !peerId || !hiddenUserIds.has(peerId);
+      })
+      .map(
       (r) => {
         const requesterName = readJoinedName(r.profiles, "Classmate");
         const status = r.status === "completed" ? "completed" : "claimed";
@@ -1655,6 +1683,71 @@ export default function ChatPage() {
                     </button>
                   </>
                 )}
+                {((activeThread.isOwn && activeThread.helperId) ||
+                  (!activeThread.isOwn && activeThread.requesterId)) && (
+                  <>
+                    <span className="hidden sm:inline" aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      disabled={blockingPartner}
+                      onClick={async () => {
+                        const targetUserId = activeThread.isOwn
+                          ? activeThread.helperId
+                          : activeThread.requesterId;
+                        if (!targetUserId || blockingPartner) return;
+                        if (
+                          !window.confirm(
+                            `Block ${partnerName.split(" ")[0]}? You will no longer see each other's open requests or be able to claim them.`
+                          )
+                        ) {
+                          return;
+                        }
+                        setBlockingPartner(true);
+                        try {
+                          if (!hasLiveBackend() || !liveUserId) {
+                            toast.success(`Blocked ${partnerName.split(" ")[0]}`);
+                            return;
+                          }
+                          const backend = getBackendClient();
+                          const { error } = await backend
+                            .from("user_blocks")
+                            .insert({ blocked_id: targetUserId });
+                          if (error) {
+                            const msg = `${error.message ?? ""} ${error.code ?? ""}`.toLowerCase();
+                            if (msg.includes("23505") || msg.includes("duplicate")) {
+                              toast.info(`${partnerName.split(" ")[0]} is already blocked.`);
+                            } else {
+                              toast.error(
+                                getFriendlyErrorMessage(error, "Could not block this user.")
+                              );
+                            }
+                            return;
+                          }
+                          if (activeThread.status === "claimed") {
+                            await backend
+                              .rpc("release_request", { p_request_id: activeThread.id })
+                              .then(() => undefined, () => undefined);
+                          }
+                          setRequests((prev) =>
+                            prev.filter((r) => r.id !== activeThread.id)
+                          );
+                          setSelectedRequestId(null);
+                          toast.success(`Blocked ${partnerName.split(" ")[0]}.`);
+                        } catch (err) {
+                          toast.error(
+                            getFriendlyErrorMessage(err, "Could not block this user.")
+                          );
+                        } finally {
+                          setBlockingPartner(false);
+                        }
+                      }}
+                      className="inline-flex cursor-pointer items-center gap-1 font-semibold text-[#7D7873] transition-colors hover:text-[#DC2626] disabled:opacity-50 dark:text-[#A8A29C] dark:hover:text-[#F87171]"
+                    >
+                      <Ban className="h-3 w-3 shrink-0" />
+                      <span>{blockingPartner ? "Blocking" : "Block"}</span>
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -2168,6 +2261,20 @@ export default function ChatPage() {
         requestId={reportTarget?.id ?? null}
         requestTitle={reportTarget?.title}
         onClose={() => setReportTarget(null)}
+        onReported={(reportedId) => {
+          const target = requests.find((r) => r.id === reportedId);
+          setRequests((prev) => prev.filter((r) => r.id !== reportedId));
+          setSelectedRequestId((prev) => (prev === reportedId ? null : prev));
+          if (
+            liveUserId &&
+            target?.status === "claimed" &&
+            target.claimedBy === "You"
+          ) {
+            void getBackendClient()
+              .rpc("release_request", { p_request_id: reportedId })
+              .then(() => undefined, () => undefined);
+          }
+        }}
       />
     </AppShell>
   );

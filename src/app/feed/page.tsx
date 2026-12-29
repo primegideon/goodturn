@@ -219,8 +219,34 @@ export default function FeedPage() {
       }
     }
 
+    const [{ data: myReports }, { data: hiddenPeers }] = await Promise.all([
+      backend
+        .from("reports")
+        .select("request_id")
+        .eq("reporter_id", userId),
+      backend.rpc("get_hidden_user_ids"),
+    ]);
+
+    const reportedIds = new Set<number>(
+      ((myReports as { request_id: number }[] | null) ?? []).map(
+        (row) => row.request_id
+      )
+    );
+    const hiddenUserIds = new Set<string>(
+      ((hiddenPeers as { user_id: string }[] | null) ?? []).map(
+        (row) => row.user_id
+      )
+    );
+
     const mapped: PreviewRequestItem[] = rows
       .filter((r) => r.status !== "cancelled")
+      .filter((r) => !reportedIds.has(r.id))
+      .filter(
+        (r) =>
+          r.requester_id === userId ||
+          r.helper_id === userId ||
+          !hiddenUserIds.has(r.requester_id)
+      )
       .map((r) => {
         const requesterName = readJoinedName(r.profiles, "Classmate");
         const status =
@@ -1728,6 +1754,20 @@ export default function FeedPage() {
         requestId={reportTarget?.id ?? null}
         requestTitle={reportTarget?.title}
         onClose={() => setReportTarget(null)}
+        onReported={(reportedId) => {
+          const target = items.find((item) => item.id === reportedId);
+          setItems((prev) => prev.filter((item) => item.id !== reportedId));
+          setSelectedId((prev) => (prev === reportedId ? null : prev));
+          if (
+            liveUserId &&
+            target?.status === "claimed" &&
+            target.claimedBy === "You"
+          ) {
+            void getBackendClient()
+              .rpc("release_request", { p_request_id: reportedId })
+              .then(() => undefined, () => undefined);
+          }
+        }}
       />
     </AppShell>
   );

@@ -747,6 +747,12 @@ function RequestDetailContent() {
         return;
       }
 
+      void fetch("/api/email/report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestId: request.id }),
+      }).catch(() => undefined);
+
       toast.success("Report submitted. Thank you for keeping campus safe.");
       setReportReason("");
       setReportOpen(false);
