@@ -606,8 +606,7 @@ export default function ProfilePage() {
 
               <p className="mt-1 text-[14px] font-medium text-[#635E59] dark:text-[#A8A29C]">
                 {profile.handle.trim() ? `@${profile.handle.trim()} · ` : ""}
-                {profile.schoolName}
-                {profile.isSandbox ? " · Sandbox campus" : ""}
+                {profile.isSandbox ? "Demo Campus" : profile.schoolName}
               </p>
 
               {/* Clean Unboxed Stats Row */}

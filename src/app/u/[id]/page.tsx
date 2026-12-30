@@ -298,7 +298,7 @@ function PeerProfileContent() {
                   </div>
 
                   <p className="mt-1 text-[14px] font-medium text-[#635E59] dark:text-[#A8A29C]">
-                    @{peer.handle} · {peer.schoolName}{peer.isSandbox ? " (Sandbox)" : ""} · {peer.joinedLabel}
+                    @{peer.handle} · {peer.isSandbox ? "Demo Campus" : peer.schoolName} · {peer.joinedLabel}
                   </p>
 
                   {peer.bio && (
