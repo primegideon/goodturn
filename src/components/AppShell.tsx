@@ -199,7 +199,7 @@ function MoreMenuContent({
               }`}
             />
             <span className="truncate">
-              {isSandbox ? "Demo Campus (Sandbox)" : schoolName}
+              {isSandbox ? "Demo Campus" : schoolName}
             </span>
           </p>
         </div>
