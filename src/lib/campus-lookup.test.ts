@@ -165,3 +165,20 @@ test("extracts root domain for unlisted academic institutions and blocks academi
   assert.equal(resolveLocalCampusFromEmail("a@mail.academia.edu").isSandbox, true);
   assert.equal(resolveLocalCampusFromEmail("a@st.edu.gh").isSandbox, true);
 });
+
+test("keeps unrelated Australian state education schools in separate campuses", () => {
+  assert.equal(
+    resolveLocalCampusFromEmail("a@school-a.nsw.edu.au").schoolName,
+    "school-a.nsw.edu.au"
+  );
+  assert.equal(
+    resolveLocalCampusFromEmail("a@school-b.nsw.edu.au").schoolName,
+    "school-b.nsw.edu.au"
+  );
+  assert.equal(
+    resolveLocalCampusFromEmail("a@student.school-a.vic.edu.au").schoolName,
+    "school-a.vic.edu.au"
+  );
+  assert.equal(resolveLocalCampusFromEmail("a@nsw.edu.au").isSandbox, true);
+  assert.equal(resolveLocalCampusFromEmail("a@mail.nsw.edu.au").isSandbox, true);
+});

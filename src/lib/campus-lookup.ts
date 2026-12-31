@@ -97,6 +97,29 @@ const NON_UNIVERSITY_ACADEMIC_DOMAINS = new Set([
   "academia.edu",
 ]);
 
+const STATE_ACADEMIC_SUFFIXES = [
+  "education.nsw.edu.au",
+  "education.vic.edu.au",
+  "education.qld.edu.au",
+  "education.wa.edu.au",
+  "education.sa.edu.au",
+  "education.tas.edu.au",
+  "education.act.edu.au",
+  "education.nt.edu.au",
+  "det.nsw.edu.au",
+  "nsw.edu.au",
+  "vic.edu.au",
+  "qld.edu.au",
+  "wa.edu.au",
+  "sa.edu.au",
+  "tas.edu.au",
+  "act.edu.au",
+  "nt.edu.au",
+  "eq.edu.au",
+];
+
+const STATE_ACADEMIC_SUFFIX_SET = new Set(STATE_ACADEMIC_SUFFIXES);
+
 const GENERIC_ACADEMIC_LABELS = new Set([
   "stu",
   "student",
@@ -116,6 +139,8 @@ const GENERIC_ACADEMIC_LABELS = new Set([
   "portal",
   "campus",
   "www",
+  "det",
+  "education",
 ]);
 
 const BARE_PUBLIC_SUFFIX_RE = /^(?:edu|ac|org|com|net|gov)(?:\.[a-z]{2})?$/i;
@@ -161,7 +186,12 @@ export function resolveKnownSchoolMatch(
   const parts = lower.split(".");
   for (let i = 0; i < parts.length - 1; i++) {
     const candidate = parts.slice(i).join(".");
-    if (BARE_PUBLIC_SUFFIX_RE.test(candidate)) return null;
+    if (
+      BARE_PUBLIC_SUFFIX_RE.test(candidate) ||
+      STATE_ACADEMIC_SUFFIX_SET.has(candidate)
+    ) {
+      return null;
+    }
     const match = KNOWN_SCHOOL_DOMAINS[candidate];
     if (match) return { domain: candidate, schoolName: match };
   }
@@ -183,6 +213,18 @@ export function extractUnlistedAcademicRoot(rawDomain: string): string | null {
   }
 
   const parts = lower.split(".");
+
+  for (const suffix of STATE_ACADEMIC_SUFFIXES) {
+    if (lower === suffix) return null;
+    if (lower.endsWith(`.${suffix}`)) {
+      const suffixLen = suffix.split(".").length;
+      if (parts.length <= suffixLen) return null;
+      const inst = parts[parts.length - suffixLen - 1];
+      if (inst.length < 2 || GENERIC_ACADEMIC_LABELS.has(inst)) return null;
+      return `${inst}.${suffix}`;
+    }
+  }
+
   if (parts.length >= 2 && parts[parts.length - 1] === "edu") {
     const inst = parts[parts.length - 2];
     if (inst.length < 2 || GENERIC_ACADEMIC_LABELS.has(inst)) return null;
