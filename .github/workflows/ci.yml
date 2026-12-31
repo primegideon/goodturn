@@ -19,6 +19,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -29,11 +31,46 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Block edits to existing SQL migrations
+        if: github.event_name == 'pull_request'
+        run: |
+          CHANGED="$(git diff --name-status --diff-filter=MDR "origin/${{ github.base_ref }}...HEAD" -- migrations/)"
+          if [ -n "$CHANGED" ]; then
+            echo "Existing SQL migrations must not be modified, deleted, or renamed (add a new migration instead):"
+            echo "$CHANGED"
+            exit 1
+          fi
+
+      - name: Check new SQL migrations for disallowed subquery defaults
+        if: github.event_name == 'pull_request'
+        run: |
+          ADDED="$(git diff --name-only --diff-filter=A "origin/${{ github.base_ref }}...HEAD" -- 'migrations/*.sql')"
+          if [ -n "$ADDED" ]; then
+            if grep -niE "default\s*\(\s*select\s" $ADDED; then
+              echo "PostgreSQL rejects subqueries inside column DEFAULT expressions. Use default auth.uid() instead."
+              exit 1
+            fi
+          fi
+
+      - name: Secret & stale-domain scan
+        run: |
+          if git grep -nE "AKIA[0-9A-Z]{16}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|sk_live_|xoxb-|ghp_[0-9A-Za-z]{36}" -- src/ public/ migrations/ email-templates/; then
+            echo "Possible hardcoded secret detected."
+            exit 1
+          fi
+          if git grep -n "support@goodturn\.app" -- src/ email-templates/; then
+            echo "Stale email domain support@goodturn.app found. Use support@goodturncampus.me instead."
+            exit 1
+          fi
+
       - name: TypeScript typecheck
         run: npx tsc --noEmit
 
       - name: ESLint
         run: npm run lint
+
+      - name: Unit tests
+        run: npx --yes tsx --test src/lib/*.test.ts
 
       - name: Production build
         run: npm run build
