@@ -115,3 +115,53 @@ test("personal email domains fall back to Demo Campus sandbox", () => {
     isExactName: false,
   });
 });
+
+test("resolves arbitrary and multi-level university subdomains globally", () => {
+  assert.equal(resolveLocalCampusFromEmail("a@st.ug.edu.gh").schoolName, "University of Ghana");
+  assert.equal(
+    resolveLocalCampusFromEmail("a@students.mail.ucc.edu.gh").schoolName,
+    "University of Cape Coast"
+  );
+  assert.equal(
+    resolveLocalCampusFromEmail("a@g.ucla.edu").schoolName,
+    "University of California, Los Angeles"
+  );
+  assert.equal(
+    resolveLocalCampusFromEmail("a@g.harvard.edu").schoolName,
+    "Harvard University"
+  );
+  assert.equal(
+    resolveLocalCampusFromEmail("a@cs.stanford.edu").schoolName,
+    "Stanford University"
+  );
+  assert.equal(
+    resolveLocalCampusFromEmail("a@jesus.ox.ac.uk").schoolName,
+    "University of Oxford"
+  );
+  assert.equal(
+    resolveLocalCampusFromEmail("a@umail.ucc.ie").schoolName,
+    "University College Cork"
+  );
+  assert.equal(
+    resolveLocalCampusFromEmail("a@student.mail.rmit.edu.au").schoolName,
+    "Royal Melbourne Institute of Technology"
+  );
+});
+
+test("extracts root domain for unlisted academic institutions and blocks academia.edu", () => {
+  assert.deepEqual(resolveLocalCampusFromEmail("a@st.upsa.edu.gh"), {
+    matched: true,
+    isSandbox: false,
+    schoolName: "upsa.edu.gh",
+    isExactName: false,
+  });
+  assert.deepEqual(resolveLocalCampusFromEmail("a@student.mail.newuni.ac.uk"), {
+    matched: true,
+    isSandbox: false,
+    schoolName: "newuni.ac.uk",
+    isExactName: false,
+  });
+  assert.equal(resolveLocalCampusFromEmail("a@academia.edu").isSandbox, true);
+  assert.equal(resolveLocalCampusFromEmail("a@mail.academia.edu").isSandbox, true);
+  assert.equal(resolveLocalCampusFromEmail("a@st.edu.gh").isSandbox, true);
+});
