@@ -1,13 +1,30 @@
--- Chat read receipts (messages.read_at) and lightweight online presence (profiles.last_seen_at).
+-- Chat read receipts (messages.read_at) and isolated online presence (public.user_presence).
 
 alter table public.messages
   add column if not exists read_at timestamptz null;
 
-alter table public.profiles
-  add column if not exists last_seen_at timestamptz null;
+-- Keep presence in its own table with no direct cross-user SELECT policy so blocked users
+-- and peers outside shared handoffs cannot bypass get_peer_presence().
+create table if not exists public.user_presence (
+  user_id      text primary key references public.profiles(user_id) on delete cascade,
+  last_seen_at timestamptz not null default now()
+);
 
--- Marks all incoming messages in a participant thread as read.
-create or replace function public.mark_thread_read(p_request_id bigint)
+alter table public.user_presence enable row level security;
+
+drop policy if exists "user_presence_select_own" on public.user_presence;
+create policy "user_presence_select_own" on public.user_presence for select
+  to authenticated using (user_id = (select auth.uid()));
+
+grant select on public.user_presence to authenticated;
+
+-- Marks incoming messages up to the newest displayed timestamp as read.
+drop function if exists public.mark_thread_read(bigint);
+
+create or replace function public.mark_thread_read(
+  p_request_id bigint,
+  p_up_to timestamptz
+)
 returns integer
 language plpgsql
 security definer
@@ -18,7 +35,7 @@ declare
   v_school  bigint := private.my_school_id();
   v_updated integer := 0;
 begin
-  if v_uid is null or not private.is_email_verified() or v_school is null then
+  if v_uid is null or not private.is_email_verified() or v_school is null or p_up_to is null then
     return 0;
   end if;
 
@@ -38,15 +55,16 @@ begin
   where m.request_id = p_request_id
     and m.sender_id is not null
     and m.sender_id <> v_uid
-    and m.read_at is null;
+    and m.read_at is null
+    and m.created_at <= p_up_to;
 
   get diagnostics v_updated = row_count;
   return v_updated;
 end;
 $$;
 
-revoke execute on function public.mark_thread_read(bigint) from public, anon;
-grant execute on function public.mark_thread_read(bigint) to authenticated;
+revoke execute on function public.mark_thread_read(bigint, timestamptz) from public, anon;
+grant execute on function public.mark_thread_read(bigint, timestamptz) to authenticated;
 
 -- Updates the caller's own last_seen_at timestamp for lightweight online status.
 create or replace function public.touch_presence()
@@ -62,10 +80,11 @@ begin
     return;
   end if;
 
-  update public.profiles
+  insert into public.user_presence (user_id, last_seen_at)
+  values (v_uid, now())
+  on conflict (user_id) do update
   set last_seen_at = now()
-  where user_id = v_uid
-    and (last_seen_at is null or last_seen_at < now() - interval '30 seconds');
+  where public.user_presence.last_seen_at < now() - interval '30 seconds';
 end;
 $$;
 
@@ -81,11 +100,12 @@ stable
 security definer
 set search_path = ''
 as $$
-  select p.last_seen_at
-  from public.profiles p
+  select up.last_seen_at
+  from public.user_presence up
+  join public.profiles p on p.user_id = up.user_id
   where (select auth.uid()) is not null
     and private.is_email_verified()
-    and p.user_id = p_peer_id
+    and up.user_id = p_peer_id
     and p.school_id = private.my_school_id()
     and exists (
       select 1

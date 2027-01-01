@@ -307,9 +307,7 @@ export default function CreateRequestPage() {
 
   useEffect(() => {
     if (!composerOpen || contentTab !== "description" || !editorRef.current) {
-      if (!composerOpen) {
-        lastSyncedEditorKeyRef.current = "";
-      }
+      lastSyncedEditorKeyRef.current = "";
       return;
     }
     const syncKey = `${composerOpen}:${contentTab}:${editorSyncKey}`;

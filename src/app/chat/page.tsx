@@ -429,7 +429,21 @@ export default function ChatPage() {
   const [sendingAudio, setSendingAudio] = useState(false);
   const [deletingMsgId, setDeletingMsgId] = useState<string | null>(null);
   const [blockingPartner, setBlockingPartner] = useState(false);
-  const [partnerLastSeen, setPartnerLastSeen] = useState<string | null>(null);
+  const [partnerPresence, setPartnerPresence] = useState<{
+    peerId: string;
+    lastSeen: string | null;
+  } | null>(null);
+  const [docVisible, setDocVisible] = useState(
+    () => typeof document === "undefined" || document.visibilityState === "visible"
+  );
+
+  useEffect(() => {
+    const onVisibility = () => {
+      setDocVisible(document.visibilityState === "visible");
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
   const [liveUserId, setLiveUserId] = useState<string | null>(null);
   const [loadingLive, setLoadingLive] = useState(false);
   const hydrating = loadingLive;
@@ -746,15 +760,23 @@ export default function ChatPage() {
         void loadLiveMessages(liveUserId, reqId);
       }
       if (activePeerId) {
+        const currentPeerId = activePeerId;
         void getBackendClient()
-          .rpc("get_peer_presence", { p_peer_id: activePeerId })
+          .rpc("get_peer_presence", { p_peer_id: currentPeerId })
           .then(
             ({ data }) => {
               if (active) {
-                setPartnerLastSeen(typeof data === "string" ? data : null);
+                setPartnerPresence({
+                  peerId: currentPeerId,
+                  lastSeen: typeof data === "string" ? data : null,
+                });
               }
             },
-            () => undefined
+            () => {
+              if (active) {
+                setPartnerPresence({ peerId: currentPeerId, lastSeen: null });
+              }
+            }
           );
       }
     };
@@ -777,9 +799,9 @@ export default function ChatPage() {
     };
   }, [liveUserId, activeThread?.id, activePeerId, loadLiveMessages, loadLiveThreads]);
 
-  // Mark incoming messages seen only for the thread currently displayed on screen
+  // Mark incoming messages seen only when this thread is displayed and the tab is visible
   useEffect(() => {
-    if (!activeThread || (tab !== "active" && !viewingClosedDetail)) return;
+    if (!docVisible || !activeThread || (tab !== "active" && !viewingClosedDetail)) return;
     let latestCreatedAt: string | null = null;
     let latestMs = 0;
     for (const m of threadMessages) {
@@ -794,11 +816,14 @@ export default function ChatPage() {
       markThreadChatSeen(activeThread.id, latestCreatedAt, liveUserId);
       if (liveUserId) {
         void getBackendClient()
-          .rpc("mark_thread_read", { p_request_id: activeThread.id })
+          .rpc("mark_thread_read", {
+            p_request_id: activeThread.id,
+            p_up_to: latestCreatedAt,
+          })
           .then(() => undefined, () => undefined);
       }
     }
-  }, [activeThread, tab, viewingClosedDetail, threadMessages, liveUserId]);
+  }, [docVisible, activeThread, tab, viewingClosedDetail, threadMessages, liveUserId]);
 
   // Reset unsent draft & stop recording whenever switching threads
   const [prevThreadKey, setPrevThreadKey] = useState<string | null>(null);
@@ -1595,18 +1620,22 @@ export default function ChatPage() {
                   >
                     <span className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#111111] text-[10px] font-bold text-[#D8FF3E] dark:bg-[#D8FF3E] dark:text-[#111111]">
                       {getInitials(partnerName)}
-                      {formatPeerPresence(partnerLastSeen)?.online && (
-                        <span
-                          aria-label="Online"
-                          className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#16A34A] ring-2 ring-white dark:bg-[#22C55E] dark:ring-[#171412]"
-                        />
-                      )}
+                      {partnerPresence?.peerId === activePeerId &&
+                        formatPeerPresence(partnerPresence?.lastSeen ?? null)?.online && (
+                          <span
+                            aria-label="Online"
+                            className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#16A34A] ring-2 ring-white dark:bg-[#22C55E] dark:ring-[#171412]"
+                          />
+                        )}
                     </span>
                     <span className="truncate text-[13px] font-bold text-[#0D0D0D] dark:text-[#FCFBF9]">
                       {partnerName}
                     </span>
                     {(() => {
-                      const presence = formatPeerPresence(partnerLastSeen);
+                      if (!partnerPresence || partnerPresence.peerId !== activePeerId) {
+                        return null;
+                      }
+                      const presence = formatPeerPresence(partnerPresence.lastSeen);
                       if (!presence) return null;
                       return (
                         <span

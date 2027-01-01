@@ -548,13 +548,17 @@ export default function FeedPage() {
     return items
       .filter(
         (item) =>
-          item.status === "claimed" && (item.isOwn || item.claimedBy === "You")
+          item.status === "claimed" &&
+          (item.isOwn ||
+            (liveUserId
+              ? item.helperId === liveUserId
+              : item.claimedBy === "You"))
       )
       .sort(
         (a, b) =>
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
       );
-  }, [items]);
+  }, [items, liveUserId]);
 
   const isSplit = Boolean(activeRequest);
 
