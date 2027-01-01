@@ -21,6 +21,7 @@ import {
   Search,
   ShieldCheck,
   Snowflake,
+  Sparkles,
   Sun,
   Trash2,
   User,
@@ -35,6 +36,7 @@ import {
 } from "@/lib/onboarding-tour";
 import { getBackendClient } from "@/lib/backend";
 import { GoodTurnBrand } from "@/components/GoodTurnBrand";
+import { GoodTurnAssistantDrawer } from "@/components/GoodTurnAssistantDrawer";
 import { LegalModal } from "@/components/LegalModal";
 import { ThemeMode, useTheme } from "@/components/ThemeProvider";
 import { UTurnSpinner } from "@/components/UTurnSpinner";
@@ -293,6 +295,7 @@ export function AppShell({
   const [streakOpen, setStreakOpen] = useState(false);
   const [legalDoc, setLegalDoc] = useState<LegalDocKey | null>(null);
   const [tourOpen, setTourOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [authState, setAuthState] = useState<
     "checking" | "allowed" | "redirecting" | "error"
   >("checking");
@@ -1012,6 +1015,25 @@ export function AppShell({
               </Link>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setAssistantOpen(true)}
+            aria-label="Assistant"
+            className="flex h-11 cursor-pointer items-center gap-3 overflow-hidden rounded-2xl px-3 text-[#6B6661] transition-[background-color,color,transform] duration-150 hover:bg-[#F3F0E9] hover:text-[#111111] active:scale-[0.98] dark:text-[#A39D96] dark:hover:bg-[#211D1A] dark:hover:text-[#FCFBF9]"
+          >
+            <span className="relative flex shrink-0 items-center justify-center">
+              <Sparkles className="h-5 w-5 shrink-0" strokeWidth={1.85} />
+            </span>
+            <span
+              className={`whitespace-nowrap text-[14px] tracking-[-0.01em] transition-[opacity,transform] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+                railExpanded
+                  ? "translate-x-0 opacity-100"
+                  : "pointer-events-none -translate-x-2 opacity-0"
+              }`}
+            >
+              Assistant
+            </span>
+          </button>
         </nav>
 
         {/* Bottom Menu Popover */}
@@ -1195,6 +1217,15 @@ export function AppShell({
               {clockLabel}
             </span>
           )}
+
+          <button
+            type="button"
+            onClick={() => setAssistantOpen(true)}
+            aria-label="Open GoodTurn Assistant"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#4B4743] transition-colors hover:bg-[#ECE8DF] hover:text-[#111111] dark:text-[#B8B1A9] dark:hover:bg-[#211D1A] dark:hover:text-[#FCFBF9] md:hidden"
+          >
+            <Sparkles className="h-[17px] w-[17px]" strokeWidth={1.95} />
+          </button>
 
           <button
             type="button"
@@ -1479,6 +1510,12 @@ export function AppShell({
 
       {/* Embedded Terms of Service & Privacy Policy preview modal */}
       <LegalModal docKey={legalDoc} onClose={() => setLegalDoc(null)} />
+
+      {/* Rule-bound GoodTurn Campus Assistant */}
+      <GoodTurnAssistantDrawer
+        open={assistantOpen}
+        onClose={() => setAssistantOpen(false)}
+      />
 
       {/* Interactive GoodTurn Onboarding Tour */}
       <OnboardingTour

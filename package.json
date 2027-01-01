@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@aws-amplifygen3/backend-client-js": "^1.0.0",
+    "@aws-sdk/client-bedrock-runtime": "^3.1200.0",
     "@radix-ui/react-popover": "^1.4.1",
     "@radix-ui/react-tabs": "^1.2.6",
     "@radix-ui/react-tooltip": "^1.5.1",

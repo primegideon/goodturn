@@ -22,11 +22,13 @@ import {
   Pencil,
   Plus,
   Quote,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EmptyRequestsArtwork } from "@/components/EmptyStateArtwork";
+import { PENDING_AI_DRAFT_KEY } from "@/components/GoodTurnAssistantDrawer";
 import { CreateTableSkeleton } from "@/components/Skeletons";
 import { getBackendClient } from "@/lib/backend";
 import { getFriendlyErrorMessage } from "@/lib/errors";
@@ -177,6 +179,140 @@ export default function CreateRequestPage() {
   const [loadingLive, setLoadingLive] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiWarnings, setAiWarnings] = useState<string[]>([]);
+  const [aiNotice, setAiNotice] = useState<string | null>(null);
+  const [editorSyncKey, setEditorSyncKey] = useState<string>("");
+  const lastSyncedEditorKeyRef = useRef<string>("");
+  const aiDraftSeqRef = useRef(0);
+
+  // Load draft handed off from the sidebar GoodTurn Assistant (/create?draft=ai)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("draft") !== "ai") return;
+    let raw: string | null = null;
+    try {
+      raw = window.sessionStorage.getItem(PENDING_AI_DRAFT_KEY);
+      if (raw) window.sessionStorage.removeItem(PENDING_AI_DRAFT_KEY);
+    } catch {
+      return;
+    }
+    if (!raw) return;
+    const timer = window.setTimeout(() => {
+      try {
+        const draft = JSON.parse(raw!) as {
+          title?: string;
+          description?: string;
+          roughLocation?: string;
+          meetupNote?: string;
+          urgency?: Urgency;
+        };
+        if (draft.title) setTitle(draft.title);
+        if (draft.description) setDescriptionHtml(draft.description);
+        if (draft.roughLocation) setRoughLocation(draft.roughLocation);
+        if (draft.meetupNote) setMeetupNote(draft.meetupNote);
+        if (
+          draft.urgency === "urgent" ||
+          draft.urgency === "today" ||
+          draft.urgency === "flexible"
+        ) {
+          setUrgency(draft.urgency);
+        }
+        aiDraftSeqRef.current += 1;
+        setEditorSyncKey(`handoff-${aiDraftSeqRef.current}`);
+        setEditingId(null);
+        setContentTab("description");
+        setComposerOpen(true);
+        params.delete("draft");
+        const nextSearch = params.toString();
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}`
+        );
+      } catch {
+        // Ignore malformed draft payload
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  async function handleAiDraft() {
+    const trimmed = aiPrompt.trim();
+    if (trimmed.length < 5 || aiLoading) {
+      setFormError("Describe what you need in at least 5 characters.");
+      return;
+    }
+    setAiLoading(true);
+    setFormError(null);
+    setAiWarnings([]);
+    setAiNotice(null);
+    try {
+      const res = await fetch("/api/ai/draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "draft", prompt: trimmed }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        action?: "draft" | "clarify" | "refuse" | "answer";
+        message?: string;
+        error?: string;
+        warnings?: string[];
+        draft?: {
+          title: string;
+          description: string;
+          roughLocation: string;
+          meetupNote: string;
+          urgency: Urgency;
+        };
+      };
+      if (!res.ok || !data.ok) {
+        setFormError(data.error || "Could not generate a draft right now.");
+        return;
+      }
+      if (data.action === "clarify" || data.action === "answer") {
+        setAiNotice(
+          data.message ||
+            "Add a bit more detail — what do you need and which campus area are you near?"
+        );
+        return;
+      }
+      if (data.action === "refuse") {
+        setFormError(
+          data.message || "That request cannot be drafted under GoodTurn rules."
+        );
+        return;
+      }
+      if (!data.draft) {
+        setFormError("Could not generate a draft right now.");
+        return;
+      }
+      setTitle(data.draft.title);
+      setDescriptionHtml(data.draft.description);
+      aiDraftSeqRef.current += 1;
+      setEditorSyncKey(`ai-${aiDraftSeqRef.current}`);
+      if (data.draft.roughLocation) {
+        setRoughLocation(data.draft.roughLocation);
+      }
+      if (data.draft.meetupNote) {
+        setMeetupNote(data.draft.meetupNote);
+      }
+      setUrgency(data.draft.urgency);
+      setContentTab("description");
+      setAiWarnings(Array.isArray(data.warnings) ? data.warnings : []);
+      setAiNotice(null);
+      setAiOpen(false);
+      toast.success("Draft ready. Review and edit before posting.");
+    } catch {
+      setFormError("Could not reach the draft assistant.");
+    } finally {
+      setAiLoading(false);
+    }
+  }
 
   const editorRef = useRef<HTMLDivElement>(null);
 
@@ -301,9 +437,6 @@ export default function CreateRequestPage() {
       unsubPreview?.();
     };
   }, [loadLiveOwnRequests]);
-
-  const [editorSyncKey, setEditorSyncKey] = useState<string>("");
-  const lastSyncedEditorKeyRef = useRef<string>("");
 
   useEffect(() => {
     if (!composerOpen || contentTab !== "description" || !editorRef.current) {
@@ -1079,6 +1212,65 @@ export default function CreateRequestPage() {
                 </div>
 
                 <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+                  {editingId === null && (
+                    <div className="rounded-2xl border border-[#E3DFD6] bg-[#FAF9F5] p-3 dark:border-[#2E2824] dark:bg-[#1B1715]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#0D0D0D] dark:text-[#FCFBF9]">
+                          <Sparkles className="h-3.5 w-3.5 text-[#E5390D]" />
+                          <span>Need help wording it?</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setAiOpen((prev) => !prev)}
+                          className="cursor-pointer rounded-full border border-[#DDD8D0] bg-white px-3 py-1 text-[11.5px] font-semibold text-[#0D0D0D] transition-colors hover:bg-[#F3F0E9] dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#FCFBF9] dark:hover:bg-[#2B2521]"
+                        >
+                          {aiOpen ? "Hide" : "Draft with AI"}
+                        </button>
+                      </div>
+                      {aiOpen && (
+                        <div className="mt-2.5 space-y-2">
+                          <textarea
+                            rows={2}
+                            maxLength={400}
+                            value={aiPrompt}
+                            disabled={aiLoading}
+                            onChange={(e) => {
+                              setAiPrompt(e.target.value);
+                              if (formError) setFormError(null);
+                            }}
+                            placeholder="Say it naturally, e.g. my phone is dying at Main Library, need a USB-C charger at desk 2 asap"
+                            className="w-full resize-none rounded-xl border border-[#DDD8D0] bg-white px-3 py-2 text-[13px] text-[#0D0D0D] placeholder:text-[#8E8881] focus:border-[#BFB8AC] focus:outline-none dark:border-[#3A322D] dark:bg-[#171412] dark:text-[#FCFBF9]"
+                          />
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] text-[#635E59] dark:text-[#A8A29C]">
+                              Private details are moved to Meetup Note automatically.
+                            </span>
+                            <button
+                              type="button"
+                              disabled={aiLoading || aiPrompt.trim().length < 5}
+                              onClick={() => void handleAiDraft()}
+                              className="inline-flex h-8 shrink-0 cursor-pointer items-center rounded-full bg-[#111111] px-3.5 text-[12px] font-semibold text-[#D8FF3E] transition-colors hover:bg-[#262626] disabled:opacity-50 dark:bg-[#D8FF3E] dark:text-[#111111]"
+                            >
+                              {aiLoading ? "Drafting" : "Generate draft"}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                      {aiNotice && (
+                        <p className="mt-2 border-t border-[#E8E2D8] pt-2 text-[11.5px] font-medium text-[#4B4743] dark:border-[#2E2824] dark:text-[#CFC8BF]">
+                          {aiNotice}
+                        </p>
+                      )}
+                      {aiWarnings.length > 0 && (
+                        <ul className="mt-2 space-y-1 border-t border-[#E8E2D8] pt-2 text-[11.5px] font-medium text-[#B45309] dark:border-[#2E2824] dark:text-[#FCD34D]">
+                          {aiWarnings.map((w, i) => (
+                            <li key={i}>{w}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+
                   {/* Tooltip 1: Title */}
                   <div>
                     <div className="flex items-center gap-1.5">
