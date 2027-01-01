@@ -302,13 +302,22 @@ export default function CreateRequestPage() {
     };
   }, [loadLiveOwnRequests]);
 
+  const [editorSyncKey, setEditorSyncKey] = useState<string>("");
+  const lastSyncedEditorKeyRef = useRef<string>("");
+
   useEffect(() => {
-    if (composerOpen && contentTab === "description" && editorRef.current) {
-      if (editorRef.current.innerHTML !== descriptionHtml) {
-        editorRef.current.innerHTML = descriptionHtml;
+    if (!composerOpen || contentTab !== "description" || !editorRef.current) {
+      if (!composerOpen) {
+        lastSyncedEditorKeyRef.current = "";
       }
+      return;
     }
-  }, [composerOpen, contentTab, descriptionHtml]);
+    const syncKey = `${composerOpen}:${contentTab}:${editorSyncKey}`;
+    if (lastSyncedEditorKeyRef.current !== syncKey) {
+      lastSyncedEditorKeyRef.current = syncKey;
+      editorRef.current.innerHTML = descriptionHtml;
+    }
+  }, [composerOpen, contentTab, editorSyncKey, descriptionHtml]);
 
   // Always sort newest requests to the top and hide 7-day expired open posts
   const ownRequests = useMemo(
@@ -411,6 +420,7 @@ export default function CreateRequestPage() {
     setEditingId(item.id);
     setTitle(item.title);
     setDescriptionHtml(item.descriptionHtml);
+    setEditorSyncKey(`edit-${item.id}-${Date.now()}`);
     setRoughLocation(item.roughLocation);
     setMeetupNote(item.meetupNote);
     setUrgency(item.urgency);

@@ -20,6 +20,7 @@ import {
   Pencil,
   Play,
   Reply,
+  ShieldCheck,
   Square,
   Trash2,
   X,
@@ -68,9 +69,32 @@ interface ChatDbMessageRow {
   reply_to_id: string | null;
   created_at: string;
   edited_at: string | null;
+  read_at?: string | null;
   audio_data?: string | null;
   audio_mime?: string | null;
   audio_duration_sec?: number | null;
+}
+
+function formatPeerPresence(lastSeenIso: string | null): {
+  online: boolean;
+  label: string;
+} | null {
+  if (!lastSeenIso) return null;
+  const ms = Date.parse(lastSeenIso);
+  if (!Number.isFinite(ms)) return null;
+  const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  if (diffSec < 120) {
+    return { online: true, label: "Online" };
+  }
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) {
+    return { online: false, label: `Active ${diffMin}m ago` };
+  }
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) {
+    return { online: false, label: `Active ${diffHours}h ago` };
+  }
+  return null;
 }
 
 const MAX_VOICE_SECONDS = 60;
@@ -405,6 +429,7 @@ export default function ChatPage() {
   const [sendingAudio, setSendingAudio] = useState(false);
   const [deletingMsgId, setDeletingMsgId] = useState<string | null>(null);
   const [blockingPartner, setBlockingPartner] = useState(false);
+  const [partnerLastSeen, setPartnerLastSeen] = useState<string | null>(null);
   const [liveUserId, setLiveUserId] = useState<string | null>(null);
   const [loadingLive, setLoadingLive] = useState(false);
   const hydrating = loadingLive;
@@ -524,7 +549,7 @@ export default function ChatPage() {
     const { data, error } = await backend
       .from("messages")
       .select(
-        "id, request_id, sender_id, body, reply_to_id, created_at, edited_at, audio_data, audio_mime, audio_duration_sec"
+        "id, request_id, sender_id, body, reply_to_id, created_at, edited_at, read_at, audio_data, audio_mime, audio_duration_sec"
       )
       .eq("request_id", requestId)
       .order("created_at", { ascending: true });
@@ -569,7 +594,7 @@ export default function ChatPage() {
         audioUrl,
         audioDurationSec: isAudio ? row.audio_duration_sec ?? 1 : undefined,
         sentAt: row.created_at,
-        delivery: "delivered",
+        delivery: row.read_at ? "read" : "delivered",
         editedAt: row.edited_at ?? undefined,
         replyTo: replyRow
           ? {
@@ -703,6 +728,12 @@ export default function ChatPage() {
   }, [activeThread, messages, pendingMessages]);
 
   // Fetch & gently poll active thread messages and thread status when connected to live backend
+  const activePeerId = activeThread
+    ? activeThread.isOwn
+      ? activeThread.helperId
+      : activeThread.requesterId
+    : undefined;
+
   useEffect(() => {
     if (!liveUserId) return;
     let active = true;
@@ -713,6 +744,18 @@ export default function ChatPage() {
       void loadLiveThreads(liveUserId);
       if (reqId !== null) {
         void loadLiveMessages(liveUserId, reqId);
+      }
+      if (activePeerId) {
+        void getBackendClient()
+          .rpc("get_peer_presence", { p_peer_id: activePeerId })
+          .then(
+            ({ data }) => {
+              if (active) {
+                setPartnerLastSeen(typeof data === "string" ? data : null);
+              }
+            },
+            () => undefined
+          );
       }
     };
 
@@ -732,7 +775,7 @@ export default function ChatPage() {
       window.clearInterval(pollId);
       window.removeEventListener("focus", onFocus);
     };
-  }, [liveUserId, activeThread?.id, loadLiveMessages, loadLiveThreads]);
+  }, [liveUserId, activeThread?.id, activePeerId, loadLiveMessages, loadLiveThreads]);
 
   // Mark incoming messages seen only for the thread currently displayed on screen
   useEffect(() => {
@@ -749,6 +792,11 @@ export default function ChatPage() {
     }
     if (latestCreatedAt) {
       markThreadChatSeen(activeThread.id, latestCreatedAt, liveUserId);
+      if (liveUserId) {
+        void getBackendClient()
+          .rpc("mark_thread_read", { p_request_id: activeThread.id })
+          .then(() => undefined, () => undefined);
+      }
     }
   }, [activeThread, tab, viewingClosedDetail, threadMessages, liveUserId]);
 
@@ -1545,12 +1593,33 @@ export default function ChatPage() {
                     type="button"
                     className="inline-flex max-w-full items-center gap-2.5 rounded-full border border-[#E3DFD6] bg-white px-3.5 py-1.5 transition-colors hover:bg-[#F5F2EB] dark:border-[#2A2420] dark:bg-[#171412] dark:hover:bg-[#211D1A] cursor-pointer"
                   >
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#111111] text-[10px] font-bold text-[#D8FF3E] dark:bg-[#D8FF3E] dark:text-[#111111]">
+                    <span className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#111111] text-[10px] font-bold text-[#D8FF3E] dark:bg-[#D8FF3E] dark:text-[#111111]">
                       {getInitials(partnerName)}
+                      {formatPeerPresence(partnerLastSeen)?.online && (
+                        <span
+                          aria-label="Online"
+                          className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#16A34A] ring-2 ring-white dark:bg-[#22C55E] dark:ring-[#171412]"
+                        />
+                      )}
                     </span>
                     <span className="truncate text-[13px] font-bold text-[#0D0D0D] dark:text-[#FCFBF9]">
                       {partnerName}
                     </span>
+                    {(() => {
+                      const presence = formatPeerPresence(partnerLastSeen);
+                      if (!presence) return null;
+                      return (
+                        <span
+                          className={`hidden shrink-0 text-[11px] font-medium sm:inline ${
+                            presence.online
+                              ? "text-[#16A34A] dark:text-[#22C55E]"
+                              : "text-[#7A736B] dark:text-[#9A938C]"
+                          }`}
+                        >
+                          {presence.label}
+                        </span>
+                      );
+                    })()}
                     <span className="text-[#CBC4B9] dark:text-[#4A423C]">·</span>
                     <span className="max-w-[200px] truncate text-[12.5px] font-medium text-[#635E59] dark:text-[#A8A29C]">
                       {activeThread.title}
@@ -1644,6 +1713,7 @@ export default function ChatPage() {
 
             {/* Honest security notice & quick partner profile link for active thread */}
             {activeThread && (tab === "active" || viewingClosedDetail) && (
+              <div className="flex w-full flex-col items-center gap-1.5">
               <div className="flex w-full flex-col items-center gap-1.5 rounded-2xl border border-[#EAE6DD] bg-[#FAF9F5] px-3.5 py-2 text-center text-[11.5px] leading-snug text-[#635E59] dark:border-[#241F1C] dark:bg-[#171412] dark:text-[#A8A29C] sm:w-auto sm:flex-row sm:rounded-full sm:py-1.5">
                 <span className="inline-flex items-center gap-1.5">
                   <Lock className="h-3 w-3 shrink-0 text-[#4B4743] dark:text-[#A8A29C]" />
@@ -1748,6 +1818,13 @@ export default function ChatPage() {
                     </button>
                   </>
                 )}
+              </div>
+              {tab === "active" && (
+                <p className="inline-flex items-center gap-1.5 text-center text-[11px] text-[#635E59] dark:text-[#A8A29C]">
+                  <ShieldCheck className="h-3 w-3 shrink-0 text-[#16A34A] dark:text-[#22C55E]" />
+                  <span>Meet in a public, well-lit campus spot. Share your Safety PIN only in person.</span>
+                </p>
+              )}
               </div>
             )}
           </div>
