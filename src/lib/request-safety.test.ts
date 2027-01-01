@@ -100,3 +100,26 @@ test("allows normal campus favor requests and GoodTurn enquiries", () => {
     null
   );
 });
+
+test("strips PII from titles while keeping normal phrases like 'room for' and 'table tennis'", () => {
+  const titleRes = scanPublicRequestText(
+    "Need a charger, email alex@example.edu",
+    "Call me at 024-555-1234",
+    "Main Library"
+  );
+  assert.ok(!titleRes.sanitizedTitle.includes("alex@example.edu"));
+  assert.ok(titleRes.suggestedPrivateAddendum?.includes("alex@example.edu"));
+
+  const normalWords = scanPublicRequestText(
+    "Borrow a table tennis paddle",
+    "Need a room for our study group this afternoon.",
+    "Student Union"
+  );
+  assert.equal(normalWords.warnings.length, 0);
+  assert.equal(normalWords.suggestedPrivateAddendum, null);
+  assert.equal(normalWords.sanitizedTitle, "Borrow a table tennis paddle");
+  assert.equal(
+    normalWords.sanitizedDescription,
+    "Need a room for our study group this afternoon."
+  );
+});

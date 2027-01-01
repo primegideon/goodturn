@@ -28,7 +28,10 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EmptyRequestsArtwork } from "@/components/EmptyStateArtwork";
-import { PENDING_AI_DRAFT_KEY } from "@/components/GoodTurnAssistantDrawer";
+import {
+  AI_DRAFT_EVENT,
+  PENDING_AI_DRAFT_KEY,
+} from "@/components/GoodTurnAssistantDrawer";
 import { CreateTableSkeleton } from "@/components/Skeletons";
 import { getBackendClient } from "@/lib/backend";
 import { getFriendlyErrorMessage } from "@/lib/errors";
@@ -186,59 +189,112 @@ export default function CreateRequestPage() {
   const [aiNotice, setAiNotice] = useState<string | null>(null);
   const [editorSyncKey, setEditorSyncKey] = useState<string>("");
   const lastSyncedEditorKeyRef = useRef<string>("");
+  const [editorMounted, setEditorMounted] = useState(false);
   const aiDraftSeqRef = useRef(0);
 
-  // Load draft handed off from the sidebar GoodTurn Assistant (/create?draft=ai)
+  const escapePlainTextToHtml = useCallback((raw: string): string => {
+    return raw
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#39;");
+  }, []);
+
+  const applyDraftHandoff = useCallback(
+    (draft: {
+      title?: string;
+      description?: string;
+      roughLocation?: string;
+      meetupNote?: string;
+      urgency?: Urgency;
+    }) => {
+      if (draft.title) setTitle(draft.title);
+      if (draft.description) {
+        setDescriptionHtml(escapePlainTextToHtml(draft.description));
+      }
+      if (draft.roughLocation) setRoughLocation(draft.roughLocation);
+      if (draft.meetupNote) setMeetupNote(draft.meetupNote);
+      if (
+        draft.urgency === "urgent" ||
+        draft.urgency === "today" ||
+        draft.urgency === "flexible"
+      ) {
+        setUrgency(draft.urgency);
+      }
+      aiDraftSeqRef.current += 1;
+      setEditorSyncKey(`handoff-${aiDraftSeqRef.current}`);
+      setEditingId(null);
+      setContentTab("description");
+      setComposerOpen(true);
+    },
+    [escapePlainTextToHtml]
+  );
+
+  // Load draft handed off from the sidebar GoodTurn Assistant (cross-page & same-page)
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("draft") !== "ai") return;
-    let raw: string | null = null;
-    try {
-      raw = window.sessionStorage.getItem(PENDING_AI_DRAFT_KEY);
-      if (raw) window.sessionStorage.removeItem(PENDING_AI_DRAFT_KEY);
-    } catch {
-      return;
-    }
-    if (!raw) return;
-    const timer = window.setTimeout(() => {
-      try {
-        const draft = JSON.parse(raw!) as {
-          title?: string;
-          description?: string;
-          roughLocation?: string;
-          meetupNote?: string;
-          urgency?: Urgency;
-        };
-        if (draft.title) setTitle(draft.title);
-        if (draft.description) setDescriptionHtml(draft.description);
-        if (draft.roughLocation) setRoughLocation(draft.roughLocation);
-        if (draft.meetupNote) setMeetupNote(draft.meetupNote);
-        if (
-          draft.urgency === "urgent" ||
-          draft.urgency === "today" ||
-          draft.urgency === "flexible"
-        ) {
-          setUrgency(draft.urgency);
+
+    const onCustomDraft = (e: Event) => {
+      const detail = (e as CustomEvent<{
+        title?: string;
+        description?: string;
+        roughLocation?: string;
+        meetupNote?: string;
+        urgency?: Urgency;
+      }>).detail;
+      if (detail) {
+        try {
+          window.sessionStorage.removeItem(PENDING_AI_DRAFT_KEY);
+        } catch {
+          // Ignore storage errors
         }
-        aiDraftSeqRef.current += 1;
-        setEditorSyncKey(`handoff-${aiDraftSeqRef.current}`);
-        setEditingId(null);
-        setContentTab("description");
-        setComposerOpen(true);
-        params.delete("draft");
-        const nextSearch = params.toString();
-        window.history.replaceState(
-          null,
-          "",
-          `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}`
-        );
-      } catch {
-        // Ignore malformed draft payload
+        applyDraftHandoff(detail);
       }
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, []);
+    };
+
+    window.addEventListener(AI_DRAFT_EVENT, onCustomDraft);
+
+    const params = new URLSearchParams(window.location.search);
+    let timer: number | undefined;
+    if (params.get("draft") === "ai") {
+      let raw: string | null = null;
+      try {
+        raw = window.sessionStorage.getItem(PENDING_AI_DRAFT_KEY);
+        if (raw) window.sessionStorage.removeItem(PENDING_AI_DRAFT_KEY);
+      } catch {
+        raw = null;
+      }
+      if (raw) {
+        timer = window.setTimeout(() => {
+          try {
+            const draft = JSON.parse(raw!) as {
+              title?: string;
+              description?: string;
+              roughLocation?: string;
+              meetupNote?: string;
+              urgency?: Urgency;
+            };
+            applyDraftHandoff(draft);
+            params.delete("draft");
+            const nextSearch = params.toString();
+            window.history.replaceState(
+              null,
+              "",
+              `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}`
+            );
+          } catch {
+            // Ignore malformed draft payload
+          }
+        }, 0);
+      }
+    }
+
+    return () => {
+      window.removeEventListener(AI_DRAFT_EVENT, onCustomDraft);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [applyDraftHandoff]);
 
   async function handleAiDraft() {
     const trimmed = aiPrompt.trim();
@@ -292,7 +348,7 @@ export default function CreateRequestPage() {
         return;
       }
       setTitle(data.draft.title);
-      setDescriptionHtml(data.draft.description);
+      setDescriptionHtml(escapePlainTextToHtml(data.draft.description));
       aiDraftSeqRef.current += 1;
       setEditorSyncKey(`ai-${aiDraftSeqRef.current}`);
       if (data.draft.roughLocation) {
@@ -439,16 +495,16 @@ export default function CreateRequestPage() {
   }, [loadLiveOwnRequests]);
 
   useEffect(() => {
-    if (!composerOpen || contentTab !== "description" || !editorRef.current) {
+    if (!composerOpen || contentTab !== "description" || !editorMounted || !editorRef.current) {
       lastSyncedEditorKeyRef.current = "";
       return;
     }
     const syncKey = `${composerOpen}:${contentTab}:${editorSyncKey}`;
     if (lastSyncedEditorKeyRef.current !== syncKey) {
       lastSyncedEditorKeyRef.current = syncKey;
-      editorRef.current.innerHTML = descriptionHtml;
+      editorRef.current.innerHTML = sanitizeRichText(descriptionHtml);
     }
-  }, [composerOpen, contentTab, editorSyncKey, descriptionHtml]);
+  }, [composerOpen, contentTab, editorSyncKey, descriptionHtml, editorMounted]);
 
   // Always sort newest requests to the top and hide 7-day expired open posts
   const ownRequests = useMemo(
@@ -1393,7 +1449,13 @@ export default function CreateRequestPage() {
                       {contentTab === "description" && (
                         <div className="p-3.5">
                           <div
-                            ref={editorRef}
+                            ref={(node) => {
+                              editorRef.current = node;
+                              const isMounted = node !== null;
+                              setEditorMounted((prev) =>
+                                prev === isMounted ? prev : isMounted
+                              );
+                            }}
                             contentEditable
                             suppressContentEditableWarning
                             role="textbox"

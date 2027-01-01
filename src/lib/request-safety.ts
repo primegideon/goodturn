@@ -7,6 +7,7 @@
 export interface SafetyScanResult {
   warnings: string[];
   movedToPrivate: string[];
+  sanitizedTitle: string;
   sanitizedDescription: string;
   sanitizedRoughLocation: string;
   suggestedPrivateAddendum: string | null;
@@ -24,8 +25,9 @@ const PHONE_RE =
   /(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?|\d{2,4}[\s.-]?)\d{3}[\s.-]?\d{3,4}\b/g;
 const EMAIL_RE = /\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b/gi;
 const WHATSAPP_LINK_RE = /\b(?:https?:\/\/)?(?:wa\.me|chat\.whatsapp\.com)\/[^\s,.;]+/gi;
+// Require at least one digit in the identifier so phrases like "room for" or "table tennis" are never stripped.
 const EXACT_ROOM_RE =
-  /\b(?:room|rm|apt|apartment|suite|door|flat|locker|desk|table|booth)\s*#?\s*[a-z0-9-]{1,8}\b/gi;
+  /\b(?:room|rm|apt|apartment|suite|door|flat|locker|desk|table|booth)\s*#?\s*(?=[a-z0-9-]*\d)[a-z0-9-]{1,8}\b/gi;
 
 const BLOCK_RULES: {
   category: NonNullable<SafetyScanResult["blockCategory"]>;
@@ -96,6 +98,7 @@ export function scanPublicRequestText(
     return {
       warnings: [],
       movedToPrivate: [],
+      sanitizedTitle: rawTitle,
       sanitizedDescription: rawDescription,
       sanitizedRoughLocation: rawRoughLocation,
       suggestedPrivateAddendum: null,
@@ -106,6 +109,7 @@ export function scanPublicRequestText(
 
   const warnings: string[] = [];
   const movedToPrivate: string[] = [];
+  let sanitizedTitle = rawTitle;
   let sanitizedDesc = rawDescription;
   let sanitizedLoc = rawRoughLocation;
 
@@ -114,7 +118,8 @@ export function scanPublicRequestText(
     regex: RegExp,
     label: string,
     warningText: string,
-    minDigits = 0
+    minDigits = 0,
+    replacement = "[in private note]"
   ): string => {
     const matches = source.match(regex) ?? [];
     let updated = source;
@@ -126,7 +131,7 @@ export function scanPublicRequestText(
       if (!movedToPrivate.includes(entry)) {
         movedToPrivate.push(entry);
       }
-      updated = updated.replace(m, "[in private note]");
+      updated = updated.replace(m, replacement);
       movedAny = true;
     }
     if (movedAny && !warnings.includes(warningText)) {
@@ -134,6 +139,39 @@ export function scanPublicRequestText(
     }
     return updated;
   };
+
+  sanitizedTitle = extractIntoPrivate(
+    sanitizedTitle,
+    WHATSAPP_LINK_RE,
+    "WhatsApp",
+    "Contact link moved to your private Meetup Note.",
+    0,
+    ""
+  );
+  sanitizedTitle = extractIntoPrivate(
+    sanitizedTitle,
+    PHONE_RE,
+    "Contact",
+    "Phone number moved to your private Meetup Note.",
+    7,
+    ""
+  );
+  sanitizedTitle = extractIntoPrivate(
+    sanitizedTitle,
+    EMAIL_RE,
+    "Email",
+    "Email address moved to your private Meetup Note.",
+    0,
+    ""
+  );
+  sanitizedTitle = extractIntoPrivate(
+    sanitizedTitle,
+    EXACT_ROOM_RE,
+    "Exact spot",
+    "Exact room or desk detail moved to your private Meetup Note.",
+    0,
+    ""
+  );
 
   sanitizedDesc = extractIntoPrivate(
     sanitizedDesc,
@@ -163,24 +201,41 @@ export function scanPublicRequestText(
 
   sanitizedLoc = extractIntoPrivate(
     sanitizedLoc,
+    WHATSAPP_LINK_RE,
+    "WhatsApp",
+    "Contact link moved to your private Meetup Note.",
+    0,
+    ""
+  );
+  sanitizedLoc = extractIntoPrivate(
+    sanitizedLoc,
     PHONE_RE,
     "Contact",
     "Phone number moved to your private Meetup Note.",
-    7
+    7,
+    ""
   );
   sanitizedLoc = extractIntoPrivate(
     sanitizedLoc,
     EMAIL_RE,
     "Email",
-    "Email address moved to your private Meetup Note."
+    "Email address moved to your private Meetup Note.",
+    0,
+    ""
   );
   sanitizedLoc = extractIntoPrivate(
     sanitizedLoc,
     EXACT_ROOM_RE,
     "Exact spot",
-    "Exact room or desk detail moved to your private Meetup Note."
+    "Exact room or desk detail moved to your private Meetup Note.",
+    0,
+    ""
   );
 
+  sanitizedTitle = sanitizedTitle
+    .replace(/[,·-]\s*$/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
   sanitizedDesc = sanitizedDesc
     .replace(/\s*\[in private note\](\s*\[in private note\])+/g, " [in private note]")
     .replace(/\s{2,}/g, " ")
@@ -194,6 +249,7 @@ export function scanPublicRequestText(
   return {
     warnings,
     movedToPrivate,
+    sanitizedTitle,
     sanitizedDescription: sanitizedDesc,
     sanitizedRoughLocation: sanitizedLoc,
     suggestedPrivateAddendum:

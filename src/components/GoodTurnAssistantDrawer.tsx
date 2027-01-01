@@ -37,6 +37,7 @@ interface GoodTurnAssistantDrawerProps {
 }
 
 export const PENDING_AI_DRAFT_KEY = "goodturn_ai_pending_draft_v1";
+export const AI_DRAFT_EVENT = "goodturn-ai-draft-handoff";
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
@@ -97,10 +98,13 @@ export function GoodTurnAssistantDrawer({
     setSending(true);
 
     try {
+      const history = messages
+        .slice(-6)
+        .map((m) => ({ role: m.role, text: m.text.slice(0, 300) }));
       const res = await fetch("/api/ai/draft", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "chat", prompt }),
+        body: JSON.stringify({ mode: "chat", prompt, history }),
       });
       const data = (await res.json()) as {
         ok?: boolean;
@@ -160,11 +164,14 @@ export function GoodTurnAssistantDrawer({
         PENDING_AI_DRAFT_KEY,
         JSON.stringify(draft)
       );
+      window.dispatchEvent(new CustomEvent(AI_DRAFT_EVENT, { detail: draft }));
     } catch {
       // Ignore storage errors
     }
     onClose();
-    router.push("/create?draft=ai");
+    if (window.location.pathname !== "/create") {
+      router.push("/create?draft=ai");
+    }
   }
 
   return (

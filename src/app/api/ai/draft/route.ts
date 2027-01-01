@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import {
   BedrockRuntimeClient,
   ConverseCommand,
+  type Message,
   type ToolConfiguration,
 } from "@aws-sdk/client-bedrock-runtime";
 import { createClient } from "@aws-amplifygen3/backend-client-js";
@@ -23,9 +24,15 @@ export interface AgentDraftPayload {
   urgency: Urgency;
 }
 
+interface HistoryTurn {
+  role?: string;
+  text?: string;
+}
+
 interface AgentRequestBody {
   mode?: AgentMode;
   prompt?: string;
+  history?: HistoryTurn[];
 }
 
 interface LiveContextSnapshot {
@@ -82,6 +89,24 @@ function clamp(raw: unknown, max: number, fallback = ""): string {
 function normalizeUrgency(raw: unknown): Urgency {
   if (raw === "urgent" || raw === "today" || raw === "flexible") return raw;
   return "today";
+}
+
+function normalizeHistory(raw: unknown): { role: "user" | "assistant"; text: string }[] {
+  if (!Array.isArray(raw)) return [];
+  const turns: { role: "user" | "assistant"; text: string }[] = [];
+  for (const item of raw.slice(-6)) {
+    if (!item || typeof item !== "object") continue;
+    const role = (item as HistoryTurn).role;
+    const text = clamp((item as HistoryTurn).text, 300);
+    if ((role === "user" || role === "assistant") && text.length > 0) {
+      turns.push({ role, text });
+    }
+  }
+  // Ensure Bedrock messages start with a user turn.
+  while (turns.length > 0 && turns[0].role !== "user") {
+    turns.shift();
+  }
+  return turns;
 }
 
 const AGENT_RULES_SYSTEM_PROMPT = [
@@ -217,8 +242,7 @@ function buildDeterministicDraft(prompt: string): {
         ? "flexible"
         : "today";
 
-  const title =
-    trimmed.length > 72 ? `${trimmed.slice(0, 69).trim()}` : trimmed;
+  const title = trimmed.length > 72 ? trimmed.slice(0, 69).trim() : trimmed;
   return {
     action: "draft",
     draft: {
@@ -233,7 +257,8 @@ function buildDeterministicDraft(prompt: string): {
 
 function answerDeterministically(
   prompt: string,
-  ctx: LiveContextSnapshot | null
+  ctx: LiveContextSnapshot | null,
+  contextUnavailable: boolean
 ): {
   action: "answer" | "draft" | "clarify";
   message?: string;
@@ -250,6 +275,14 @@ function answerDeterministically(
     )
   ) {
     return buildDeterministicDraft(prompt);
+  }
+
+  if (contextUnavailable) {
+    return {
+      action: "answer",
+      message:
+        "I couldn't load your live campus activity right now. Please try again in a moment, or ask me to draft a request.",
+    };
   }
 
   if (!ctx) {
@@ -340,22 +373,37 @@ function answerDeterministically(
   };
 }
 
+interface ReqRow {
+  id: number;
+  requester_id: string;
+  helper_id: string | null;
+  title: string;
+  rough_location: string;
+  urgency: string;
+  status: string;
+  created_at: string;
+  expires_at: string;
+  claim_expires_at: string | null;
+}
+
 async function fetchLiveContext(
   backendUrl: string,
   publishableKey: string,
   accessToken: string,
   userId: string
-): Promise<LiveContextSnapshot | null> {
+): Promise<{ snapshot: LiveContextSnapshot | null; error: boolean }> {
   try {
     const userClient = createClient(backendUrl, publishableKey, {
       webTokenProvider: async () => accessToken,
     });
 
-    const { data: profData } = await userClient
+    const { data: profData, error: profErr } = await userClient
       .from("profiles")
       .select("school_id")
       .eq("user_id", userId)
       .maybeSingle();
+
+    if (profErr) return { snapshot: null, error: true };
 
     const schoolId = (profData as { school_id?: number } | null)?.school_id;
     let schoolName = "Demo Campus";
@@ -371,23 +419,50 @@ async function fetchLiveContext(
       if (s?.name && !isSandbox) schoolName = s.name;
     }
 
-    const since24h = Date.now() - 24 * 60 * 60 * 1000;
-    const [{ data: reqRows }, { data: myReports }, { data: hiddenPeers }] =
-      await Promise.all([
-        userClient
-          .from("requests")
-          .select(
-            "id, requester_id, helper_id, title, rough_location, urgency, status, created_at, expires_at, claim_expires_at"
-          )
-          .neq("status", "cancelled")
-          .order("created_at", { ascending: false })
-          .limit(30),
-        userClient
-          .from("reports")
-          .select("request_id")
-          .eq("reporter_id", userId),
-        userClient.rpc("get_hidden_user_ids"),
-      ]);
+    const since24hIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+    // Query caller's own activity separately from the public feed sample so 30+ newer
+    // campus posts can never hide active handoffs, recent chats, or daily quota usage.
+    const [
+      { data: openFeedData, error: feedErr },
+      { data: myReqData, error: myReqErr },
+      { data: quotaData, error: quotaErr },
+      { data: myReports, error: reportsErr },
+      { data: hiddenPeers, error: hiddenErr },
+    ] = await Promise.all([
+      userClient
+        .from("requests")
+        .select(
+          "id, requester_id, helper_id, title, rough_location, urgency, status, created_at, expires_at, claim_expires_at"
+        )
+        .eq("status", "open")
+        .order("created_at", { ascending: false })
+        .limit(25),
+      userClient
+        .from("requests")
+        .select(
+          "id, requester_id, helper_id, title, rough_location, urgency, status, created_at, expires_at, claim_expires_at"
+        )
+        .or(`requester_id.eq.${userId},helper_id.eq.${userId}`)
+        .in("status", ["claimed", "completed"])
+        .order("created_at", { ascending: false })
+        .limit(25),
+      userClient
+        .from("requests")
+        .select("id")
+        .eq("requester_id", userId)
+        .neq("status", "cancelled")
+        .gte("created_at", since24hIso),
+      userClient
+        .from("reports")
+        .select("request_id")
+        .eq("reporter_id", userId),
+      userClient.rpc("get_hidden_user_ids"),
+    ]);
+
+    if (feedErr || myReqErr || quotaErr || reportsErr || hiddenErr) {
+      return { snapshot: null, error: true };
+    }
 
     const reportedIds = new Set<number>(
       ((myReports as { request_id: number }[] | null) ?? []).map(
@@ -400,59 +475,29 @@ async function fetchLiveContext(
       )
     );
 
-    const list =
-      (reqRows as
-        | {
-            id: number;
-            requester_id: string;
-            helper_id: string | null;
-            title: string;
-            rough_location: string;
-            urgency: string;
-            status: string;
-            created_at: string;
-            expires_at: string;
-            claim_expires_at: string | null;
-          }[]
-        | null) ?? [];
-
     const nowMs = Date.now();
-    const postsUsedLast24h = list.filter(
-      (r) =>
-        r.requester_id === userId &&
-        Date.parse(r.created_at) >= since24h
-    ).length;
-
-    const visibleRows = list
+    const openRows = ((openFeedData as ReqRow[] | null) ?? [])
       .filter((r) => !reportedIds.has(r.id))
-      .filter(
-        (r) =>
-          r.requester_id === userId ||
-          r.helper_id === userId ||
-          !hiddenIds.has(r.requester_id)
-      );
+      .filter((r) => r.requester_id === userId || !hiddenIds.has(r.requester_id))
+      .filter((r) => !r.expires_at || Date.parse(r.expires_at) > nowMs);
 
-    const openRequests = visibleRows
-      .filter(
-        (r) =>
-          r.status === "open" &&
-          (!r.expires_at || Date.parse(r.expires_at) > nowMs)
-      )
-      .slice(0, 10)
-      .map((r) => ({
-        id: r.id,
-        title: r.title,
-        urgency: r.urgency,
-        roughLocation: r.rough_location,
-        isOwn: r.requester_id === userId,
-      }));
+    const myRows = ((myReqData as ReqRow[] | null) ?? [])
+      .filter((r) => !reportedIds.has(r.id))
+      .filter((r) => {
+        const peerId = r.requester_id === userId ? r.helper_id : r.requester_id;
+        return !peerId || !hiddenIds.has(peerId);
+      });
 
-    const activeHandoffs = visibleRows
-      .filter(
-        (r) =>
-          r.status === "claimed" &&
-          (r.requester_id === userId || r.helper_id === userId)
-      )
+    const openRequests = openRows.slice(0, 10).map((r) => ({
+      id: r.id,
+      title: r.title,
+      urgency: r.urgency,
+      roughLocation: r.rough_location,
+      isOwn: r.requester_id === userId,
+    }));
+
+    const activeHandoffs = myRows
+      .filter((r) => r.status === "claimed")
       .slice(0, 10)
       .map((r) => ({
         id: r.id,
@@ -464,23 +509,20 @@ async function fetchLiveContext(
         claimExpiresAt: r.claim_expires_at,
       }));
 
-    const participantReqs = visibleRows.filter(
-      (r) =>
-        (r.status === "claimed" || r.status === "completed") &&
-        (r.requester_id === userId || r.helper_id === userId)
-    );
-    const participantIds = participantReqs.map((r) => r.id);
-    const titleById = new Map(participantReqs.map((r) => [r.id, r.title]));
-    const statusById = new Map(participantReqs.map((r) => [r.id, r.status]));
+    const participantIds = myRows.map((r) => r.id);
+    const titleById = new Map(myRows.map((r) => [r.id, r.title]));
+    const statusById = new Map(myRows.map((r) => [r.id, r.status]));
 
     const recentChats: LiveContextSnapshot["recentChats"] = [];
     if (participantIds.length > 0) {
-      const { data: msgRows } = await userClient
+      const { data: msgRows, error: msgErr } = await userClient
         .from("messages")
         .select("request_id, sender_id, body, audio_duration_sec, created_at")
         .in("request_id", participantIds)
         .order("created_at", { ascending: false })
         .limit(12);
+
+      if (msgErr) return { snapshot: null, error: true };
 
       const seenThread = new Set<number>();
       for (const m of (msgRows as
@@ -509,15 +551,18 @@ async function fetchLiveContext(
     }
 
     return {
-      schoolName,
-      isSandbox,
-      postsUsedLast24h,
-      openRequests,
-      activeHandoffs,
-      recentChats,
+      snapshot: {
+        schoolName,
+        isSandbox,
+        postsUsedLast24h: ((quotaData as { id: number }[] | null) ?? []).length,
+        openRequests,
+        activeHandoffs,
+        recentChats,
+      },
+      error: false,
     };
   } catch {
-    return null;
+    return { snapshot: null, error: true };
   }
 }
 
@@ -546,9 +591,9 @@ export async function POST(request: Request) {
   let body: AgentRequestBody = {};
   try {
     const raw = await request.text();
-    if (raw.length > 2048) {
+    if (raw.length > 4096) {
       return NextResponse.json(
-        { ok: false, error: "Prompt is too long." },
+        { ok: false, error: "Request payload is too large." },
         { status: 413 }
       );
     }
@@ -562,6 +607,8 @@ export async function POST(request: Request) {
 
   const mode: AgentMode = body.mode === "chat" ? "chat" : "draft";
   const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+  const history = normalizeHistory(body.history);
+
   if (prompt.length < 3 || prompt.length > 400) {
     return NextResponse.json(
       { ok: false, error: "Enter a message between 3 and 400 characters." },
@@ -571,12 +618,24 @@ export async function POST(request: Request) {
 
   const backendUrl = process.env.AMPLIFY_BACKEND_URL?.trim().replace(/\/+$/, "");
   const publishableKey = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY?.trim();
-  let liveContext: LiveContextSnapshot | null = null;
+  const bedrockRegion = process.env.BEDROCK_REGION?.trim();
+  const hasBackendConfig = Boolean(backendUrl && publishableKey);
 
-  if (backendUrl && publishableKey) {
+  // Never allow paid Bedrock calls without verified backend auth configuration.
+  if (bedrockRegion && !hasBackendConfig) {
+    return NextResponse.json(
+      { ok: false, error: "Assistant authentication is not configured." },
+      { status: 503 }
+    );
+  }
+
+  let liveContext: LiveContextSnapshot | null = null;
+  let contextUnavailable = false;
+
+  if (hasBackendConfig) {
     const serverAuth = createServerAuth({
       baseUrl: `${backendUrl}/auth`,
-      publishableKey,
+      publishableKey: publishableKey!,
       cookies: await cookies(),
     });
     const { data: sessionData, error: sessionErr } =
@@ -600,12 +659,14 @@ export async function POST(request: Request) {
     }
 
     if (mode === "chat") {
-      liveContext = await fetchLiveContext(
-        backendUrl,
-        publishableKey,
+      const ctxRes = await fetchLiveContext(
+        backendUrl!,
+        publishableKey!,
         accessToken,
         user.id
       );
+      liveContext = ctxRes.snapshot;
+      contextUnavailable = ctxRes.error;
     }
   }
 
@@ -621,7 +682,6 @@ export async function POST(request: Request) {
     });
   }
 
-  const bedrockRegion = process.env.BEDROCK_REGION?.trim();
   const modelId =
     process.env.BEDROCK_MODEL_ID?.trim() ||
     process.env.AI_MODEL_ID?.trim() ||
@@ -660,8 +720,8 @@ export async function POST(request: Request) {
       warnings: postScan.warnings,
       message: "Draft ready. Review and edit before posting.",
       draft: {
-        title: rawDraft.title,
-        description: postScan.sanitizedDescription || rawDraft.description,
+        title: postScan.sanitizedTitle || "Campus favor request",
+        description: postScan.sanitizedDescription || "Details in private meetup note.",
         roughLocation: postScan.sanitizedRoughLocation,
         meetupNote: mergedMeetup,
         urgency: rawDraft.urgency,
@@ -669,19 +729,29 @@ export async function POST(request: Request) {
     });
   };
 
-  if (bedrockRegion) {
+  if (bedrockRegion && hasBackendConfig) {
     try {
       const client = new BedrockRuntimeClient({ region: bedrockRegion });
-      const userContent =
-        mode === "chat" && liveContext
-          ? `MODE: chat\nGOODTURN_CONTEXT: ${JSON.stringify(liveContext)}\nUSER_MESSAGE: ${prompt}`
+      const currentText =
+        mode === "chat"
+          ? contextUnavailable
+            ? `MODE: chat\nGOODTURN_CONTEXT_UNAVAILABLE: true\nUSER_MESSAGE: ${prompt}`
+            : `MODE: chat\nGOODTURN_CONTEXT: ${JSON.stringify(liveContext)}\nUSER_MESSAGE: ${prompt}`
           : `MODE: draft\nUSER_MESSAGE: ${prompt}`;
+
+      const messages: Message[] = [
+        ...history.map((h) => ({
+          role: h.role,
+          content: [{ text: h.text }],
+        })),
+        { role: "user", content: [{ text: currentText }] },
+      ];
 
       const res = await client.send(
         new ConverseCommand({
           modelId,
           system: [{ text: AGENT_RULES_SYSTEM_PROMPT }],
-          messages: [{ role: "user", content: [{ text: userContent }] }],
+          messages,
           toolConfig: {
             ...AGENT_TOOL_CONFIG,
             toolChoice: { any: {} },
@@ -700,6 +770,20 @@ export async function POST(request: Request) {
           },
         })
       );
+
+      // Treat Bedrock Guardrail / content-filter interventions as hard refusals (never fall back).
+      if (
+        res.stopReason === "guardrail_intervened" ||
+        res.stopReason === "content_filtered"
+      ) {
+        return NextResponse.json({
+          ok: true,
+          action: "refuse",
+          source: "guardrail",
+          message:
+            "That request was blocked by GoodTurn safety guardrails. Please rephrase or ask for a safe campus favor.",
+        });
+      }
 
       const toolBlock = res.output?.message?.content?.find(
         (c) => c.toolUse !== undefined
@@ -761,13 +845,22 @@ export async function POST(request: Request) {
         );
       }
     } catch {
-      // Gracefully fall back if Bedrock is temporarily unreachable or not yet connected.
+      // Fall back only on transient Bedrock/network errors, never guardrail refusals.
     }
   }
 
-  // Deterministic fallback (local dev or before Bedrock integration is attached).
+  // Deterministic fallback (local dev or transient Bedrock outage).
+  const combinedPrompt =
+    history.length > 0 && prompt.split(/\s+/).length < 3
+      ? `${history.filter((h) => h.role === "user").slice(-1)[0]?.text ?? ""} ${prompt}`.trim()
+      : prompt;
+
   if (mode === "chat") {
-    const result = answerDeterministically(prompt, liveContext);
+    const result = answerDeterministically(
+      combinedPrompt,
+      liveContext,
+      contextUnavailable
+    );
     if (result.action === "draft" && result.draft) {
       return finalizeDraft(result.draft, "fallback");
     }
@@ -779,7 +872,7 @@ export async function POST(request: Request) {
     });
   }
 
-  const fallback = buildDeterministicDraft(prompt);
+  const fallback = buildDeterministicDraft(combinedPrompt);
   if (fallback.action === "draft" && fallback.draft) {
     return finalizeDraft(fallback.draft, "fallback");
   }
