@@ -585,12 +585,21 @@ export function AppShell({
           };
 
           await buildLiveNotifications();
+          void backend.rpc("touch_presence").then(() => undefined, () => undefined);
           const notifPoll = window.setInterval(() => {
             if (active && document.visibilityState === "visible") {
               void buildLiveNotifications();
             }
           }, 15_000);
-          unsubPreview = () => window.clearInterval(notifPoll);
+          const presencePoll = window.setInterval(() => {
+            if (active && document.visibilityState === "visible") {
+              void backend.rpc("touch_presence").then(() => undefined, () => undefined);
+            }
+          }, 60_000);
+          unsubPreview = () => {
+            window.clearInterval(notifPoll);
+            window.clearInterval(presencePoll);
+          };
           return;
         }
       } catch {

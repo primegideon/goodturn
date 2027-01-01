@@ -543,17 +543,22 @@ export default function FeedPage() {
     [selectedId, items]
   );
 
-  // Active Handoffs Banner: surfaces ALL claimed requests as a single count banner
+  // Active Handoffs Banner: only surface handoffs involving the signed-in user
   const claimedRequests = useMemo(() => {
     return items
-      .filter((item) => item.status === "claimed")
-      .sort((a, b) => {
-        const aMine = a.isOwn || a.claimedBy === "You" ? 0 : 1;
-        const bMine = b.isOwn || b.claimedBy === "You" ? 0 : 1;
-        if (aMine !== bMine) return aMine - bMine;
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      });
-  }, [items]);
+      .filter(
+        (item) =>
+          item.status === "claimed" &&
+          (item.isOwn ||
+            (liveUserId
+              ? item.helperId === liveUserId
+              : item.claimedBy === "You"))
+      )
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+  }, [items, liveUserId]);
 
   const isSplit = Boolean(activeRequest);
 
@@ -1305,6 +1310,10 @@ export default function FeedPage() {
                         "Waiting for a classmate to claim this request."
                       )}
                     </p>
+                    <p className="mt-2.5 flex items-center justify-center gap-1.5 rounded-xl bg-[#FAF9F5] px-3 py-2 text-center text-[11.5px] text-[#635E59] dark:bg-[#211D1A] dark:text-[#A8A29C]">
+                      <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#16A34A] dark:text-[#22C55E]" />
+                      <span>Meet in a public, well-lit campus spot. Leave if you feel unsafe.</span>
+                    </p>
                   </div>
                 ) : activeRequest.status === "open" ||
                   activeRequest.status === "completed" ||
@@ -1600,6 +1609,11 @@ export default function FeedPage() {
                           Verified
                         </span>
                       </div>
+
+                      <p className="flex items-center gap-1.5 rounded-xl bg-[#FAF9F5] px-3 py-2 text-[11.5px] text-[#635E59] dark:bg-[#211D1A] dark:text-[#A8A29C]">
+                        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#16A34A] dark:text-[#22C55E]" />
+                        <span>Meet in a public, well-lit campus spot. Leave if you feel unsafe.</span>
+                      </p>
 
                       <div className="flex justify-center border-t border-[#EFECE4] pt-3 dark:border-[#2A2420]">
                         <button
