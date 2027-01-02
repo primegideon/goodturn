@@ -624,7 +624,8 @@ export function deletePreviewAccount(): void {
           (k.startsWith("goodturn_streak_v2_") ||
             k.startsWith(READ_NOTIFS_USER_PREFIX) ||
             k.startsWith(SEEN_CHAT_USER_PREFIX) ||
-            k.startsWith(LEGACY_SEEN_CHAT_PREFIX))
+            k.startsWith(LEGACY_SEEN_CHAT_PREFIX) ||
+            k.startsWith("goodturn_loop_chats_v1"))
         ) {
           window.localStorage.removeItem(k);
         }

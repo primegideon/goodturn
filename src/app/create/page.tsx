@@ -22,12 +22,12 @@ import {
   Pencil,
   Plus,
   Quote,
-  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EmptyRequestsArtwork } from "@/components/EmptyStateArtwork";
+import { LoopMark } from "@/components/LoopMark";
 import {
   AI_DRAFT_EVENT,
   PENDING_AI_DRAFT_KEY,
@@ -213,8 +213,8 @@ export default function CreateRequestPage() {
       if (draft.description) {
         setDescriptionHtml(escapePlainTextToHtml(draft.description));
       }
-      if (draft.roughLocation) setRoughLocation(draft.roughLocation);
-      if (draft.meetupNote) setMeetupNote(draft.meetupNote);
+      setRoughLocation(draft.roughLocation ?? "");
+      setMeetupNote(draft.meetupNote ?? "");
       if (
         draft.urgency === "urgent" ||
         draft.urgency === "today" ||
@@ -351,12 +351,8 @@ export default function CreateRequestPage() {
       setDescriptionHtml(escapePlainTextToHtml(data.draft.description));
       aiDraftSeqRef.current += 1;
       setEditorSyncKey(`ai-${aiDraftSeqRef.current}`);
-      if (data.draft.roughLocation) {
-        setRoughLocation(data.draft.roughLocation);
-      }
-      if (data.draft.meetupNote) {
-        setMeetupNote(data.draft.meetupNote);
-      }
+      setRoughLocation(data.draft.roughLocation ?? "");
+      setMeetupNote(data.draft.meetupNote ?? "");
       setUrgency(data.draft.urgency);
       setContentTab("description");
       setAiWarnings(Array.isArray(data.warnings) ? data.warnings : []);
@@ -1257,34 +1253,37 @@ export default function CreateRequestPage() {
                   <h2 className="text-[21px] font-extrabold tracking-[-0.03em] text-[#0D0D0D] dark:text-[#FCFBF9]">
                     {editingId !== null ? "Edit request" : "Create a request"}
                   </h2>
-                  <button
-                    type="button"
-                    onClick={() => setComposerOpen(false)}
-                    aria-label="Close modal"
-                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#7D7873] transition-colors hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#FCFBF9]"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {editingId === null && (
+                      <button
+                        type="button"
+                        onClick={() => setAiOpen((prev) => !prev)}
+                        className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[12px] font-semibold transition-colors ${
+                          aiOpen
+                            ? "border-[#111111] bg-[#111111] text-white dark:border-[#D8FF3E] dark:bg-[#24201C] dark:text-[#FCFBF9]"
+                            : "border-[#E3DFD6] bg-[#FCFBF9] text-[#0D0D0D] hover:bg-[#EFECE4] dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#FCFBF9] dark:hover:bg-[#2B2521]"
+                        }`}
+                      >
+                        <LoopMark size={14} thinking={aiLoading} />
+                        <span>Ask Loop</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setComposerOpen(false)}
+                      aria-label="Close modal"
+                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#7D7873] transition-colors hover:bg-[#F3F0E9] hover:text-[#111111] dark:hover:bg-[#26211D] dark:hover:text-[#FCFBF9]"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
 
                 <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-                  {editingId === null && (
-                    <div className="rounded-2xl border border-[#E3DFD6] bg-[#FAF9F5] p-3 dark:border-[#2E2824] dark:bg-[#1B1715]">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#0D0D0D] dark:text-[#FCFBF9]">
-                          <Sparkles className="h-3.5 w-3.5 text-[#E5390D]" />
-                          <span>Need help wording it?</span>
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setAiOpen((prev) => !prev)}
-                          className="cursor-pointer rounded-full border border-[#DDD8D0] bg-white px-3 py-1 text-[11.5px] font-semibold text-[#0D0D0D] transition-colors hover:bg-[#F3F0E9] dark:border-[#3A322D] dark:bg-[#211D1A] dark:text-[#FCFBF9] dark:hover:bg-[#2B2521]"
-                        >
-                          {aiOpen ? "Hide" : "Draft with AI"}
-                        </button>
-                      </div>
+                  {editingId === null && (aiOpen || aiNotice || aiWarnings.length > 0) && (
+                    <div className="space-y-2 border-b border-[#EFECE4] pb-3.5 dark:border-[#2A2420]">
                       {aiOpen && (
-                        <div className="mt-2.5 space-y-2">
+                        <div className="flex items-end gap-2 rounded-2xl border border-[#DDD8D0] bg-[#FCFBF9] p-2 focus-within:border-[#BFB8AC] dark:border-[#3A322D] dark:bg-[#110F0E]">
                           <textarea
                             rows={2}
                             maxLength={400}
@@ -1294,31 +1293,26 @@ export default function CreateRequestPage() {
                               setAiPrompt(e.target.value);
                               if (formError) setFormError(null);
                             }}
-                            placeholder="Say it naturally, e.g. my phone is dying at Main Library, need a USB-C charger at desk 2 asap"
-                            className="w-full resize-none rounded-xl border border-[#DDD8D0] bg-white px-3 py-2 text-[13px] text-[#0D0D0D] placeholder:text-[#8E8881] focus:border-[#BFB8AC] focus:outline-none dark:border-[#3A322D] dark:bg-[#171412] dark:text-[#FCFBF9]"
+                            placeholder="Describe what you need in plain words — private details move to Meetup Note"
+                            className="flex-1 resize-none border-0 bg-transparent px-2 py-1 text-[13px] text-[#0D0D0D] placeholder:text-[#8E8881] focus:outline-none dark:text-[#FCFBF9]"
                           />
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] text-[#635E59] dark:text-[#A8A29C]">
-                              Private details are moved to Meetup Note automatically.
-                            </span>
-                            <button
-                              type="button"
-                              disabled={aiLoading || aiPrompt.trim().length < 5}
-                              onClick={() => void handleAiDraft()}
-                              className="inline-flex h-8 shrink-0 cursor-pointer items-center rounded-full bg-[#111111] px-3.5 text-[12px] font-semibold text-[#D8FF3E] transition-colors hover:bg-[#262626] disabled:opacity-50 dark:bg-[#D8FF3E] dark:text-[#111111]"
-                            >
-                              {aiLoading ? "Drafting" : "Generate draft"}
-                            </button>
-                          </div>
+                          <button
+                            type="button"
+                            disabled={aiLoading || aiPrompt.trim().length < 5}
+                            onClick={() => void handleAiDraft()}
+                            className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#111111] px-3.5 text-[12px] font-semibold text-[#D8FF3E] transition-colors hover:bg-[#262626] disabled:opacity-50 dark:bg-[#D8FF3E] dark:text-[#111111]"
+                          >
+                            {aiLoading ? "Drafting" : "Draft"}
+                          </button>
                         </div>
                       )}
                       {aiNotice && (
-                        <p className="mt-2 border-t border-[#E8E2D8] pt-2 text-[11.5px] font-medium text-[#4B4743] dark:border-[#2E2824] dark:text-[#CFC8BF]">
+                        <p className="text-[12px] font-medium text-[#4B4743] dark:text-[#CFC8BF]">
                           {aiNotice}
                         </p>
                       )}
                       {aiWarnings.length > 0 && (
-                        <ul className="mt-2 space-y-1 border-t border-[#E8E2D8] pt-2 text-[11.5px] font-medium text-[#B45309] dark:border-[#2E2824] dark:text-[#FCD34D]">
+                        <ul className="space-y-0.5 text-[11.5px] font-medium text-[#B45309] dark:text-[#FCD34D]">
                           {aiWarnings.map((w, i) => (
                             <li key={i}>{w}</li>
                           ))}

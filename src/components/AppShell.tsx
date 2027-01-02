@@ -21,7 +21,6 @@ import {
   Search,
   ShieldCheck,
   Snowflake,
-  Sparkles,
   Sun,
   Trash2,
   User,
@@ -37,6 +36,7 @@ import {
 import { getBackendClient } from "@/lib/backend";
 import { GoodTurnBrand } from "@/components/GoodTurnBrand";
 import { GoodTurnAssistantDrawer } from "@/components/GoodTurnAssistantDrawer";
+import { LoopMark } from "@/components/LoopMark";
 import { LegalModal } from "@/components/LegalModal";
 import { ThemeMode, useTheme } from "@/components/ThemeProvider";
 import { UTurnSpinner } from "@/components/UTurnSpinner";
@@ -307,6 +307,7 @@ export function AppShell({
     DEFAULT_NOTIFICATIONS
   );
   const [hasUnreadChat, setHasUnreadChat] = useState(false);
+  const [liveUserId, setLiveUserId] = useState<string | null>(null);
   const liveUserIdRef = useRef<string | null>(null);
   const incomingMsgsRef = useRef<IncomingChatMarker[]>([]);
 
@@ -370,6 +371,7 @@ export function AppShell({
           }
           markSignedIn();
           liveUserIdRef.current = user.id;
+          setLiveUserId(user.id);
           setStreak(recordStreakActivity(new Date(), user.id));
           setAuthState("allowed");
           const { created } = await ensureProfileExists(backend, user);
@@ -1018,11 +1020,12 @@ export function AppShell({
           <button
             type="button"
             onClick={() => setAssistantOpen(true)}
-            aria-label="Assistant"
+            aria-label="Loop"
+            data-tour="nav-loop"
             className="flex h-11 cursor-pointer items-center gap-3 overflow-hidden rounded-2xl px-3 text-[#6B6661] transition-[background-color,color,transform] duration-150 hover:bg-[#F3F0E9] hover:text-[#111111] active:scale-[0.98] dark:text-[#A39D96] dark:hover:bg-[#211D1A] dark:hover:text-[#FCFBF9]"
           >
             <span className="relative flex shrink-0 items-center justify-center">
-              <Sparkles className="h-5 w-5 shrink-0" strokeWidth={1.85} />
+              <LoopMark size={20} className="shrink-0" />
             </span>
             <span
               className={`whitespace-nowrap text-[14px] tracking-[-0.01em] transition-[opacity,transform] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] ${
@@ -1031,7 +1034,7 @@ export function AppShell({
                   : "pointer-events-none -translate-x-2 opacity-0"
               }`}
             >
-              Assistant
+              Loop
             </span>
           </button>
         </nav>
@@ -1221,10 +1224,10 @@ export function AppShell({
           <button
             type="button"
             onClick={() => setAssistantOpen(true)}
-            aria-label="Open GoodTurn Assistant"
+            aria-label="Open Loop"
             className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#4B4743] transition-colors hover:bg-[#ECE8DF] hover:text-[#111111] dark:text-[#B8B1A9] dark:hover:bg-[#211D1A] dark:hover:text-[#FCFBF9] md:hidden"
           >
-            <Sparkles className="h-[17px] w-[17px]" strokeWidth={1.95} />
+            <LoopMark size={18} />
           </button>
 
           <button
@@ -1511,10 +1514,11 @@ export function AppShell({
       {/* Embedded Terms of Service & Privacy Policy preview modal */}
       <LegalModal docKey={legalDoc} onClose={() => setLegalDoc(null)} />
 
-      {/* Rule-bound GoodTurn Campus Assistant */}
+      {/* Rule-bound Loop campus agent */}
       <GoodTurnAssistantDrawer
         open={assistantOpen}
         onClose={() => setAssistantOpen(false)}
+        userId={liveUserId}
       />
 
       {/* Interactive GoodTurn Onboarding Tour */}

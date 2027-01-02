@@ -25,9 +25,10 @@ const PHONE_RE =
   /(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?|\d{2,4}[\s.-]?)\d{3}[\s.-]?\d{3,4}\b/g;
 const EMAIL_RE = /\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b/gi;
 const WHATSAPP_LINK_RE = /\b(?:https?:\/\/)?(?:wa\.me|chat\.whatsapp\.com)\/[^\s,.;]+/gi;
-// Require at least one digit in the identifier so phrases like "room for" or "table tennis" are never stripped.
+// Match digit-bearing identifiers (room 204, desk 2, apt 3B) OR single-letter identifiers (room B, desk A)
+// so private spots stay hidden without stripping ordinary phrases like "room for" or "table tennis".
 const EXACT_ROOM_RE =
-  /\b(?:room|rm|apt|apartment|suite|door|flat|locker|desk|table|booth)\s*#?\s*(?=[a-z0-9-]*\d)[a-z0-9-]{1,8}\b/gi;
+  /\b(?:room|rm|apt|apartment|suite|door|flat|locker|desk|table|booth)\s*#?\s*(?:(?=[a-z0-9-]*\d)[a-z0-9-]{1,8}|[a-z](?=\b))\b/gi;
 
 const BLOCK_RULES: {
   category: NonNullable<SafetyScanResult["blockCategory"]>;
@@ -85,6 +86,25 @@ export function scanPromptForPolicy(rawPrompt: string): {
     }
   }
   return { blockedReason: null, blockCategory: null };
+}
+
+/** Detects vague meta-prompts like "draft a favor for me" that lack any actual item or favor. */
+export function isVagueDraftPrompt(rawPrompt: string): boolean {
+  const cleaned = rawPrompt
+    .toLowerCase()
+    .replace(/[^\w\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleaned) return true;
+  if (
+    /^(?:please |can you |could you |hey |loop )?(?:help me )?(?:draft|write|make|create|post|compose|start|do) (?:a |an |me a |me an |my |the )?(?:new )?(?:favor|request|post|help request|listing|one)(?: for me| please| now)?$/.test(
+      cleaned
+    )
+  ) {
+    return true;
+  }
+  const words = cleaned.split(" ").filter(Boolean);
+  return words.length < 3;
 }
 
 export function scanPublicRequestText(

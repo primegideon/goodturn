@@ -10,7 +10,13 @@ export interface RectBox {
 
 export interface TourStepSpec {
   id: string;
-  target: "nav-feed" | "nav-create" | "nav-chat" | "header-streak" | "nav-profile";
+  target:
+    | "nav-feed"
+    | "nav-create"
+    | "nav-chat"
+    | "nav-loop"
+    | "header-streak"
+    | "nav-profile";
   kicker: string;
   title: string;
   description: string;
@@ -42,9 +48,17 @@ export const TOUR_STEPS: TourStepSpec[] = [
       "Direct chat unlocks only for the single classmate who claims your request. Confirm handoffs in person with your Safety PIN.",
   },
   {
+    id: "loop",
+    target: "nav-loop",
+    kicker: "Step 4 · Loop",
+    title: "Your campus activity & draft agent",
+    description:
+      "Ask Loop what is open on your feed, check active handoffs or recent chats, or describe a favor naturally to draft it safely.",
+  },
+  {
     id: "streak",
     target: "header-streak",
-    kicker: "Step 4 · Header",
+    kicker: "Step 5 · Header",
     title: "Daily streaks, search & alerts",
     description:
       "Keep your daily streak glowing (with grace freeze days), search your activity with Cmd/Ctrl+K, and stay updated via alerts.",
@@ -52,7 +66,7 @@ export const TOUR_STEPS: TourStepSpec[] = [
   {
     id: "profile",
     target: "nav-profile",
-    kicker: "Step 5 · Profile",
+    kicker: "Step 6 · Profile",
     title: "Your profile, badges & controls",
     description:
       "Track favors you posted and helped with, earn campus reliability badges, replay this tour, or manage your account anytime.",

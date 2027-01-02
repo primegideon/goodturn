@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  isVagueDraftPrompt,
   scanPromptForPolicy,
   scanPublicRequestText,
 } from "./request-safety";
@@ -122,4 +123,23 @@ test("strips PII from titles while keeping normal phrases like 'room for' and 't
     normalWords.sanitizedDescription,
     "Need a room for our study group this afternoon."
   );
+});
+
+test("catches letter-only room and desk identifiers while detecting vague draft prompts", () => {
+  const letterRoom = scanPublicRequestText(
+    "Need a charger at room B",
+    "Waiting near desk A until 4pm",
+    "Science Hall booth C"
+  );
+  assert.ok(!letterRoom.sanitizedTitle.toLowerCase().includes("room b"));
+  assert.ok(!letterRoom.sanitizedDescription.toLowerCase().includes("desk a"));
+  assert.ok(!letterRoom.sanitizedRoughLocation.toLowerCase().includes("booth c"));
+  assert.ok(letterRoom.suggestedPrivateAddendum?.includes("room B"));
+  assert.ok(letterRoom.suggestedPrivateAddendum?.includes("desk A"));
+  assert.ok(letterRoom.suggestedPrivateAddendum?.includes("booth C"));
+
+  assert.equal(isVagueDraftPrompt("draft a favor for me"), true);
+  assert.equal(isVagueDraftPrompt("help me create a request"), true);
+  assert.equal(isVagueDraftPrompt("can you write a post please"), true);
+  assert.equal(isVagueDraftPrompt("need a calculator near Science Hall"), false);
 });

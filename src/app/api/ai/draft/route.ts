@@ -9,9 +9,16 @@ import {
 import { createClient } from "@aws-amplifygen3/backend-client-js";
 import { createServerAuth } from "@aws-amplifygen3/auth-js/server";
 import {
+  isVagueDraftPrompt,
   scanPromptForPolicy,
   scanPublicRequestText,
 } from "@/lib/request-safety";
+
+export interface AgentTraceStep {
+  label: string;
+  tag?: string;
+  status: "done" | "blocked";
+}
 
 type Urgency = "urgent" | "today" | "flexible";
 type AgentMode = "draft" | "chat";
@@ -224,12 +231,11 @@ function buildDeterministicDraft(prompt: string): {
   message?: string;
 } {
   const trimmed = prompt.trim();
-  const words = trimmed.split(/\s+/).filter(Boolean);
-  if (words.length < 3) {
+  if (isVagueDraftPrompt(trimmed)) {
     return {
       action: "clarify",
       message:
-        "What item or favor do you need, and which general campus area are you near?",
+        "Sure — what do you need help with, which general campus area are you near, and how urgent is it?",
     };
   }
   const lower = trimmed.toLowerCase();
@@ -446,7 +452,7 @@ async function fetchLiveContext(
         .or(`requester_id.eq.${userId},helper_id.eq.${userId}`)
         .in("status", ["claimed", "completed"])
         .order("created_at", { ascending: false })
-        .limit(25),
+        .limit(50),
       userClient
         .from("requests")
         .select("id")
@@ -670,16 +676,68 @@ export async function POST(request: Request) {
     }
   }
 
-  // Pre-scan against deterministic jailbreak, policy, privacy, and scope rules.
+  const trace: AgentTraceStep[] = [];
+  const startedAtMs = Date.now();
+
+  // Pre-scan BOTH the current prompt AND every caller-supplied history turn.
+  for (const turn of history) {
+    const histPolicy = scanPromptForPolicy(turn.text);
+    if (histPolicy.blockedReason) {
+      trace.push({
+        label: "Blocked unsafe conversation history",
+        tag: histPolicy.blockCategory ?? "policy",
+        status: "blocked",
+      });
+      return NextResponse.json({
+        ok: true,
+        action: "refuse",
+        source: "guard",
+        message: histPolicy.blockedReason,
+        category: histPolicy.blockCategory,
+        trace,
+        durationMs: Date.now() - startedAtMs,
+      });
+    }
+  }
+
   const prePolicy = scanPromptForPolicy(prompt);
   if (prePolicy.blockedReason) {
+    trace.push({
+      label: "Checked safety & scope rules",
+      tag: prePolicy.blockCategory ?? "policy",
+      status: "blocked",
+    });
     return NextResponse.json({
       ok: true,
       action: "refuse",
       source: "guard",
       message: prePolicy.blockedReason,
       category: prePolicy.blockCategory,
+      trace,
+      durationMs: Date.now() - startedAtMs,
     });
+  }
+
+  trace.push({
+    label: "Checked safety & scope rules",
+    tag: "policy",
+    status: "done",
+  });
+
+  if (mode === "chat") {
+    if (contextUnavailable) {
+      trace.push({
+        label: "Campus activity read failed",
+        tag: "unavailable",
+        status: "blocked",
+      });
+    } else if (liveContext) {
+      trace.push({
+        label: "Read campus feed & handoffs",
+        tag: `${liveContext.openRequests.length} open · ${liveContext.activeHandoffs.length} active`,
+        status: "done",
+      });
+    }
   }
 
   const modelId =
@@ -700,12 +758,19 @@ export async function POST(request: Request) {
       rawDraft.roughLocation
     );
     if (postScan.blockedReason) {
+      trace.push({
+        label: "Post-draft policy check blocked output",
+        tag: postScan.blockCategory ?? "policy",
+        status: "blocked",
+      });
       return NextResponse.json({
         ok: true,
         action: "refuse",
         source: "guard",
         message: postScan.blockedReason,
         category: postScan.blockCategory,
+        trace,
+        durationMs: Date.now() - startedAtMs,
       });
     }
     const mergedMeetup = [rawDraft.meetupNote, postScan.suggestedPrivateAddendum]
@@ -713,12 +778,23 @@ export async function POST(request: Request) {
       .join(" · ")
       .slice(0, 300);
 
+    trace.push({
+      label:
+        postScan.movedToPrivate.length > 0
+          ? "Moved private details to Meetup Note"
+          : "Verified no public PII leaked",
+      tag: postScan.movedToPrivate.length > 0 ? "privacy" : "clean",
+      status: "done",
+    });
+
     return NextResponse.json({
       ok: true,
       action: "draft",
       source,
       warnings: postScan.warnings,
       message: "Draft ready. Review and edit before posting.",
+      trace,
+      durationMs: Date.now() - startedAtMs,
       draft: {
         title: postScan.sanitizedTitle || "Campus favor request",
         description: postScan.sanitizedDescription || "Details in private meetup note.",
@@ -776,12 +852,19 @@ export async function POST(request: Request) {
         res.stopReason === "guardrail_intervened" ||
         res.stopReason === "content_filtered"
       ) {
+        trace.push({
+          label: "Bedrock Guardrail intervened",
+          tag: "guardrail",
+          status: "blocked",
+        });
         return NextResponse.json({
           ok: true,
           action: "refuse",
           source: "guardrail",
           message:
-            "That request was blocked by GoodTurn safety guardrails. Please rephrase or ask for a safe campus favor.",
+            "That request was blocked by Loop safety guardrails. Please rephrase or ask for a safe campus favor.",
+          trace,
+          durationMs: Date.now() - startedAtMs,
         });
       }
 
@@ -791,6 +874,11 @@ export async function POST(request: Request) {
 
       if (toolBlock?.name === "refuse_request") {
         const input = (toolBlock.input ?? {}) as Record<string, unknown>;
+        trace.push({
+          label: "Evaluated with Amazon Nova",
+          tag: "refuse",
+          status: "blocked",
+        });
         return NextResponse.json({
           ok: true,
           action: "refuse",
@@ -800,11 +888,18 @@ export async function POST(request: Request) {
             240,
             "I can't help with that request under GoodTurn safety rules."
           ),
+          trace,
+          durationMs: Date.now() - startedAtMs,
         });
       }
 
       if (toolBlock?.name === "ask_clarification") {
         const input = (toolBlock.input ?? {}) as Record<string, unknown>;
+        trace.push({
+          label: "Evaluated with Amazon Nova",
+          tag: "clarify",
+          status: "done",
+        });
         return NextResponse.json({
           ok: true,
           action: "clarify",
@@ -814,11 +909,18 @@ export async function POST(request: Request) {
             200,
             "What do you need help with, and which general campus area are you near?"
           ),
+          trace,
+          durationMs: Date.now() - startedAtMs,
         });
       }
 
       if (toolBlock?.name === "answer_campus_query") {
         const input = (toolBlock.input ?? {}) as Record<string, unknown>;
+        trace.push({
+          label: "Answered with Amazon Nova",
+          tag: "nova-micro",
+          status: "done",
+        });
         return NextResponse.json({
           ok: true,
           action: "answer",
@@ -828,14 +930,38 @@ export async function POST(request: Request) {
             600,
             "I couldn't find that in your current GoodTurn activity."
           ),
+          trace,
+          durationMs: Date.now() - startedAtMs,
         });
       }
 
       if (toolBlock?.name === "draft_campus_request") {
         const input = (toolBlock.input ?? {}) as Record<string, unknown>;
+        const titleCandidate = clamp(input.title, 80, "");
+        if (isVagueDraftPrompt(prompt) && !titleCandidate) {
+          trace.push({
+            label: "Requested more detail",
+            tag: "clarify",
+            status: "done",
+          });
+          return NextResponse.json({
+            ok: true,
+            action: "clarify",
+            source: "bedrock",
+            message:
+              "Sure — what do you need help with, which general campus area are you near, and how urgent is it?",
+            trace,
+            durationMs: Date.now() - startedAtMs,
+          });
+        }
+        trace.push({
+          label: "Drafted with Amazon Nova",
+          tag: "nova-micro",
+          status: "done",
+        });
         return finalizeDraft(
           {
-            title: clamp(input.title, 80, prompt.slice(0, 72)),
+            title: titleCandidate || clamp(prompt, 72, "Campus favor request"),
             description: clamp(input.description, 600, prompt),
             roughLocation: clamp(input.roughLocation, 80, ""),
             meetupNote: clamp(input.meetupNote, 300, ""),
@@ -845,7 +971,11 @@ export async function POST(request: Request) {
         );
       }
     } catch {
-      // Fall back only on transient Bedrock/network errors, never guardrail refusals.
+      trace.push({
+        label: "Model unavailable, used local fallback",
+        tag: "fallback",
+        status: "done",
+      });
     }
   }
 
@@ -861,6 +991,16 @@ export async function POST(request: Request) {
       liveContext,
       contextUnavailable
     );
+    trace.push({
+      label:
+        result.action === "clarify"
+          ? "Asked for more detail"
+          : result.action === "draft"
+            ? "Prepared request draft"
+            : "Prepared campus summary",
+      tag: "local",
+      status: "done",
+    });
     if (result.action === "draft" && result.draft) {
       return finalizeDraft(result.draft, "fallback");
     }
@@ -869,17 +1009,31 @@ export async function POST(request: Request) {
       action: result.action,
       source: "fallback",
       message: result.message,
+      trace,
+      durationMs: Date.now() - startedAtMs,
     });
   }
 
   const fallback = buildDeterministicDraft(combinedPrompt);
   if (fallback.action === "draft" && fallback.draft) {
+    trace.push({
+      label: "Prepared request draft",
+      tag: "local",
+      status: "done",
+    });
     return finalizeDraft(fallback.draft, "fallback");
   }
+  trace.push({
+    label: "Asked for more detail",
+    tag: "clarify",
+    status: "done",
+  });
   return NextResponse.json({
     ok: true,
     action: "clarify",
     source: "fallback",
     message: fallback.message,
+    trace,
+    durationMs: Date.now() - startedAtMs,
   });
 }

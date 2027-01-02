@@ -2,11 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { computeTourPopoverLayout, TOUR_STEPS } from "./onboarding-tour";
 
-test("tour defines all 5 core GoodTurn feature steps cleanly", () => {
-  assert.equal(TOUR_STEPS.length, 5);
+test("tour defines all 6 core GoodTurn feature steps cleanly", () => {
+  assert.equal(TOUR_STEPS.length, 6);
   assert.deepEqual(
     TOUR_STEPS.map((s) => s.target),
-    ["nav-feed", "nav-create", "nav-chat", "header-streak", "nav-profile"]
+    [
+      "nav-feed",
+      "nav-create",
+      "nav-chat",
+      "nav-loop",
+      "header-streak",
+      "nav-profile",
+    ]
   );
 });
 
